@@ -461,6 +461,254 @@ func Vec<int> signal_pkmsg(msg: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Ve
     return part(&plain, 0, plain.len() - pad)
 }
 
+// Inflates a zlib blob of any size: the Buffer pool holds 512 KiB, so the output
+// comes out in 128 KiB pieces.
+func Vec<int> inflate_all(packed: &Vec<int>) {
+    mut out = []
+    src = buf(packed)
+    piece = Buffer::alloc(131072)
+    mut n = Binary::zlibDecompressRangeInto(src, 0, piece)
+    while n > 0 {
+        whole = piece.toBytes()
+        got = part(&whole, 0, n)
+        append(&mut out, &got)
+        if n < 131072 { break }
+        n = Binary::zlibDecompressRangeInto(src, out.len(), piece)
+    }
+    piece.free()
+    src.free()
+    return out
+}
+
+// Field at pos inside v[..end]: [field, wire, value or data start, data end, next pos],
+// or empty when the message ends or is malformed.
+func Vec<int> pb_next(v: &Vec<int>, pos: int, end: int) {
+    mut none = []
+    if pos >= end { return none }
+    r = read_varint(v, pos)
+    if r < 0 { return none }
+    key = r / 65536
+    mut p = pos + r % 65536
+    wire = key % 8
+    mut out = []
+    out.push(key / 8)
+    out.push(wire)
+    if wire == 0 {
+        r2 = read_varint(v, p)
+        if r2 < 0 { return none }
+        p = p + r2 % 65536
+        out.push(r2 / 65536)
+        out.push(p)
+    } else if wire == 2 {
+        r2 = read_varint(v, p)
+        if r2 < 0 { return none }
+        start = p + r2 % 65536
+        p = start + r2 / 65536
+        if p > end { return none }
+        out.push(start)
+        out.push(p)
+    } else if wire == 5 {
+        out.push(p)
+        p = p + 4
+        out.push(p)
+    } else if wire == 1 {
+        out.push(p)
+        p = p + 8
+        out.push(p)
+    } else {
+        return none
+    }
+    out.push(p)
+    return out
+}
+
+// One line of UI text: newlines become spaces, cut to `max` bytes on a UTF-8 boundary.
+func Vec<int> clean_text(t: &Vec<int>, max: int) {
+    mut out = []
+    mut i = 0
+    while i < t.len() && i < max {
+        c = t[i]
+        if c == 10 || c == 13 || c == 9 { out.push(32) } else { out.push(c) }
+        i = i + 1
+    }
+    if i < t.len() {
+        while out.len() > 0 && out[out.len() - 1] >= 128 && out[out.len() - 1] < 192 { out.truncate(out.len() - 1) }
+        if out.len() > 0 && out[out.len() - 1] >= 192 { out.truncate(out.len() - 1) }
+        out.push(226)
+        out.push(128)
+        out.push(166)
+    }
+    return out
+}
+
+// Text shown for a Message: its text, a caption, or the kind of media.
+func Vec<int> message_preview(m: &Vec<int>) {
+    plain = pb_find(m, 1)
+    if plain.len() > 0 { return plain }
+    ext = pb_find(m, 6)
+    if ext.len() > 0 { return pb_find(&ext, 1) }
+    img = pb_find(m, 3)
+    if img.len() > 0 {
+        cap = pb_find(&img, 3)
+        if cap.len() > 0 { return cap }
+        return text_bytes("Foto")
+    }
+    vid = pb_find(m, 9)
+    if vid.len() > 0 {
+        vcap = pb_find(&vid, 7)
+        if vcap.len() > 0 { return vcap }
+        return text_bytes("Vídeo")
+    }
+    audio = pb_find(m, 8)
+    if audio.len() > 0 { return text_bytes("Áudio") }
+    doc = pb_find(m, 7)
+    if doc.len() > 0 { return text_bytes("Documento") }
+    sticker = pb_find(m, 26)
+    if sticker.len() > 0 { return text_bytes("Figurinha") }
+    contact = pb_find(m, 4)
+    if contact.len() > 0 { return text_bytes("Contato") }
+    place = pb_find(m, 5)
+    if place.len() > 0 { return text_bytes("Localização") }
+    mut none = []
+    return none
+}
+
+// "+55 11 95401-5609"-style label from a JID's user part when no name is known.
+func Vec<int> jid_label(jid: &Vec<int>) {
+    mut user = []
+    mut i = 0
+    while i < jid.len() && jid[i] != 64 && jid[i] != 58 {
+        user.push(jid[i])
+        i = i + 1
+    }
+    if user.len() < 8 { return user }
+    mut out = [43]
+    append(&mut out, &user)
+    return out
+}
+
+// Name for a JID from the HistorySync pushnames (field 7: id 1, pushname 2).
+func Vec<int> push_name(hs: &Vec<int>, jid: &Vec<int>) {
+    mut none = []
+    if jid.len() == 0 { return none }
+    mut pos = 0
+    while pos < hs.len() {
+        f = pb_next(hs, pos, hs.len())
+        if f.len() == 0 { break }
+        if f[0] == 7 && f[1] == 2 {
+            entry = part(hs, f[2], f[3])
+            id = pb_find(&entry, 1)
+            if same(&id, jid) == 1 { return pb_find(&entry, 2) }
+        }
+        pos = f[4]
+    }
+    return none
+}
+
+// The newest chats of a HistorySync blob, newest first:
+// [count, then per chat: name length, name, preview length, preview].
+func Vec<int> history_rows(hs: &Vec<int>, max: int) {
+    mut stamps = []
+    mut starts = []
+    mut ends = []
+    mut pos = 0
+    while pos < hs.len() {
+        f = pb_next(hs, pos, hs.len())
+        if f.len() == 0 { break }
+        if f[0] == 2 && f[1] == 2 {
+            conv = part(hs, f[2], f[3])
+            id = pb_find(&conv, 1)
+            w_status = text_bytes("status@broadcast")
+            if same(&id, &w_status) == 0 {
+                mut ts = pb_find_var(&conv, 12)
+                if ts < 0 { ts = pb_find_var(&conv, 5) }
+                stamps.push(ts)
+                starts.push(f[2])
+                ends.push(f[3])
+            }
+        }
+        pos = f[4]
+    }
+    mut out = [0]
+    mut taken = 0
+    while taken < max {
+        mut best = -1
+        mut k = 0
+        while k < stamps.len() {
+            if stamps[k] > -2 && (best < 0 || stamps[k] > stamps[best]) { best = k }
+            k = k + 1
+        }
+        if best < 0 { break }
+        stamps[best] = -2
+        conv = part(hs, starts[best], ends[best])
+        id = pb_find(&conv, 1)
+        mut name = pb_find(&conv, 13)
+        if name.len() == 0 { name = push_name(hs, &id) }
+        pn = pb_find(&conv, 39)
+        if name.len() == 0 { name = push_name(hs, &pn) }
+        if name.len() == 0 { name = pb_find(&conv, 38) }
+        if name.len() == 0 && pn.len() > 0 { name = jid_label(&pn) }
+        if name.len() == 0 { name = jid_label(&id) }
+        mut preview = []
+        mut newest = -1
+        mut mp = 0
+        while mp < conv.len() {
+            g = pb_next(&conv, mp, conv.len())
+            if g.len() == 0 { break }
+            if g[0] == 2 && g[1] == 2 {
+                hmsg = part(&conv, g[2], g[3])
+                info = pb_find(&hmsg, 1)
+                mts = pb_find_var(&info, 3)
+                if mts > newest {
+                    body = pb_find(&info, 2)
+                    text = message_preview(&body)
+                    if text.len() > 0 {
+                        newest = mts
+                        preview = part(&text, 0, text.len())
+                    }
+                }
+            }
+            mp = g[4]
+        }
+        shown_name = clean_text(&name, 30)
+        shown_prev = clean_text(&preview, 38)
+        out.push(shown_name.len())
+        append(&mut out, &shown_name)
+        out.push(shown_prev.len())
+        append(&mut out, &shown_prev)
+        taken = taken + 1
+    }
+    out[0] = taken
+    return out
+}
+
+// Publishes history_rows output as wa_n plus wc<k> (name) and wm<k> (last message).
+func void show_rows(rows: &Vec<int>, max: int) {
+    mut at = 1
+    mut k = 1
+    while k <= max {
+        mut name = []
+        mut prev = []
+        if k <= rows[0] {
+            nl = rows[at]
+            name = part(rows, at + 1, at + 1 + nl)
+            pl = rows[at + 1 + nl]
+            prev = part(rows, at + 2 + nl, at + 2 + nl + pl)
+            at = at + 2 + nl + pl
+        }
+        mut wc = text_bytes("wc")
+        num(&mut wc, k)
+        say(as_text(&wc), as_text(&name))
+        mut wm = text_bytes("wm")
+        num(&mut wm, k)
+        say(as_text(&wm), as_text(&prev))
+        k = k + 1
+    }
+    mut count = []
+    num(&mut count, rows[0])
+    say("wa_n", as_text(&count))
+}
+
 // Noise state: hash[0..32] salt[32..64] enc[64..96] dec[96..128].
 func void st_set(st: &mut Vec<int>, at: int, v: &Vec<int>) {
     mut i = 0
@@ -1191,6 +1439,27 @@ func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int
                         ib = buf(&inline)
                         _iw = Fs::writeBytes(as_text(&ip), ib)
                         ib.free()
+                        hist = inflate_all(&inline)
+                        mut hl = text_bytes("history inflated=")
+                        num(&mut hl, hist.len())
+                        println(as_text(&hl))
+                        rows = history_rows(&hist, 12)
+                        mut ra = 1
+                        mut rk = 0
+                        while rk < rows[0] {
+                            nl = rows[ra]
+                            rname = part(&rows, ra + 1, ra + 1 + nl)
+                            pl = rows[ra + 1 + nl]
+                            rprev = part(&rows, ra + 2 + nl, ra + 2 + nl + pl)
+                            mut rl = text_bytes("  chat: ")
+                            append(&mut rl, &rname)
+                            tb_sep = text_bytes(" | ")
+                            append(&mut rl, &tb_sep)
+                            append(&mut rl, &rprev)
+                            println(as_text(&rl))
+                            ra = ra + 2 + nl + pl
+                            rk = rk + 1
+                        }
                     }
                 }
             }
@@ -1374,7 +1643,6 @@ func main() {
     mut idle = 0
     mut ticks_on_ref = 0
     mut logged_in = false
-    mut dumped = 0
     mut sync = 0
     mut quiet = 0
     mut got = 0
@@ -1509,6 +1777,8 @@ func main() {
                 mut error_code = []
                 mut ping = 0
                 mut iq_t = []
+                mut enc_payload = []
+                mut enc_t = 0
                 got = 1
                 mut at = 1
                 while at < recs.len() {
@@ -1535,6 +1805,8 @@ func main() {
                     if kind == 14 { error_code = part(&data, 0, data.len()) }
                     if kind == 16 { ping = 1 }
                     if kind == 17 { iq_t = part(&data, 0, data.len()) }
+                    if kind == 20 { enc_payload = part(&data, 0, data.len()) }
+                    if kind == 21 { enc_t = data[0] }
                     at = next
                 }
                 mut mr = text_bytes("rx len=")
@@ -1554,18 +1826,6 @@ func main() {
                 append(&mut mr, &hh)
                 // After login the sync brings thousands of frames; only pairing and login are traced.
                 if !logged_in || failed == 1 || stream_err == 1 { dlog(&mut dbg, &log_path, &mr) }
-                if logged_in && body.len() > 40 && dumped < 400 {
-                    mut fp = part(&dir, 0, dir.len())
-                    tb_fp = text_bytes("/wa-frame-")
-                    append(&mut fp, &tb_fp)
-                    num(&mut fp, dumped)
-                    tb_fx = text_bytes(".bin")
-                    append(&mut fp, &tb_fx)
-                    fbuf = buf(&body)
-                    _fw = Fs::writeBytes(as_text(&fp), fbuf)
-                    fbuf.free()
-                    dumped = dumped + 1
-                }
                 if pair_dev == 1 && iq_id.len() > 0 {
                     mut nochild = []
                     ack = iq_result(&iq_id, &nochild)
@@ -1848,6 +2108,25 @@ func main() {
                     say("wa_state", "Conectado")
                     say("wa_status", "Sincronizando conversas...")
                     say("wa_sync", "10")
+                }
+                // The phone's history sync: the first chunk carries the chats inline (zlib).
+                if logged_in && enc_t == 83 && enc_payload.len() > 0 {
+                    wa_msg = signal_pkmsg(&enc_payload, &ident_priv, &skey_priv)
+                    proto = pb_find(&wa_msg, 12)
+                    ptype = pb_find_var(&proto, 2)
+                    if ptype == 5 {
+                        hs_note = pb_find(&proto, 6)
+                        inline = pb_find(&hs_note, 11)
+                        if inline.len() > 0 {
+                            say("wa_status", "Carregando conversas...")
+                            hist = inflate_all(&inline)
+                            rows = history_rows(&hist, 10)
+                            show_rows(&rows, 10)
+                            sync = 100
+                            say("wa_sync", "100")
+                            say("wa_status", "WhatsApp conectado.")
+                        }
+                    }
                 }
                 if failed == 1 && linked {
                     // Logged out on the phone: forget the session and show a fresh QR.

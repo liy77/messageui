@@ -23,6 +23,27 @@ view MessageApp() {
   mut wa_state = signal("")
   mut wa_status = signal("")
   mut wa_sync = signal(0)
+  mut wa_n = signal(0)
+  mut wc1 = signal("")
+  mut wm1 = signal("")
+  mut wc2 = signal("")
+  mut wm2 = signal("")
+  mut wc3 = signal("")
+  mut wm3 = signal("")
+  mut wc4 = signal("")
+  mut wm4 = signal("")
+  mut wc5 = signal("")
+  mut wm5 = signal("")
+  mut wc6 = signal("")
+  mut wm6 = signal("")
+  mut wc7 = signal("")
+  mut wm7 = signal("")
+  mut wc8 = signal("")
+  mut wm8 = signal("")
+  mut wc9 = signal("")
+  mut wm9 = signal("")
+  mut wc10 = signal("")
+  mut wm10 = signal("")
   mut wa_mode = signal(0)
   mut wa_phone = signal("")
   mut wa_code = signal("")
@@ -186,15 +207,108 @@ view MessageApp() {
                   }
                 }
                 Rectangle(width: 244, height: 1, fill: dv)
-                ZStack(width: 244, height: 52, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
-                  Rectangle(width: 244, height: 52, radius: 14, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
-                  if account == 0 {
-                    Text(t_add, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
-                  }
-                  if account != 0 {
-                    Text(t_empty, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
+                if account != 1 || wa_n == 0 {
+                  ZStack(width: 244, height: 52, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 52, radius: 14, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    if account == 0 {
+                      Text(t_add, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
+                    }
+                    if account != 0 {
+                      Text(t_empty, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
+                    }
                   }
                 }
+                if account == 1 && wa_n >= 1 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc1, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm1, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 2 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc2, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm2, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 3 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc3, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm3, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 4 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc4, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm4, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 5 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc5, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm5, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 6 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc6, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm6, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 7 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc7, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm7, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 8 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc8, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm8, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 9 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc9, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm9, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+                if account == 1 && wa_n >= 10 {
+                  ZStack(width: 244, height: 46, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                    Rectangle(width: 244, height: 46, radius: 12, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                    VStack(alignment: stretch, spacing: 2, width: 244, height: 46, padding: 7) {
+                      Text(wc10, size: 13, weight: bold, color: #F4F7FA, width: 228, height: 17)
+                      Text(wm10, size: 11, color: #A9B6C4, width: 228, height: 15)
+                    }
+                  }
+                }
+
                 Spacer()
               }
             }

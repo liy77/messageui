@@ -3,4 +3,4 @@ go_wa!(go_wa, wa_mode, wa_phone): mikasa run --services wa_qr.mika
 go_tg!(tg_api_id, tg_api_hash): mikasa run --services tg_qr.mika
 go_wall(wall_src, wall_path, theme): mikasa run --services wall.mika
 # kept in .data/messageui.saved across restarts
-save: account, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, tg_api_id, tg_api_hash, wa_mode, wa_phone, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, sub, dv, t_*
+save: account, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, tg_api_id, tg_api_hash, wa_mode, wa_phone, wa_n, wc*, wm*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, sub, dv, t_*
