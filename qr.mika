@@ -1,0 +1,430 @@
+// QR Code encoder (ISO/IEC 18004): byte mode, error correction L, versions 1-20.
+// Works on Vec<int>; a Buffer is only made once, for the final RGBA image.
+import { Buffer } from @buffer
+import { Image } from @image
+
+func int pow2(k: int) {
+    mut r = 1
+    mut i = 0
+    while i < k {
+        r = r * 2
+        i = i + 1
+    }
+    return r
+}
+
+func int bit_of(x: int, k: int) {
+    return (x / pow2(k)) % 2
+}
+
+func int qr_total(v: int) {
+    t = [0, 26, 44, 70, 100, 134, 172, 196, 242, 292, 346, 404, 466, 532, 581, 655, 733, 815, 901, 991, 1085]
+    return t[v]
+}
+
+func int qr_ec_per_block(v: int) {
+    t = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28]
+    return t[v]
+}
+
+func int qr_blocks(v: int) {
+    t = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8]
+    return t[v]
+}
+
+func int qr_data_bytes(v: int) {
+    return qr_total(v) - qr_ec_per_block(v) * qr_blocks(v)
+}
+
+func int qr_align_count(v: int) {
+    if v == 1 { return 0 }
+    return v / 7 + 2
+}
+
+func int qr_align_pos(v: int, i: int) {
+    if i == 0 { return 6 }
+    n = qr_align_count(v)
+    step = (v * 4 + n * 2 + 1) / (n * 2 - 2) * 2
+    return v * 4 + 10 - (n - 1 - i) * step
+}
+
+func int gf_mul(x: int, y: int) {
+    mut z = 0
+    mut i = 7
+    while i >= 0 {
+        z = z * 2
+        if z >= 256 { z = z ^ 285 }
+        if bit_of(y, i) == 1 { z = z ^ x }
+        i = i - 1
+    }
+    return z
+}
+
+func Vec<int> rs_divisor(degree: int) {
+    mut r = []
+    mut i = 0
+    while i < degree {
+        r.push(0)
+        i = i + 1
+    }
+    r[degree - 1] = 1
+    mut root = 1
+    i = 0
+    while i < degree {
+        mut j = 0
+        while j < degree {
+            mut c = gf_mul(r[j], root)
+            if j + 1 < degree { c = c ^ r[j + 1] }
+            r[j] = c
+            j = j + 1
+        }
+        root = gf_mul(root, 2)
+        i = i + 1
+    }
+    return r
+}
+
+func Vec<int> rs_remainder(data: &Vec<int>, start: int, count: int, div: &Vec<int>) {
+    n = div.len()
+    mut r = []
+    mut i = 0
+    while i < n {
+        r.push(0)
+        i = i + 1
+    }
+    mut k = 0
+    while k < count {
+        factor = data[start + k] ^ r[0]
+        i = 0
+        while i < n - 1 {
+            r[i] = r[i + 1] ^ gf_mul(div[i], factor)
+            i = i + 1
+        }
+        r[n - 1] = gf_mul(div[n - 1], factor)
+        k = k + 1
+    }
+    return r
+}
+
+func void qr_put(g: &mut Vec<int>, s: int, x: int, y: int, dark: int) {
+    if x < 0 || y < 0 || x >= s || y >= s { return }
+    g[y * s + x] = dark + 2
+}
+
+func int qr_cheb(dx: int, dy: int) {
+    mut ax = dx
+    if ax < 0 { ax = 0 - ax }
+    mut ay = dy
+    if ay < 0 { ay = 0 - ay }
+    if ay > ax { return ay }
+    return ax
+}
+
+func void qr_finder(g: &mut Vec<int>, s: int, cx: int, cy: int) {
+    mut dy = -4
+    while dy <= 4 {
+        mut dx = -4
+        while dx <= 4 {
+            d = qr_cheb(dx, dy)
+            mut on = 1
+            if d == 2 || d == 4 { on = 0 }
+            qr_put(g, s, cx + dx, cy + dy, on)
+            dx = dx + 1
+        }
+        dy = dy + 1
+    }
+}
+
+func void qr_align(g: &mut Vec<int>, s: int, cx: int, cy: int) {
+    mut dy = -2
+    while dy <= 2 {
+        mut dx = -2
+        while dx <= 2 {
+            mut on = 1
+            if qr_cheb(dx, dy) == 1 { on = 0 }
+            qr_put(g, s, cx + dx, cy + dy, on)
+            dx = dx + 1
+        }
+        dy = dy + 1
+    }
+}
+
+func void qr_format(g: &mut Vec<int>, s: int, mask: int) {
+    data = 8 + mask
+    mut rem = data
+    mut i = 0
+    while i < 10 {
+        top = bit_of(rem, 9)
+        rem = (rem * 2) % 1024
+        if top == 1 { rem = rem ^ 311 }
+        i = i + 1
+    }
+    bits = (data * 1024 + rem) ^ 21522
+    i = 0
+    while i <= 5 {
+        qr_put(g, s, 8, i, bit_of(bits, i))
+        i = i + 1
+    }
+    qr_put(g, s, 8, 7, bit_of(bits, 6))
+    qr_put(g, s, 8, 8, bit_of(bits, 7))
+    qr_put(g, s, 7, 8, bit_of(bits, 8))
+    i = 9
+    while i < 15 {
+        qr_put(g, s, 14 - i, 8, bit_of(bits, i))
+        i = i + 1
+    }
+    i = 0
+    while i < 8 {
+        qr_put(g, s, s - 1 - i, 8, bit_of(bits, i))
+        i = i + 1
+    }
+    i = 8
+    while i < 15 {
+        qr_put(g, s, 8, s - 15 + i, bit_of(bits, i))
+        i = i + 1
+    }
+    qr_put(g, s, 8, s - 8, 1)
+}
+
+func void qr_version_info(g: &mut Vec<int>, s: int, v: int) {
+    if v < 7 { return }
+    mut rem = v
+    mut i = 0
+    while i < 12 {
+        top = bit_of(rem, 11)
+        rem = (rem * 2) % 4096
+        if top == 1 { rem = rem ^ 3877 }
+        i = i + 1
+    }
+    bits = v * 4096 + rem
+    i = 0
+    while i < 18 {
+        bit = bit_of(bits, i)
+        a = s - 11 + i % 3
+        b = i / 3
+        qr_put(g, s, a, b, bit)
+        qr_put(g, s, b, a, bit)
+        i = i + 1
+    }
+}
+
+func int qr_version_for(n: int) {
+    mut v = 1
+    while v <= 20 {
+        mut count_bits = 8
+        if v >= 10 { count_bits = 16 }
+        if 4 + count_bits + n * 8 <= qr_data_bytes(v) * 8 { return v }
+        v = v + 1
+    }
+    return 0
+}
+
+func void push_bits(bits: &mut Vec<int>, value: int, n: int) {
+    mut i = n - 1
+    while i >= 0 {
+        bits.push(bit_of(value, i))
+        i = i - 1
+    }
+}
+
+// Data codewords followed by EC, interleaved per ISO 18004 section 7.6.
+func Vec<int> qr_codewords(text: &str, v: int) {
+    n = text.byte_len()
+    cap = qr_data_bytes(v)
+    mut bits = []
+    push_bits(&mut bits, 4, 4)
+    mut count_bits = 8
+    if v >= 10 { count_bits = 16 }
+    push_bits(&mut bits, n, count_bits)
+    mut i = 0
+    while i < n {
+        push_bits(&mut bits, text.byte_at(i), 8)
+        i = i + 1
+    }
+    mut term = 0
+    while term < 4 && bits.len() < cap * 8 {
+        bits.push(0)
+        term = term + 1
+    }
+    while bits.len() % 8 != 0 {
+        bits.push(0)
+    }
+    mut d = []
+    i = 0
+    while i < bits.len() {
+        mut b = 0
+        mut j = 0
+        while j < 8 {
+            b = b * 2 + bits[i + j]
+            j = j + 1
+        }
+        d.push(b)
+        i = i + 8
+    }
+    mut pad = 236
+    while d.len() < cap {
+        d.push(pad)
+        if pad == 236 { pad = 17 } else { pad = 236 }
+    }
+    blocks = qr_blocks(v)
+    ec = qr_ec_per_block(v)
+    short_len = cap / blocks
+    long_count = cap % blocks
+    short_count = blocks - long_count
+    div = rs_divisor(ec)
+    mut ecs = []
+    mut b = 0
+    mut start = 0
+    while b < blocks {
+        mut len = short_len
+        if b >= short_count { len = short_len + 1 }
+        r = rs_remainder(&d, start, len, &div)
+        mut k = 0
+        while k < ec {
+            ecs.push(r[k])
+            k = k + 1
+        }
+        start = start + len
+        b = b + 1
+    }
+    mut out = []
+    mut col = 0
+    while col <= short_len {
+        b = 0
+        start = 0
+        while b < blocks {
+            mut len = short_len
+            if b >= short_count { len = short_len + 1 }
+            if col < len { out.push(d[start + col]) }
+            start = start + len
+            b = b + 1
+        }
+        col = col + 1
+    }
+    col = 0
+    while col < ec {
+        b = 0
+        while b < blocks {
+            out.push(ecs[b * ec + col])
+            b = b + 1
+        }
+        col = col + 1
+    }
+    return out
+}
+
+// Module grid (1 = dark; 2 marks a function module while building), size (4v+17)^2, or an empty Vec when the text does not fit.
+func Vec<int> qr_matrix(text: &str) {
+    v = qr_version_for(text.byte_len())
+    mut cells = []
+    if v == 0 { return cells }
+    s = v * 4 + 17
+    mut i = 0
+    while i < s * s {
+        cells.push(0)
+        i = i + 1
+    }
+    i = 0
+    while i < s {
+        mut on = 0
+        if i % 2 == 0 { on = 1 }
+        qr_put(&mut cells, s, 6, i, on)
+        qr_put(&mut cells, s, i, 6, on)
+        i = i + 1
+    }
+    qr_finder(&mut cells, s, 3, 3)
+    qr_finder(&mut cells, s, s - 4, 3)
+    qr_finder(&mut cells, s, 3, s - 4)
+    n = qr_align_count(v)
+    mut a = 0
+    while a < n {
+        mut b = 0
+        while b < n {
+            corner = (a == 0 && b == 0) || (a == 0 && b == n - 1) || (a == n - 1 && b == 0)
+            if !corner {
+                qr_align(&mut cells, s, qr_align_pos(v, a), qr_align_pos(v, b))
+            }
+            b = b + 1
+        }
+        a = a + 1
+    }
+    qr_format(&mut cells, s, 0)
+    qr_version_info(&mut cells, s, v)
+    words = qr_codewords(text, v)
+    total_bits = words.len() * 8
+    mut bit = 0
+    mut right = s - 1
+    while right >= 1 {
+        if right == 6 { right = 5 }
+        mut vert = 0
+        while vert < s {
+            mut j = 0
+            while j < 2 {
+                x = right - j
+                mut y = vert
+                if ((right + 1) / 2) % 2 == 0 { y = s - 1 - vert }
+                if cells[y * s + x] < 2 && bit < total_bits {
+                    cells[y * s + x] = bit_of(words[bit / 8], 7 - bit % 8)
+                    bit = bit + 1
+                }
+                j = j + 1
+            }
+            vert = vert + 1
+        }
+        right = right - 2
+    }
+    mut y = 0
+    while y < s {
+        mut x = 0
+        while x < s {
+            if cells[y * s + x] < 2 && (x + y) % 2 == 0 {
+                cells[y * s + x] = 1 - cells[y * s + x]
+            }
+            cells[y * s + x] = cells[y * s + x] % 2
+            x = x + 1
+        }
+        y = y + 1
+    }
+    return cells
+}
+
+func int qr_side(cells: &Vec<int>) {
+    mut s = 0
+    while s * s < cells.len() {
+        s = s + 1
+    }
+    return s
+}
+
+// Writes a PNG with a 4-module quiet zone. Returns 0, or -1 when the text does not fit.
+func int qr_png(text: &str, path: &str, scale: int) {
+    cells = qr_matrix(text)
+    if cells.len() == 0 { return -1 }
+    s = qr_side(&cells)
+    side = s + 8
+    mut rgba = []
+    mut y = 0
+    while y < side {
+        mut x = 0
+        while x < side {
+            mut c = 255
+            if x >= 4 && y >= 4 && x < s + 4 && y < s + 4 {
+                if cells[(y - 4) * s + x - 4] == 1 { c = 0 }
+            }
+            rgba.push(c)
+            rgba.push(c)
+            rgba.push(c)
+            rgba.push(255)
+            x = x + 1
+        }
+        y = y + 1
+    }
+    pixels = Buffer::fromBytes(rgba)
+    img = Image::fromRgba(side, side, pixels)
+    big = img.resize(side * scale, side * scale, 0)
+    result = big.savePng(path)
+    _a = img.close()
+    _b = big.close()
+    pixels.free()
+    return result
+}
