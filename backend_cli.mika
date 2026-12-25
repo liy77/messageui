@@ -1,0 +1,32 @@
+import { input } from mika
+import { gui_seed, gui_watch, gui_on, gui_poll } from backend
+
+func main() {
+    println("WATCH " + gui_watch())
+    println("PATCH " + gui_seed())
+    while true {
+        mut line = input("")
+        if line == "" || line == "QUIT" {
+            return
+        }
+        if line == "POLL" {
+            mut p = gui_poll("{}")
+            if p != "" && p != "{}" {
+                println("PATCH " + p)
+            }
+        } else if line.slice(0, 3) == "ON " {
+            mut rest = line.slice(3, line.len())
+            mut sp = rest.find(" ")
+            mut ev = rest
+            mut st = "{}"
+            if sp >= 0 {
+                ev = rest.slice(0, sp)
+                st = rest.slice(sp + 1, rest.len())
+            }
+            mut p = gui_on(ev, st)
+            if p != "" && p != "{}" {
+                println("PATCH " + p)
+            }
+        }
+    }
+}

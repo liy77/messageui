@@ -1,4 +1,5 @@
-// MessageUI. Liquid glass rail, sidebar, and conversation.
+// MessageUI. Custom title bar, liquid glass rail, sidebar, conversation and settings.
+// Every panel sizes from Window.width / Window.height, so the layout follows resizes.
 
 App() {
   name: "MessageUI"
@@ -14,214 +15,521 @@ App() {
 
 view MessageApp() {
   mut account = signal(0)
+  mut connect_n = signal(0)
   mut send_n = signal(0)
   mut rec_n = signal(0)
   mut side = signal(1)
   mut recording = signal(0)
-  mut drag_x = signal(0)
-  mut drag_y = signal(0)
   mut draft = signal("")
+  mut page = signal(0)
+  mut theme = signal(0)
+  mut lang = signal(0)
+  mut notify = signal(1)
 
-  VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 10, spacing: 0, background: #0E1520) {
-    HStack(alignment: stretch, spacing: 10, height: 740) {
-      ZStack(width: 68, height: 740, alignment: topLeft) {
-        Glass(effect: "liquid-glass", radius: 20, width: 68, height: 740, tint: #172230, tintOpacity: 0.48, blur: 18, refraction: 0.14)
-        VStack(alignment: center, spacing: 10, width: 68, height: 740, padding: 12) {
-          ZStack(width: 44, height: 44, alignment: center) {
-            Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #24364B, tintOpacity: 0.56, blur: 14, refraction: 0.12)
-            Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
-          }
-          Spacer()
-          ZStack(width: 44, height: 44, alignment: center) {
-            if account == 1 {
-              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1E4638, tintOpacity: 0.65, blur: 14, refraction: 0.12)
-            }
-            if account != 1 {
-              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 12, refraction: 0.10)
-            }
-            Image("assets/icons/whatsapp-rail.png", width: 26, height: 26, fillMode: fit)
-            MouseArea(width: 44, height: 44, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 1 })
-          }
-          ZStack(width: 44, height: 44, alignment: center) {
-            if account == 2 {
-              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1B3D5C, tintOpacity: 0.65, blur: 14, refraction: 0.12)
-            }
-            if account != 2 {
-              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 12, refraction: 0.10)
-            }
-            Image("assets/icons/telegram-rail.png", width: 26, height: 26, fillMode: fit)
-            MouseArea(width: 44, height: 44, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 2 })
-          }
+  mut t_chats = signal("Conversas")
+  mut t_add = signal("Adicione uma conta no trilho.")
+  mut t_empty = signal("Nenhuma conversa ainda.")
+  mut t_noacc = signal("Nenhuma conta conectada")
+  mut t_noacc_hint = signal("Escolha WhatsApp ou Telegram no trilho à esquerda.")
+  mut t_waiting = signal("Aguardando QR")
+  mut t_scan = signal("Leia o QR code")
+  mut t_qr_tap = signal("Toque em Conectar")
+  mut t_qr_wait = signal("Sem backend ativo")
+  mut t_wa_hint = signal("No celular, abra WhatsApp > Aparelhos conectados > Conectar aparelho.")
+  mut t_connect = signal("Conectar")
+  mut t_nokey = signal("Sem chave")
+  mut t_tg_title = signal("Falta a chave da API")
+  mut t_tg_hint = signal("Defina TELEGRAM_API_ID e TELEGRAM_API_HASH para conectar.")
+  mut t_send = signal("Enviar")
+  mut t_settings = signal("Configurações")
+  mut t_theme = signal("Tema")
+  mut t_lang = signal("Idioma")
+  mut t_notify = signal("Notificações")
+  mut t_notify_hint = signal("Mostrar alertas de novas mensagens.")
+  mut t_back = signal("Voltar")
+  mut t_th0 = signal("Grafite")
+  mut t_th1 = signal("Meia-noite")
+  mut t_th2 = signal("Oceano")
+
+  ZStack(width: Window.width, height: Window.height, alignment: topLeft) {
+    if theme == 0 {
+      Rectangle(width: Window.width, height: Window.height, gradientFrom: #142030, gradientTo: #0A1018, gradientDir: diagonal)
+    }
+    if theme == 1 {
+      Rectangle(width: Window.width, height: Window.height, gradientFrom: #0B0D12, gradientTo: #040506, gradientDir: diagonal)
+    }
+    if theme == 2 {
+      Rectangle(width: Window.width, height: Window.height, gradientFrom: #0C3040, gradientTo: #06141C, gradientDir: diagonal)
+    }
+
+    VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 8, spacing: 8) {
+      HStack(alignment: center, spacing: 8, height: 30) {
+        Image("assets/icons/app-plane.png", width: 20, height: 20, fillMode: fit)
+        Text("MessageUI", size: 15, weight: bold, color: #E6EDF4, width: 160, height: 22)
+        Spacer()
+        ZStack(width: 28, height: 28, alignment: center) {
+          Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 8, width: 28, height: 28, onClick: { App.minimize() })
+          Image("assets/icons/win-minimize.png", width: 14, height: 14, fillMode: fit)
+        }
+        ZStack(width: 28, height: 28, alignment: center) {
+          Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 8, width: 28, height: 28, onClick: { App.maximize() })
+          Image("assets/icons/win-maximize.png", width: 13, height: 13, fillMode: fit)
+        }
+        ZStack(width: 28, height: 28, alignment: center) {
+          Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 8, width: 28, height: 28, onClick: { App.close() })
+          Image("assets/icons/win-close.png", width: 14, height: 14, fillMode: fit)
         }
       }
 
-      if side == 1 {
-        ZStack(width: 272, height: 740, alignment: topLeft) {
-          Glass(effect: "liquid-glass", radius: 20, width: 272, height: 740, tint: #1A2634, tintOpacity: 0.46, blur: 18, refraction: 0.14)
-          VStack(alignment: stretch, spacing: 10, width: 272, height: 740, padding: 14) {
-            HStack(alignment: center, spacing: 8, height: 36) {
-              Text("Conversas", size: 16, weight: bold, color: #F4F7FA, width: 196, height: 24)
-              ZStack(width: 34, height: 34, alignment: center) {
-                Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 12, refraction: 0.10)
-                Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
-                MouseArea(width: 34, height: 34, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 0 })
-              }
-            }
-            Divider(color: #2D3B4B, height: 1)
-            ZStack(width: 244, height: 58, alignment: topLeft) {
-              Glass(effect: "liquid-glass", radius: 14, width: 244, height: 58, tint: #223244, tintOpacity: 0.36, blur: 12, refraction: 0.08)
-              VStack(alignment: stretch, spacing: 0, width: 244, height: 58, padding: 12) {
-                if account == 0 {
-                  Text("Adicione uma conta no trilho.", size: 12, color: #DCE5EE, width: 220, height: 34, wrap: word)
-                }
-                if account != 0 {
-                  Text("Nenhuma conversa ainda.", size: 12, color: #DCE5EE, width: 220, height: 34, wrap: word)
-                }
-              }
+      HStack(alignment: stretch, spacing: 10, height: Window.height - 54) {
+        ZStack(width: 68, height: Window.height - 54, alignment: topLeft) {
+          Rectangle(width: 68, height: Window.height - 54, radius: 20, gradientFrom: #1A2635, gradientTo: #131C27, gradientDir: vertical, borderWidth: 1, borderColor: #2B3A4C)
+          VStack(alignment: center, spacing: 10, width: 68, height: Window.height - 54, padding: 12) {
+            ZStack(width: 44, height: 44, alignment: center, hoverScale: 1.08, transition: 140, transitionEase: 2) {
+              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #24364B, tintOpacity: 0.56, blur: 0, refraction: 0.12)
+              Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
+              MouseArea(width: 44, height: 44, onClick: { page = 0 })
             }
             Spacer()
-          }
-        }
-      }
-
-      if side == 1 {
-        ZStack(width: 800, height: 740, alignment: topLeft) {
-          Glass(effect: "liquid-glass", radius: 20, width: 800, height: 740, tint: #16202A, tintOpacity: 0.42, blur: 18, refraction: 0.14)
-          VStack(alignment: stretch, spacing: 10, padding: 16, width: 800, height: 740) {
-            if account == 1 {
-              HStack(alignment: center, spacing: 8, height: 32) {
-                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-                Spacer()
-                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-              Divider(color: #2A3542, height: 1)
-            }
-            if account == 2 {
-              HStack(alignment: center, spacing: 8, height: 32) {
-                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-                Spacer()
-                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-              Divider(color: #2A3542, height: 1)
-            }
-            if account == 1 {
-              HStack(alignment: center, spacing: 20, height: 240) {
-                Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
-                VStack(alignment: stretch, spacing: 8, width: 280) {
-                  Text("Leia o QR", size: 16, weight: bold, color: #F7F4EE, width: 280, height: 24)
-                  Text("No WhatsApp, abra Aparelhos conectados.", size: 13, color: #D5DDE4, width: 280, height: 64, wrap: word)
-                }
-              }
-            }
-            if account == 2 {
-              VStack(alignment: stretch, spacing: 8) {
-                Text("Falta a chave", size: 14, weight: bold, color: #F7F4EE, width: 520, height: 24)
-                Text("Telegram pede TELEGRAM_API_ID e TELEGRAM_API_HASH.", size: 13, color: #D5DDE4, width: 520, height: 48, wrap: word)
-              }
-            }
-            if account == 0 {
-              VStack(alignment: stretch, spacing: 8) {
-                Text("Sem conta", size: 14, weight: bold, color: #F7F4EE, width: 520, height: 24)
-                Text("Nenhuma conversa aberta.", size: 13, color: #D5DDE4, width: 520, height: 48, wrap: word)
-              }
-            }
-            if account == 1 {
-              Rectangle(width: 760, height: 300, fill: #16202A00)
-            }
-            if account != 1 {
-              Rectangle(width: 760, height: 560, fill: #16202A00)
-            }
-            HStack(alignment: center, spacing: 8, height: 40) {
-              TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 600, height: 36)
-              ZStack(width: 40, height: 36, alignment: center) {
-                Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 12, refraction: 0.08)
-                if recording == 1 {
-                  Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
-                }
-                if recording == 0 {
-                  Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
-                }
-                MouseArea(width: 40, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { rec_n += 1 })
-              }
-              ZStack(width: 120, height: 36, alignment: leading) {
-                Button("Enviar", material: "liquid-metal", metalPreset: "chrome", radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
-                Image("assets/icons/send-light.png", width: 32, height: 16, fillMode: center)
-              }
-            }
-          }
-        }
-      }
-
-      if side == 0 {
-        ZStack(width: 1082, height: 740, alignment: topLeft) {
-          Glass(effect: "liquid-glass", radius: 20, width: 1082, height: 740, tint: #16202A, tintOpacity: 0.42, blur: 18, refraction: 0.14)
-          VStack(alignment: stretch, spacing: 10, padding: 16, width: 1082, height: 740) {
-            HStack(alignment: center, spacing: 8, height: 34) {
-              ZStack(width: 34, height: 34, alignment: center) {
-                Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 12, refraction: 0.10)
-                Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
-                MouseArea(width: 34, height: 34, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 1 })
-              }
+            ZStack(width: 44, height: 44, alignment: center, hoverScale: 1.08, transition: 140, transitionEase: 2) {
               if account == 1 {
-                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1E4638, tintOpacity: 0.65, blur: 0, refraction: 0.12)
               }
+              if account != 1 {
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 0, refraction: 0.10)
+              }
+              Image("assets/icons/whatsapp-rail.png", width: 26, height: 26, fillMode: fit)
+              MouseArea(width: 44, height: 44, onClick: { account = 1; page = 0 })
+            }
+            ZStack(width: 44, height: 44, alignment: center, hoverScale: 1.08, transition: 140, transitionEase: 2) {
               if account == 2 {
-                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1B3D5C, tintOpacity: 0.65, blur: 0, refraction: 0.12)
               }
+              if account != 2 {
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 0, refraction: 0.10)
+              }
+              Image("assets/icons/telegram-rail.png", width: 26, height: 26, fillMode: fit)
+              MouseArea(width: 44, height: 44, onClick: { account = 2; page = 0 })
+            }
+            Divider(color: #2D3B4B, width: 32, height: 1)
+            ZStack(width: 44, height: 44, alignment: center, hoverScale: 1.08, transition: 140, transitionEase: 2) {
+              if page == 1 {
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #34465C, tintOpacity: 0.70, blur: 0, refraction: 0.12)
+              }
+              if page != 1 {
+                Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 0, refraction: 0.10)
+              }
+              Image("assets/icons/cog.png", width: 22, height: 22, fillMode: fit, hoverRotate: 120, hoverReach: 11, transition: 620)
+              MouseArea(width: 44, height: 44, onClick: { page = 1 })
+            }
+          }
+        }
+
+        if page == 0 {
+          if side == 1 {
+            ZStack(width: 272, height: Window.height - 54, alignment: topLeft) {
+              Rectangle(width: 272, height: Window.height - 54, radius: 20, gradientFrom: #1A2635, gradientTo: #131C27, gradientDir: vertical, borderWidth: 1, borderColor: #2B3A4C)
+              VStack(alignment: stretch, spacing: 10, width: 272, height: Window.height - 54, padding: 14) {
+                HStack(alignment: center, spacing: 8, height: 36) {
+                  Text(t_chats, size: 16, weight: bold, color: #F4F7FA, width: 196, height: 24)
+                  ZStack(width: 34, height: 34, alignment: center) {
+                    Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 0, refraction: 0.10)
+                    Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
+                    MouseArea(width: 34, height: 34, onClick: { side = 0 })
+                  }
+                }
+                Divider(color: #2D3B4B, height: 1)
+                ZStack(width: 244, height: 52, alignment: center) {
+                  Glass(effect: "liquid-glass", radius: 14, width: 244, height: 52, tint: #223244, tintOpacity: 0.36, blur: 0, refraction: 0.08)
+                  if account == 0 {
+                    Text(t_add, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
+                  }
+                  if account != 0 {
+                    Text(t_empty, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
+                  }
+                }
+                Spacer()
+              }
+            }
+
+            ZStack(width: Window.width - 380, height: Window.height - 54, alignment: topLeft) {
+              Rectangle(width: Window.width - 380, height: Window.height - 54, radius: 20, gradientFrom: #1A2635, gradientTo: #131C27, gradientDir: vertical, borderWidth: 1, borderColor: #2B3A4C)
+              VStack(alignment: stretch, spacing: 12, padding: 16, width: Window.width - 380, height: Window.height - 54) {
+                HStack(alignment: center, spacing: 10, height: 34) {
+                  if account == 1 {
+                    Image("assets/icons/whatsapp.png", width: 24, height: 24, fillMode: fit)
+                    Text("WhatsApp", size: 16, weight: bold, color: #F7F4EE, width: 200, height: 24, vAlign: center)
+                  }
+                  if account == 2 {
+                    Image("assets/icons/telegram.png", width: 24, height: 24, fillMode: fit)
+                    Text("Telegram", size: 16, weight: bold, color: #F7F4EE, width: 200, height: 24, vAlign: center)
+                  }
+                  Spacer()
+                  if account == 1 {
+                    ZStack(width: 132, height: 26, alignment: center) {
+                      Glass(effect: "liquid-glass", radius: 13, width: 132, height: 26, tint: #1E4638, tintOpacity: 0.45, blur: 0, refraction: 0.06)
+                      Text(t_waiting, size: 11, color: #CFEFDF, width: 132, height: 26, align: center, vAlign: center)
+                    }
+                  }
+                  if account == 2 {
+                    ZStack(width: 132, height: 26, alignment: center) {
+                      Glass(effect: "liquid-glass", radius: 13, width: 132, height: 26, tint: #1B3D5C, tintOpacity: 0.45, blur: 0, refraction: 0.06)
+                      Text(t_nokey, size: 11, color: #CFE3F7, width: 132, height: 26, align: center, vAlign: center)
+                    }
+                  }
+                }
+                if account != 0 {
+                  Divider(color: #2A3542, height: 1)
+                }
+                Spacer()
+                if account == 1 {
+                  VStack(alignment: center, spacing: 14, width: Window.width - 412) {
+                    ZStack(width: 244, height: 244, alignment: center) {
+                      Rectangle(width: 244, height: 244, radius: 24, fill: #F4F7FA)
+                      Image("assets/icons/qr-pending.png", width: 204, height: 204, fillMode: fit)
+                      Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
+                      if connect_n == 0 {
+                        Text(t_qr_tap, size: 12, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
+                      if connect_n != 0 {
+                        Text(t_qr_wait, size: 11, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
+                    }
+                    Text(t_scan, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_wa_hint, size: 13, color: #B9C4CE, width: 420, height: 40, align: center, wrap: word)
+                    ZStack(width: 160, height: 38, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
+                      Glass(effect: "liquid-glass", radius: 19, width: 160, height: 38, tint: #1E4638, tintOpacity: 0.70, blur: 0, refraction: 0.08)
+                      Text(t_connect, size: 13, weight: bold, color: #F2FFF8, width: 160, height: 38, align: center, vAlign: center)
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    }
+                  }
+                }
+                if account == 2 {
+                  VStack(alignment: center, spacing: 14, width: Window.width - 412) {
+                    Image("assets/icons/telegram.png", width: 84, height: 84, fillMode: fit)
+                    Text(t_tg_title, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_tg_hint, size: 13, color: #B9C4CE, width: 420, height: 40, align: center, wrap: word)
+                    ZStack(width: 160, height: 38, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
+                      Glass(effect: "liquid-glass", radius: 19, width: 160, height: 38, tint: #1B3D5C, tintOpacity: 0.70, blur: 0, refraction: 0.08)
+                      Text(t_connect, size: 13, weight: bold, color: #F2F8FF, width: 160, height: 38, align: center, vAlign: center)
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    }
+                  }
+                }
+                if account == 0 {
+                  VStack(alignment: center, spacing: 10, width: Window.width - 412) {
+                    Image("assets/icons/chat.png", width: 56, height: 56, fillMode: fit)
+                    Text(t_noacc, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_noacc_hint, size: 13, color: #B9C4CE, width: 420, height: 22, align: center)
+                  }
+                }
+                Spacer()
+                HStack(alignment: center, spacing: 8, height: 40) {
+                  TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: Window.width - 588, height: 36)
+                  ZStack(width: 40, height: 36, alignment: center) {
+                    Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 0, refraction: 0.08)
+                    if recording == 1 {
+                      Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
+                    }
+                    if recording == 0 {
+                      Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
+                    }
+                    MouseArea(width: 40, height: 36, onClick: { rec_n += 1 })
+                  }
+                  ZStack(width: 120, height: 36, alignment: center) {
+                    Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
+                    HStack(alignment: center, spacing: 8, height: 36) {
+                      Image("assets/icons/send-light.png", width: 16, height: 16, fillMode: fit)
+                      Text(t_send, size: 13, color: #F4F7FA, height: 36, vAlign: center)
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          if side == 0 {
+            ZStack(width: Window.width - 98, height: Window.height - 54, alignment: topLeft) {
+              Rectangle(width: Window.width - 98, height: Window.height - 54, radius: 20, gradientFrom: #1A2635, gradientTo: #131C27, gradientDir: vertical, borderWidth: 1, borderColor: #2B3A4C)
+              VStack(alignment: stretch, spacing: 12, padding: 16, width: Window.width - 98, height: Window.height - 54) {
+                HStack(alignment: center, spacing: 10, height: 34) {
+                  ZStack(width: 34, height: 34, alignment: center) {
+                    Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 0, refraction: 0.10)
+                    Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
+                    MouseArea(width: 34, height: 34, onClick: { side = 1 })
+                  }
+                  if account == 1 {
+                    Image("assets/icons/whatsapp.png", width: 24, height: 24, fillMode: fit)
+                    Text("WhatsApp", size: 16, weight: bold, color: #F7F4EE, width: 200, height: 24, vAlign: center)
+                  }
+                  if account == 2 {
+                    Image("assets/icons/telegram.png", width: 24, height: 24, fillMode: fit)
+                    Text("Telegram", size: 16, weight: bold, color: #F7F4EE, width: 200, height: 24, vAlign: center)
+                  }
+                  Spacer()
+                  if account == 1 {
+                    ZStack(width: 132, height: 26, alignment: center) {
+                      Glass(effect: "liquid-glass", radius: 13, width: 132, height: 26, tint: #1E4638, tintOpacity: 0.45, blur: 0, refraction: 0.06)
+                      Text(t_waiting, size: 11, color: #CFEFDF, width: 132, height: 26, align: center, vAlign: center)
+                    }
+                  }
+                  if account == 2 {
+                    ZStack(width: 132, height: 26, alignment: center) {
+                      Glass(effect: "liquid-glass", radius: 13, width: 132, height: 26, tint: #1B3D5C, tintOpacity: 0.45, blur: 0, refraction: 0.06)
+                      Text(t_nokey, size: 11, color: #CFE3F7, width: 132, height: 26, align: center, vAlign: center)
+                    }
+                  }
+                }
+                if account != 0 {
+                  Divider(color: #2A3542, height: 1)
+                }
+                Spacer()
+                if account == 1 {
+                  VStack(alignment: center, spacing: 14, width: Window.width - 130) {
+                    ZStack(width: 244, height: 244, alignment: center) {
+                      Rectangle(width: 244, height: 244, radius: 24, fill: #F4F7FA)
+                      Image("assets/icons/qr-pending.png", width: 204, height: 204, fillMode: fit)
+                      Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
+                      if connect_n == 0 {
+                        Text(t_qr_tap, size: 12, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
+                      if connect_n != 0 {
+                        Text(t_qr_wait, size: 11, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
+                    }
+                    Text(t_scan, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_wa_hint, size: 13, color: #B9C4CE, width: 420, height: 40, align: center, wrap: word)
+                    ZStack(width: 160, height: 38, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
+                      Glass(effect: "liquid-glass", radius: 19, width: 160, height: 38, tint: #1E4638, tintOpacity: 0.70, blur: 0, refraction: 0.08)
+                      Text(t_connect, size: 13, weight: bold, color: #F2FFF8, width: 160, height: 38, align: center, vAlign: center)
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    }
+                  }
+                }
+                if account == 2 {
+                  VStack(alignment: center, spacing: 14, width: Window.width - 130) {
+                    Image("assets/icons/telegram.png", width: 84, height: 84, fillMode: fit)
+                    Text(t_tg_title, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_tg_hint, size: 13, color: #B9C4CE, width: 420, height: 40, align: center, wrap: word)
+                    ZStack(width: 160, height: 38, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
+                      Glass(effect: "liquid-glass", radius: 19, width: 160, height: 38, tint: #1B3D5C, tintOpacity: 0.70, blur: 0, refraction: 0.08)
+                      Text(t_connect, size: 13, weight: bold, color: #F2F8FF, width: 160, height: 38, align: center, vAlign: center)
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    }
+                  }
+                }
+                if account == 0 {
+                  VStack(alignment: center, spacing: 10, width: Window.width - 130) {
+                    Image("assets/icons/chat.png", width: 56, height: 56, fillMode: fit)
+                    Text(t_noacc, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                    Text(t_noacc_hint, size: 13, color: #B9C4CE, width: 420, height: 22, align: center)
+                  }
+                }
+                Spacer()
+                HStack(alignment: center, spacing: 8, height: 40) {
+                  TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: Window.width - 306, height: 36)
+                  ZStack(width: 40, height: 36, alignment: center) {
+                    Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 0, refraction: 0.08)
+                    if recording == 1 {
+                      Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
+                    }
+                    if recording == 0 {
+                      Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
+                    }
+                    MouseArea(width: 40, height: 36, onClick: { rec_n += 1 })
+                  }
+                  ZStack(width: 120, height: 36, alignment: center) {
+                    Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
+                    HStack(alignment: center, spacing: 8, height: 36) {
+                      Image("assets/icons/send-light.png", width: 16, height: 16, fillMode: fit)
+                      Text(t_send, size: 13, color: #F4F7FA, height: 36, vAlign: center)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if page == 1 {
+          ZStack(width: Window.width - 98, height: Window.height - 54, alignment: topLeft) {
+            Rectangle(width: Window.width - 98, height: Window.height - 54, radius: 20, gradientFrom: #1A2635, gradientTo: #131C27, gradientDir: vertical, borderWidth: 1, borderColor: #2B3A4C)
+            VStack(alignment: center, spacing: 14, padding: 16, width: Window.width - 98, height: Window.height - 54) {
+              HStack(alignment: center, spacing: 10, width: 600, height: 40) {
+                Image("assets/icons/cog.png", width: 24, height: 24, fillMode: fit, hoverRotate: 90, hoverReach: 8, transition: 620)
+                Text(t_settings, size: 20, weight: bold, color: #F4F7FA, width: 300, height: 28, vAlign: center)
+                Spacer()
+                ZStack(width: 96, height: 32, alignment: center) {
+                  Glass(effect: "liquid-glass", radius: 16, width: 96, height: 32, tint: #2A3B4E, tintOpacity: 0.56, blur: 0, refraction: 0.08)
+                  Text(t_back, size: 12, weight: bold, color: #EEF3F8, width: 96, height: 32, align: center, vAlign: center)
+                  MouseArea(width: 96, height: 32, onClick: { page = 0 })
+                }
+              }
+
+              ZStack(width: 600, height: 132, alignment: topLeft) {
+                Rectangle(width: 600, height: 132, radius: 18, gradientFrom: #1F2C3C, gradientTo: #182330, gradientDir: vertical, borderWidth: 1, borderColor: #2E3F53)
+                VStack(alignment: stretch, spacing: 12, padding: 16, width: 600, height: 132) {
+                  Text(t_theme, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
+                  HStack(alignment: center, spacing: 12, height: 64) {
+                    ZStack(width: 178, height: 64, alignment: center) {
+                      Rectangle(width: 178, height: 64, radius: 14, gradientFrom: #1A2A3E, gradientTo: #0A1018, gradientDir: diagonal)
+                      if theme == 0 {
+                        Rectangle(width: 178, height: 64, radius: 14, borderWidth: 2, borderColor: #0A84FF)
+                      }
+                      Text(t_th0, size: 13, weight: bold, color: #F4F7FA, width: 178, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 64, onClick: { theme = 0 })
+                    }
+                    ZStack(width: 178, height: 64, alignment: center) {
+                      Rectangle(width: 178, height: 64, radius: 14, gradientFrom: #15171C, gradientTo: #040506, gradientDir: diagonal)
+                      if theme == 1 {
+                        Rectangle(width: 178, height: 64, radius: 14, borderWidth: 2, borderColor: #0A84FF)
+                      }
+                      Text(t_th1, size: 13, weight: bold, color: #F4F7FA, width: 178, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 64, onClick: { theme = 1 })
+                    }
+                    ZStack(width: 178, height: 64, alignment: center) {
+                      Rectangle(width: 178, height: 64, radius: 14, gradientFrom: #0F4458, gradientTo: #06141C, gradientDir: diagonal)
+                      if theme == 2 {
+                        Rectangle(width: 178, height: 64, radius: 14, borderWidth: 2, borderColor: #0A84FF)
+                      }
+                      Text(t_th2, size: 13, weight: bold, color: #F4F7FA, width: 178, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 64, onClick: { theme = 2 })
+                    }
+                  }
+                }
+              }
+
+              ZStack(width: 600, height: 108, alignment: topLeft) {
+                Rectangle(width: 600, height: 108, radius: 18, gradientFrom: #1F2C3C, gradientTo: #182330, gradientDir: vertical, borderWidth: 1, borderColor: #2E3F53)
+                VStack(alignment: stretch, spacing: 12, padding: 16, width: 600, height: 108) {
+                  Text(t_lang, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
+                  HStack(alignment: center, spacing: 12, height: 40) {
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      if lang == 0 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #0A84FF, tintOpacity: 0.55, blur: 0, refraction: 0.08)
+                      }
+                      if lang != 0 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #2A3B4E, tintOpacity: 0.50, blur: 0, refraction: 0.08)
+                      }
+                      Text("Português", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 40, onClick: {
+                        lang = 0
+                        t_chats = "Conversas"
+                        t_add = "Adicione uma conta no trilho."
+                        t_empty = "Nenhuma conversa ainda."
+                        t_noacc = "Nenhuma conta conectada"
+                        t_noacc_hint = "Escolha WhatsApp ou Telegram no trilho à esquerda."
+                        t_waiting = "Aguardando QR"
+                        t_scan = "Leia o QR code"
+                        t_qr_tap = "Toque em Conectar"
+                        t_qr_wait = "Sem backend ativo"
+                        t_wa_hint = "No celular, abra WhatsApp > Aparelhos conectados > Conectar aparelho."
+                        t_connect = "Conectar"
+                        t_nokey = "Sem chave"
+                        t_tg_title = "Falta a chave da API"
+                        t_tg_hint = "Defina TELEGRAM_API_ID e TELEGRAM_API_HASH para conectar."
+                        t_send = "Enviar"
+                        t_settings = "Configurações"
+                        t_theme = "Tema"
+                        t_lang = "Idioma"
+                        t_notify = "Notificações"
+                        t_notify_hint = "Mostrar alertas de novas mensagens."
+                        t_back = "Voltar"
+                        t_th0 = "Grafite"
+                        t_th1 = "Meia-noite"
+                        t_th2 = "Oceano"
+                      })
+                    }
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      if lang == 1 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #0A84FF, tintOpacity: 0.55, blur: 0, refraction: 0.08)
+                      }
+                      if lang != 1 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #2A3B4E, tintOpacity: 0.50, blur: 0, refraction: 0.08)
+                      }
+                      Text("English", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 40, onClick: {
+                        lang = 1
+                        t_chats = "Chats"
+                        t_add = "Add an account from the rail."
+                        t_empty = "No conversations yet."
+                        t_noacc = "No account connected"
+                        t_noacc_hint = "Pick WhatsApp or Telegram on the left rail."
+                        t_waiting = "Waiting for QR"
+                        t_scan = "Scan the QR code"
+                        t_qr_tap = "Tap Connect"
+                        t_qr_wait = "Backend not running"
+                        t_wa_hint = "On your phone, open WhatsApp > Linked devices > Link a device."
+                        t_connect = "Connect"
+                        t_nokey = "No key"
+                        t_tg_title = "API key missing"
+                        t_tg_hint = "Set TELEGRAM_API_ID and TELEGRAM_API_HASH to connect."
+                        t_send = "Send"
+                        t_settings = "Settings"
+                        t_theme = "Theme"
+                        t_lang = "Language"
+                        t_notify = "Notifications"
+                        t_notify_hint = "Show alerts for new messages."
+                        t_back = "Back"
+                        t_th0 = "Graphite"
+                        t_th1 = "Midnight"
+                        t_th2 = "Ocean"
+                      })
+                    }
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      if lang == 2 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #0A84FF, tintOpacity: 0.55, blur: 0, refraction: 0.08)
+                      }
+                      if lang != 2 {
+                        Glass(effect: "liquid-glass", radius: 20, width: 178, height: 40, tint: #2A3B4E, tintOpacity: 0.50, blur: 0, refraction: 0.08)
+                      }
+                      Text("Español", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
+                      MouseArea(width: 178, height: 40, onClick: {
+                        lang = 2
+                        t_chats = "Chats"
+                        t_add = "Agrega una cuenta desde el riel."
+                        t_empty = "Aún no hay conversaciones."
+                        t_noacc = "Ninguna cuenta conectada"
+                        t_noacc_hint = "Elige WhatsApp o Telegram en el riel izquierdo."
+                        t_waiting = "Esperando QR"
+                        t_scan = "Escanea el código QR"
+                        t_qr_tap = "Toca Conectar"
+                        t_qr_wait = "Sin backend activo"
+                        t_wa_hint = "En tu teléfono, abre WhatsApp > Dispositivos vinculados > Vincular."
+                        t_connect = "Conectar"
+                        t_nokey = "Sin clave"
+                        t_tg_title = "Falta la clave de la API"
+                        t_tg_hint = "Define TELEGRAM_API_ID y TELEGRAM_API_HASH para conectar."
+                        t_send = "Enviar"
+                        t_settings = "Ajustes"
+                        t_theme = "Tema"
+                        t_lang = "Idioma"
+                        t_notify = "Notificaciones"
+                        t_notify_hint = "Mostrar alertas de mensajes nuevos."
+                        t_back = "Volver"
+                        t_th0 = "Grafito"
+                        t_th1 = "Medianoche"
+                        t_th2 = "Océano"
+                      })
+                    }
+                  }
+                }
+              }
+
+              ZStack(width: 600, height: 76, alignment: topLeft) {
+                Rectangle(width: 600, height: 76, radius: 18, gradientFrom: #1F2C3C, gradientTo: #182330, gradientDir: vertical, borderWidth: 1, borderColor: #2E3F53)
+                HStack(alignment: center, spacing: 12, padding: 16, width: 600, height: 76) {
+                  VStack(alignment: stretch, spacing: 4, width: 460) {
+                    Text(t_notify, size: 14, weight: bold, color: #F4F7FA, width: 460, height: 20)
+                    Text(t_notify_hint, size: 12, color: #B9C4CE, width: 460, height: 18)
+                  }
+                  Spacer()
+                  Switch(value: notify, onColor: #0A84FF)
+                }
+              }
+
               Spacer()
-              if account == 1 {
-                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-              if account == 2 {
-                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-            }
-            if account != 0 {
-              Divider(color: #2A3542, height: 1)
-            }
-            if account == 1 {
-              HStack(alignment: center, spacing: 20, height: 240) {
-                Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
-                VStack(alignment: stretch, spacing: 8, width: 280) {
-                  Text("Leia o QR", size: 16, weight: bold, color: #F7F4EE, width: 280, height: 24)
-                  Text("No WhatsApp, abra Aparelhos conectados.", size: 13, color: #D5DDE4, width: 280, height: 64, wrap: word)
-                }
-              }
-            }
-            if account == 2 {
-              VStack(alignment: stretch, spacing: 8) {
-                Text("Falta a chave", size: 14, weight: bold, color: #F7F4EE, width: 720, height: 24)
-                Text("Telegram pede TELEGRAM_API_ID e TELEGRAM_API_HASH.", size: 13, color: #D5DDE4, width: 720, height: 48, wrap: word)
-              }
-            }
-            if account == 0 {
-              VStack(alignment: stretch, spacing: 8) {
-                Text("Sem conta", size: 14, weight: bold, color: #F7F4EE, width: 720, height: 24)
-                Text("Nenhuma conversa aberta.", size: 13, color: #D5DDE4, width: 720, height: 48, wrap: word)
-              }
-            }
-            if account == 1 {
-              Rectangle(width: 1040, height: 300, fill: #16202A00)
-            }
-            if account != 1 {
-              Rectangle(width: 1040, height: 532, fill: #16202A00)
-            }
-            HStack(alignment: center, spacing: 8, height: 40) {
-              TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 880, height: 36)
-              ZStack(width: 40, height: 36, alignment: center) {
-                Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 12, refraction: 0.08)
-                if recording == 1 {
-                  Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
-                }
-                if recording == 0 {
-                  Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
-                }
-                MouseArea(width: 40, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { rec_n += 1 })
-              }
-              ZStack(width: 120, height: 36, alignment: leading) {
-                Button("Enviar", material: "liquid-metal", metalPreset: "chrome", radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
-                Image("assets/icons/send-light.png", width: 32, height: 16, fillMode: center)
-              }
+              Text("MessageUI 0.1", size: 11, color: #6F7D8B, width: 600, height: 16, align: center)
             }
           }
         }

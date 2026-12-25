@@ -3,3 +3,4 @@ qr-*.png
 session-*.txt
 accounts.txt
 *.png.bak
+dist_backend/
