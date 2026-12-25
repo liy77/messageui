@@ -70,8 +70,6 @@ view MessageApp() {
   mut wall_show = signal(0)
   mut wall_path = signal("")
   mut wall_msg = signal("")
-  mut tg_api_id = signal("")
-  mut tg_api_hash = signal("")
 
   mut bg0 = signal("#16233A")
   mut bg1 = signal("#090E17")
@@ -102,9 +100,7 @@ view MessageApp() {
   mut t_connect = signal("Conectar")
   mut t_browse = signal("Procurar")
   mut t_wall_hint = signal("Arraste uma imagem para o campo ou use Procurar. A prévia mostra como fica antes de aplicar.")
-  mut t_tg_key = signal("Chave do Telegram")
   mut t_save = signal("Salvar")
-  mut t_tg_key_hint = signal("Só uma vez: my.telegram.org > API development tools. Fica salva neste computador.")
   mut t_syncing = signal("Sincronizando conversas")
   mut t_use_phone = signal("Conectar com número de telefone")
   mut t_use_qr = signal("Usar QR code")
@@ -682,9 +678,7 @@ view MessageApp() {
                         t_remove = "Remover"
                         t_browse = "Procurar"
                         t_wall_hint = "Arraste uma imagem para o campo ou use Procurar. A prévia mostra como fica antes de aplicar."
-                        t_tg_key = "Chave do Telegram"
                         t_save = "Salvar"
-                        t_tg_key_hint = "Só uma vez: my.telegram.org > API development tools. Fica salva neste computador."
                       })
                       if lang == 0 {
                         Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
@@ -730,9 +724,7 @@ view MessageApp() {
                         t_remove = "Remove"
                         t_browse = "Browse"
                         t_wall_hint = "Drop an image on the field or use Browse. The preview shows it before you apply."
-                        t_tg_key = "Telegram key"
                         t_save = "Save"
-                        t_tg_key_hint = "Once only: my.telegram.org > API development tools. Saved on this computer."
                       })
                       if lang == 1 {
                         Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
@@ -778,9 +770,7 @@ view MessageApp() {
                         t_remove = "Quitar"
                         t_browse = "Buscar"
                         t_wall_hint = "Arrastra una imagen al campo o usa Buscar. La vista previa la muestra antes de aplicar."
-                        t_tg_key = "Clave de Telegram"
                         t_save = "Guardar"
-                        t_tg_key_hint = "Solo una vez: my.telegram.org > API development tools. Se guarda en este equipo."
                       })
                       if lang == 2 {
                         Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
@@ -909,25 +899,6 @@ view MessageApp() {
                       }
                     }
                   }
-                }
-              }
-
-              ZStack(width: 600, height: 128, alignment: topLeft) {
-                Rectangle(width: 600, height: 128, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
-                VStack(alignment: stretch, spacing: 10, padding: 16, width: 600, height: 128) {
-                  HStack(alignment: center, spacing: 10, height: 20) {
-                    Image("assets/icons/telegram.png", width: 18, height: 18, fillMode: fit)
-                    Text(t_tg_key, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
-                  }
-                  HStack(alignment: center, spacing: 10, height: 36) {
-                    TextField(value: tg_api_id, placeholder: "api_id", onChange: { |v| tg_api_id = v }, width: 120, height: 36)
-                    TextField(value: tg_api_hash, placeholder: "api_hash", onChange: { |v| tg_api_hash = v }, width: 324, height: 36)
-                    ZStack(width: 104, height: 36, alignment: center) {
-                      Button(" ", radius: 18, width: 104, height: 36, fillColor: #2F8AD0, onClick: { go_tg += 1; account = 2; page = 0 })
-                      Text(t_save, size: 12, weight: bold, color: #F4F7FA, width: 104, height: 36, align: center, vAlign: center)
-                    }
-                  }
-                  Text(t_tg_key_hint, size: 11, color: sub, width: 568, height: 18)
                 }
               }
 

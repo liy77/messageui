@@ -1037,25 +1037,14 @@ func main() {
             api_hash = part(&file_hash, 0, file_hash.len())
         }
     }
-    // Keys typed in Settings win, and are saved so the next launch keeps them.
-    ui_id = env_bytes("MUI_TG_API_ID")
-    ui_hash = env_bytes("MUI_TG_API_HASH")
-    if parse_int(&ui_id) > 0 && ui_hash.len() == 32 {
-        id_bytes = part(&ui_id, 0, ui_id.len())
-        api_hash = part(&ui_hash, 0, ui_hash.len())
-        mut saved = text_bytes("TELEGRAM_API_ID=")
-        append(&mut saved, &ui_id)
-        hash_line = text_bytes("\nTELEGRAM_API_HASH=")
-        append(&mut saved, &hash_line)
-        append(&mut saved, &ui_hash)
-        saved.push(10)
-        _w = Fs::writeText(env_path, as_text(&saved))
-    }
+    // The api_id/api_hash identify this app to Telegram, not the user: they come from the
+    // build environment or .data/telegram.env and are never asked for in the UI.
     api_id = parse_int(&id_bytes)
     if api_id == 0 || api_hash.len() == 0 {
-        say("tg_step", "5")
-        say("tg_state", "Falta a chave")
-        say("tg_status", "Cole seu api_id e api_hash em Configurações > Telegram (uma vez só).")
+        println("LOG tg_qr: TELEGRAM_API_ID / TELEGRAM_API_HASH missing (environment or .data/telegram.env)")
+        say("tg_step", "4")
+        say("tg_state", "Indisponível")
+        say("tg_status", "O login do Telegram ainda não está disponível nesta versão.")
         return
     }
     report("1", "Conectando…", "Conectando ao Telegram…")
