@@ -1,0 +1,1195 @@
+// Telegram user login over MTProto. Credentials come only from the environment.
+// A missing api_id / api_hash is a setup state. A present pair starts the real QR login.
+
+import { env } from mika
+import { psock_connect, psock_send, psock_recv, psock_close, psock_error } from psock
+import { png } from qr
+import { read, write, exists } from fs
+import { now_ms } from time
+import {
+    sha1_hex, sha256_hex, rand_hex, hex_concat, utf8_hex, hex_utf8, hex_nbytes, hex_slice,
+    hex_byte, hex_u8, aes_ige_encrypt, aes_ige_decrypt, rsa_raw, hex_xor, b64url,
+    gzip_inflate_hex, pq_factor_hex, hex_ucmp, modpow
+} from crypto
+
+mut tg_status = "desconectado"
+mut tg_phase = "idle"
+mut tg_sock = 0
+mut tg_in = ""
+mut tg_intro = 0
+mut tg_auth = ""
+mut tg_auth_id = ""
+mut tg_salt = ""
+mut tg_session = ""
+mut tg_seq = 0
+mut tg_msg = 0
+mut tg_time_off = 0
+mut tg_nonce = ""
+mut tg_server_nonce = ""
+mut tg_new_nonce = ""
+mut tg_tmp_key = ""
+mut tg_tmp_iv = ""
+mut tg_dc = 2
+mut tg_host = "149.154.167.51"
+mut tg_qr_path = ""
+mut tg_qr_until = 0
+mut tg_session_path = ""
+mut tg_api = 0
+mut tg_hash = ""
+mut tg_chats = ""
+mut tg_thread = ""
+mut tg_peer_kind = ""
+mut tg_peer_id = ""
+mut tg_peer_hash = ""
+mut tg_user = ""
+mut tg_last_rpc = ""
+mut tg_rpc_body = ""
+mut tg_wait_id = ""
+
+func int tg_api_id() {
+    mut id = env("TELEGRAM_API_ID")
+    if id == "" {
+        id = env("TG_API_ID")
+    }
+    return tg_digits(id)
+}
+
+func String tg_api_hash() {
+    mut hash = env("TELEGRAM_API_HASH")
+    if hash == "" {
+        hash = env("TG_API_HASH")
+    }
+    return hash
+}
+
+func int tg_digits(s: &str) {
+    mut n = 0
+    mut i = 0
+    while i < s.len() {
+        mut ch = s.slice(i, i + 1)
+        if ch == "0" { n = n * 10 }
+        else if ch == "1" { n = n * 10 + 1 }
+        else if ch == "2" { n = n * 10 + 2 }
+        else if ch == "3" { n = n * 10 + 3 }
+        else if ch == "4" { n = n * 10 + 4 }
+        else if ch == "5" { n = n * 10 + 5 }
+        else if ch == "6" { n = n * 10 + 6 }
+        else if ch == "7" { n = n * 10 + 7 }
+        else if ch == "8" { n = n * 10 + 8 }
+        else if ch == "9" { n = n * 10 + 9 }
+        else { return 0 }
+        i = i + 1
+    }
+    return n
+}
+
+func String tg_le32(n: int) {
+    mut a = n - (n / 256) * 256
+    mut b = (n / 256) - ((n / 256) / 256) * 256
+    mut c = (n / 65536) - ((n / 65536) / 256) * 256
+    mut d = (n / 16777216) - ((n / 16777216) / 256) * 256
+    return hex_concat(hex_concat(hex_u8(a), hex_u8(b)), hex_concat(hex_u8(c), hex_u8(d)))
+}
+
+func String tg_le64_hex(n: int) {
+    mut lo = n - (n / 4294967296) * 4294967296
+    mut hi = n / 4294967296
+    return hex_concat(tg_le32(lo), tg_le32(hi))
+}
+
+func String tg_rev(raw: &str) {
+    mut n = hex_nbytes(raw)
+    mut out = ""
+    mut i = n - 1
+    while i >= 0 {
+        out = hex_concat(out, hex_slice(raw, i, i + 1))
+        i = i - 1
+    }
+    return out
+}
+
+func int tg_u32le(raw: &str, at: int) {
+    mut b0 = hex_byte(raw, at)
+    mut b1 = hex_byte(raw, at + 1)
+    mut b2 = hex_byte(raw, at + 2)
+    mut b3 = hex_byte(raw, at + 3)
+    return b0 + b1 * 256 + b2 * 65536 + b3 * 16777216
+}
+
+func String tg_ctor(id_be: &str) {
+    return tg_rev(id_be)
+}
+
+func String tg_tl_bytes(raw: &str) {
+    mut n = hex_nbytes(raw)
+    mut body = ""
+    if n < 254 {
+        body = hex_concat(hex_u8(n), raw)
+    } else {
+        body = hex_concat("fe", hex_concat(hex_u8(n - (n / 256) * 256), hex_concat(hex_u8(n / 256), hex_u8(0))))
+        body = hex_concat(body, raw)
+    }
+    mut total = hex_nbytes(body)
+    mut pad = (4 - (total - (total / 4) * 4))
+    if pad == 4 {
+        pad = 0
+    }
+    mut i = 0
+    while i < pad {
+        body = hex_concat(body, "00")
+        i = i + 1
+    }
+    return body
+}
+
+func String tg_tl_str(s: &str) {
+    return tg_tl_bytes(utf8_hex(s))
+}
+
+func String tg_pad16(raw: &str) {
+    mut n = hex_nbytes(raw)
+    mut need = 16 - (n - (n / 16) * 16)
+    if need == 16 {
+        need = 0
+    }
+    if need == 0 {
+        return raw
+    }
+    return hex_concat(raw, rand_hex(need))
+}
+
+func int tg_now() {
+    return now_ms() / 1000 + tg_time_off
+}
+
+func String tg_next_id() {
+    mut sec = tg_now()
+    mut frac = (now_ms() - (now_ms() / 1000) * 1000) * 4294967
+    mut id = sec * 4294967296 + frac
+    mut rem = id - (id / 4) * 4
+    id = id + (4 - rem)
+    if id <= tg_msg {
+        id = tg_msg + 4
+    }
+    tg_msg = id
+    return tg_le64_hex(id)
+}
+
+func String tg_dc_host(dc: int) {
+    if dc == 1 { return "149.154.175.50" }
+    if dc == 3 { return "149.154.175.100" }
+    if dc == 4 { return "149.154.167.91" }
+    if dc == 5 { return "149.154.171.5" }
+    return "149.154.167.51"
+}
+
+func String tg_rsa_n(fp: &str) {
+    if fp == "85fd64de851d9dd0" {
+        return "e8bb3305c0b52c6cf2afdf7637313489e63e05268e5badb601af417786472e5f93b85438968e20e6729a301c0afc121bf7151f834436f7fda680847a66bf64accec78ee21c0b316f0edafe2f41908da7bd1f4a5107638eeb67040ace472a14f90d9f7c2b7def99688ba3073adb5750bb02964902a359fe745d8170e36876d4fd8a5d41b2a76cbff9a13267eb9580b2d06d10357448d20d9da2191cb5d8c93982961cdfdeda629e37f1fb09a0722027696032fe61ed663db7a37f6f263d370f69db53a0dc0a1748bdaaff6209d5645485e6e001d1953255757e4b8e42813347b11da6ab500fd0ace7e6dfa3736199ccaf9397ed0745a427dcfa6cd67bcb1acff3"
+    }
+    if fp == "a5b7f709355fc30b" {
+        return "aeec36c8ffc109cb099624685b97815415657bd76d8c9c3e398103d7ad16c9bba6f525ed0412d7ae2c2de2b44e77d72cbf4b7438709a4e646a05c43427c7f184debf72947519680e651500890c6832796dd11f772c25ff8f576755afe055b0a3752c696eb7d8da0d8be1faf38c9bdd97ce0a77d3916230c4032167100edd0f9e7a3a9b602d04367b689536af0d64b613ccba7962939d3b57682beb6dae5b608130b2e52aca78ba023cf6ce806b1dc49c72cf928a7199d22e3d7ac84e47bc9427d0236945d10dbd15177bab413fbf0edfda09f014c7a7da088dde9759702ca760af2b8e4e97cc055c617bd74c3d97008635b98dc4d621b4891da9fb0473047927"
+    }
+    if fp == "216be86c022bb4c3" {
+        return "c150023e2f70db7985ded064759cfecf0af328e69a41daf4d6f01b538135a6f91f8f8b2a0ec9ba9720ce352efcf6c5680ffc424bd634864902de0b4bd6d49f4e580230e3ae97d95c8b19442b3c0a10d8f5633fecedd6926a7f6dab0ddb7d457f9ea81b8465fcd6fffeed114011df91c059caedaf97625f6c96ecc74725556934ef781d866b34f011fce4d835a090196e9a5f0e4449af7eb697ddb9076494ca5f81104a305b6dd27665722c46b60e5df680fb16b210607ef217652e60236c255f6a28315f4083a96791d7214bf64c1df4fd0db1944fb26a2a57031b32eee64ad15a8ba68885cde74a5bfc920f6abf59ba5c75506373e7130f9042da922179251f"
+    }
+    return ""
+}
+
+func String tg_dh_prime() {
+    return "c71caeb9c6b1c9048e6c522f70f13f73980d40238e3e21c14934d037563d930f48198a0aa7c14058229493d22530f4dbfa336f6e0ac925139543aed44cce7c3720fd51f69458705ac68cd4fe6b6b13abdc9746512969328454f18faf8c595f642477fe96bb2a941d5bcd1d4ac8cc49880708fa9b378e3c4f3a9060bee67cf9a4a4a695811051907e162753b56b0f6b410dba74d8a84b2a14b3144e0ef1284754fd17ed950d5965b4b9dd46582db1178d169c6bc465b0d6ff9ca3928fef5b9ae4e418fc15e83ebea0f87fa9ff5eed70050ded2849f47bf959d956850ce929851f0d8115f635b105ee2e4e15d04b2454bf6f4fadf034b10403119cd8e3b92fcc5b"
+}
+
+func void tg_fail(msg: &str) {
+    tg_phase = "fail"
+    tg_status = msg
+    tg_close_sock()
+}
+
+func void tg_close_sock() {
+    if tg_sock != 0 {
+        psock_close(tg_sock)
+    }
+    tg_sock = 0
+    tg_in = ""
+    tg_intro = 0
+}
+
+func int tg_open() {
+    tg_close_sock()
+    mut h = psock_connect(tg_host, 443, 8000)
+    if h == 0 {
+        tg_fail("não foi possível abrir o datacenter do Telegram: ${psock_error()}")
+        return 0
+    }
+    tg_sock = h
+    mut ok = psock_send(tg_sock, "eeeeeeee")
+    if ok == false {
+        tg_fail("falha ao iniciar o transporte do Telegram: ${psock_error()}")
+        return 0
+    }
+    tg_intro = 1
+    return 1
+}
+
+func int tg_send_packet(payload: &str) {
+    mut n = hex_nbytes(payload)
+    mut pkt = hex_concat(tg_le32(n), payload)
+    mut ok = psock_send(tg_sock, pkt)
+    if ok == false {
+        tg_fail("falha ao enviar ao Telegram: ${psock_error()}")
+        return 0
+    }
+    return 1
+}
+
+func void tg_pump(timeout: int) {
+    if tg_sock == 0 {
+        return
+    }
+    mut chunk = psock_recv(tg_sock, timeout, 65536)
+    if chunk != "" {
+        tg_in = hex_concat(tg_in, chunk)
+    }
+}
+
+func String tg_take_packet() {
+    if hex_nbytes(tg_in) < 4 {
+        return ""
+    }
+    mut n = tg_u32le(tg_in, 0)
+    if n < 0 || n > 1048576 {
+        return ""
+    }
+    if hex_nbytes(tg_in) < n + 4 {
+        return ""
+    }
+    mut body = hex_slice(tg_in, 4, 4 + n)
+    tg_in = hex_slice(tg_in, 4 + n, hex_nbytes(tg_in))
+    return body
+}
+
+func String tg_recv_packet(timeout: int) {
+    mut waited = 0
+    while waited < timeout {
+        tg_pump(200)
+        mut pkt = tg_take_packet()
+        if pkt != "" {
+            return pkt
+        }
+        waited = waited + 200
+    }
+    return ""
+}
+
+func int tg_send_plain(body: &str) {
+    mut msg = "0000000000000000"
+    msg = hex_concat(msg, tg_next_id())
+    msg = hex_concat(msg, tg_le32(hex_nbytes(body)))
+    msg = hex_concat(msg, body)
+    return tg_send_packet(msg)
+}
+
+func String tg_aes_key_iv(x: int) {
+    mut sha_a = sha256_hex(hex_concat(tg_msg_key_tmp, hex_slice(tg_auth, x, x + 36)))
+    mut sha_b = sha256_hex(hex_concat(hex_slice(tg_auth, 40 + x, 76 + x), tg_msg_key_tmp))
+    mut key = hex_concat(hex_slice(sha_a, 0, 8), hex_concat(hex_slice(sha_b, 8, 24), hex_slice(sha_a, 24, 32)))
+    mut iv = hex_concat(hex_slice(sha_b, 0, 8), hex_concat(hex_slice(sha_a, 8, 24), hex_slice(sha_b, 24, 32)))
+    return hex_concat(key, iv)
+}
+
+mut tg_msg_key_tmp = ""
+
+func int tg_send_encrypted(body: &str, content: int) {
+    mut seq = tg_seq * 2
+    if content == 1 {
+        seq = seq + 1
+        tg_seq = tg_seq + 1
+    }
+    mut inner = hex_concat(tg_salt, tg_session)
+    inner = hex_concat(inner, tg_next_id())
+    inner = hex_concat(inner, tg_le32(seq))
+    inner = hex_concat(inner, tg_le32(hex_nbytes(body)))
+    inner = hex_concat(inner, body)
+    mut pad = 12 + (hex_byte(rand_hex(1), 0) - (hex_byte("00", 0) * 0))
+    pad = 12 + (hex_nbytes(rand_hex(1)) * 0)
+    mut extra = hex_byte(rand_hex(1), 0)
+    pad = 12 + (extra - (extra / 64) * 64)
+    while (hex_nbytes(inner) + pad) - ((hex_nbytes(inner) + pad) / 16) * 16 != 0 {
+        pad = pad + 1
+    }
+    inner = hex_concat(inner, rand_hex(pad))
+    mut large = sha256_hex(hex_concat(hex_slice(tg_auth, 88, 120), inner))
+    tg_msg_key_tmp = hex_slice(large, 8, 24)
+    mut kiv = tg_aes_key_iv(0)
+    mut key = hex_slice(kiv, 0, 32)
+    mut iv = hex_slice(kiv, 32, 64)
+    mut enc = aes_ige_encrypt(key, iv, inner)
+    mut pkt = hex_concat(tg_auth_id, tg_msg_key_tmp)
+    pkt = hex_concat(pkt, enc)
+    return tg_send_packet(pkt)
+}
+
+func String tg_decrypt(pkt: &str) {
+    if hex_nbytes(pkt) < 24 {
+        return ""
+    }
+    mut key_id = hex_slice(pkt, 0, 8)
+    if key_id != tg_auth_id {
+        return ""
+    }
+    tg_msg_key_tmp = hex_slice(pkt, 8, 24)
+    mut kiv = tg_aes_key_iv(8)
+    mut plain = aes_ige_decrypt(hex_slice(kiv, 0, 32), hex_slice(kiv, 32, 64), hex_slice(pkt, 24, hex_nbytes(pkt)))
+    if plain == "" {
+        return ""
+    }
+    mut check = sha256_hex(hex_concat(hex_slice(tg_auth, 96, 128), plain))
+    if hex_slice(check, 8, 24) != tg_msg_key_tmp {
+        return ""
+    }
+    mut len = tg_u32le(plain, 28)
+    if len < 0 || 32 + len > hex_nbytes(plain) {
+        return ""
+    }
+    return hex_slice(plain, 32, 32 + len)
+}
+
+func String tg_rsa_pad(data: &str, modulus: &str) {
+    mut tries = 0
+    while tries < 8 {
+        mut padded = data
+        mut need = 192 - hex_nbytes(data)
+        if need > 0 {
+            padded = hex_concat(padded, rand_hex(need))
+        }
+        mut temp = rand_hex(32)
+        mut hashed = sha256_hex(hex_concat(temp, padded))
+        mut block = hex_concat(tg_rev(padded), hashed)
+        mut enc = aes_ige_encrypt(temp, "0000000000000000000000000000000000000000000000000000000000000000", block)
+        mut mixed = hex_concat(hex_xor(temp, sha256_hex(enc)), enc)
+        if hex_ucmp(mixed, modulus) < 0 {
+            return rsa_raw(modulus, "010001", mixed)
+        }
+        tries = tries + 1
+    }
+    return ""
+}
+
+func String tg_tmp_keys(new_nonce: &str, server_nonce: &str) {
+    mut a = sha1_hex(hex_concat(new_nonce, server_nonce))
+    mut b = sha1_hex(hex_concat(server_nonce, new_nonce))
+    mut c = sha1_hex(hex_concat(new_nonce, new_nonce))
+    mut key = hex_concat(a, hex_slice(b, 0, 12))
+    mut iv = hex_concat(hex_slice(b, 12, 20), hex_concat(c, hex_slice(new_nonce, 0, 4)))
+    return hex_concat(key, iv)
+}
+
+func int tg_handshake() {
+    tg_nonce = rand_hex(16)
+    mut req = hex_concat(tg_ctor("be7e8ef1"), tg_nonce)
+    if tg_send_plain(req) == 0 {
+        return 0
+    }
+    mut pkt = tg_recv_packet(8000)
+    if pkt == "" || hex_nbytes(pkt) < 40 {
+        tg_fail("o Telegram não respondeu ao início do login")
+        return 0
+    }
+    mut body = hex_slice(pkt, 20, hex_nbytes(pkt))
+    if hex_slice(body, 0, 4) != tg_ctor("05162463") {
+        tg_fail("resposta inicial do Telegram inválida")
+        return 0
+    }
+    if hex_slice(body, 4, 20) != tg_nonce {
+        tg_fail("nonce do Telegram não confere")
+        return 0
+    }
+    tg_server_nonce = hex_slice(body, 20, 36)
+    mut pos = 36
+    mut pq_len = hex_byte(body, pos)
+    pos = pos + 1
+    mut pq = hex_slice(body, pos, pos + pq_len)
+    pos = pos + pq_len
+    mut pad = (4 - ((1 + pq_len) - ((1 + pq_len) / 4) * 4))
+    if pad == 4 { pad = 0 }
+    pos = pos + pad
+    if hex_slice(body, pos, pos + 4) != tg_ctor("1cb5c415") {
+        tg_fail("lista de chaves do Telegram inválida")
+        return 0
+    }
+    mut count = tg_u32le(body, pos + 4)
+    pos = pos + 8
+    mut chosen = ""
+    mut modulus = ""
+    mut i = 0
+    while i < count {
+        mut fp = hex_slice(body, pos, pos + 8)
+        mut n = tg_rsa_n(fp)
+        if n != "" && chosen == "" {
+            chosen = fp
+            modulus = n
+        }
+        pos = pos + 8
+        i = i + 1
+    }
+    if chosen == "" {
+        tg_fail("o Telegram não ofereceu uma chave RSA conhecida")
+        return 0
+    }
+    mut factors = pq_factor_hex(pq)
+    mut split = factors.find(":")
+    if split < 0 {
+        tg_fail("não foi possível fatorar o desafio do Telegram")
+        return 0
+    }
+    mut p = factors.slice(0, split)
+    mut q = factors.slice(split + 1, factors.len())
+    tg_new_nonce = rand_hex(32)
+    mut inner = tg_ctor("a9f55f95")
+    inner = hex_concat(inner, tg_tl_bytes(pq))
+    inner = hex_concat(inner, tg_tl_bytes(p))
+    inner = hex_concat(inner, tg_tl_bytes(q))
+    inner = hex_concat(inner, tg_nonce)
+    inner = hex_concat(inner, tg_server_nonce)
+    inner = hex_concat(inner, tg_new_nonce)
+    inner = hex_concat(inner, tg_le32(tg_dc))
+    if hex_nbytes(inner) > 144 {
+        tg_fail("dados internos do login Telegram excederam o limite")
+        return 0
+    }
+    mut encrypted = tg_rsa_pad(inner, modulus)
+    if encrypted == "" {
+        tg_fail("falha ao preparar a chave do Telegram")
+        return 0
+    }
+    mut dh = tg_ctor("d712e4be")
+    dh = hex_concat(dh, tg_nonce)
+    dh = hex_concat(dh, tg_server_nonce)
+    dh = hex_concat(dh, tg_tl_bytes(p))
+    dh = hex_concat(dh, tg_tl_bytes(q))
+    dh = hex_concat(dh, chosen)
+    dh = hex_concat(dh, tg_tl_bytes(encrypted))
+    if tg_send_plain(dh) == 0 {
+        return 0
+    }
+    pkt = tg_recv_packet(8000)
+    if pkt == "" {
+        tg_fail("o Telegram não concluiu a troca de chaves")
+        return 0
+    }
+    body = hex_slice(pkt, 20, hex_nbytes(pkt))
+    if hex_slice(body, 0, 4) != tg_ctor("d0e8075c") {
+        tg_fail("o Telegram recusou a troca de chaves")
+        return 0
+    }
+    mut ans_len_at = 36
+    mut ans = tg_read_bytes(body, ans_len_at)
+    mut kiv = tg_tmp_keys(tg_new_nonce, tg_server_nonce)
+    tg_tmp_key = hex_slice(kiv, 0, 32)
+    tg_tmp_iv = hex_slice(kiv, 32, 64)
+    mut plain = aes_ige_decrypt(tg_tmp_key, tg_tmp_iv, ans)
+    if hex_nbytes(plain) < 24 {
+        tg_fail("não foi possível ler a resposta DH do Telegram")
+        return 0
+    }
+    mut answer = hex_slice(plain, 20, hex_nbytes(plain))
+    if hex_slice(answer, 0, 4) != tg_ctor("b5890dba") {
+        tg_fail("resposta DH do Telegram inválida")
+        return 0
+    }
+    mut g = tg_u32le(answer, 36)
+    mut cur = 40
+    mut prime = tg_read_bytes_at(answer, cur)
+    cur = tg_read_pos
+    mut ga = tg_read_bytes_at(answer, cur)
+    cur = tg_read_pos
+    mut server_time = tg_u32le(answer, cur)
+    tg_time_off = server_time - (now_ms() / 1000)
+    if prime != tg_dh_prime() {
+        tg_fail("o primo DH do Telegram não confere")
+        return 0
+    }
+    mut b = rand_hex(256)
+    mut gb = modpow(tg_u32_to_hex(g), b, prime)
+    mut auth = modpow(ga, b, prime)
+    while hex_nbytes(auth) < 256 {
+        auth = hex_concat("00", auth)
+    }
+    tg_auth = auth
+    mut auth_hash = sha1_hex(auth)
+    tg_auth_id = hex_slice(auth_hash, 12, 20)
+    mut client = tg_ctor("6643b654")
+    client = hex_concat(client, tg_nonce)
+    client = hex_concat(client, tg_server_nonce)
+    client = hex_concat(client, "0000000000000000")
+    client = hex_concat(client, tg_tl_bytes(gb))
+    mut hashed = hex_concat(sha1_hex(client), client)
+    hashed = tg_pad16(hashed)
+    mut enc_client = aes_ige_encrypt(tg_tmp_key, tg_tmp_iv, hashed)
+    mut setp = tg_ctor("f5045f1f")
+    setp = hex_concat(setp, tg_nonce)
+    setp = hex_concat(setp, tg_server_nonce)
+    setp = hex_concat(setp, tg_tl_bytes(enc_client))
+    if tg_send_plain(setp) == 0 {
+        return 0
+    }
+    pkt = tg_recv_packet(8000)
+    if pkt == "" {
+        tg_fail("o Telegram não confirmou a chave de autorização")
+        return 0
+    }
+    body = hex_slice(pkt, 20, hex_nbytes(pkt))
+    if hex_slice(body, 0, 4) != tg_ctor("3bcbf734") {
+        tg_fail("o Telegram não aceitou a chave de autorização")
+        return 0
+    }
+    tg_salt = hex_xor(hex_slice(tg_new_nonce, 0, 8), hex_slice(tg_server_nonce, 0, 8))
+    tg_session = rand_hex(8)
+    tg_seq = 0
+    return 1
+}
+
+func String tg_u32_to_hex(n: int) {
+    return tg_rev(tg_le32(n))
+}
+
+mut tg_read_pos = 0
+
+func String tg_read_bytes(body: &str, at: int) {
+    return tg_read_bytes_at(body, at)
+}
+
+func String tg_read_bytes_at(body: &str, at: int) {
+    mut n = hex_byte(body, at)
+    mut start = at + 1
+    mut header = 1
+    if n == 254 {
+        mut b0 = hex_byte(body, at + 1)
+        mut b1 = hex_byte(body, at + 2)
+        mut b2 = hex_byte(body, at + 3)
+        n = b0 + b1 * 256 + b2 * 65536
+        start = at + 4
+        header = 4
+    }
+    mut raw = hex_slice(body, start, start + n)
+    mut total = header + n
+    mut pad = 4 - (total - (total / 4) * 4)
+    if pad == 4 { pad = 0 }
+    tg_read_pos = start + n + pad
+    return raw
+}
+
+func String tg_wrap(query: &str) {
+    mut inner = tg_ctor("c1cd5ea9")
+    inner = hex_concat(inner, "00000000")
+    inner = hex_concat(inner, tg_le32(tg_api))
+    inner = hex_concat(inner, tg_tl_str("MessageUI"))
+    inner = hex_concat(inner, tg_tl_str("Linux"))
+    inner = hex_concat(inner, tg_tl_str("0.1"))
+    inner = hex_concat(inner, tg_tl_str("pt"))
+    inner = hex_concat(inner, tg_tl_str(""))
+    inner = hex_concat(inner, tg_tl_str("pt"))
+    inner = hex_concat(inner, query)
+    mut outer = tg_ctor("da9b0d0d")
+    outer = hex_concat(outer, tg_le32(223))
+    outer = hex_concat(outer, inner)
+    return outer
+}
+
+func String tg_export_query() {
+    mut q = tg_ctor("b7e085fe")
+    q = hex_concat(q, tg_le32(tg_api))
+    q = hex_concat(q, tg_tl_str(tg_hash))
+    q = hex_concat(q, tg_ctor("1cb5c415"))
+    q = hex_concat(q, tg_le32(0))
+    return tg_wrap(q)
+}
+
+func String tg_rpc(query: &str) {
+    tg_rpc_body = ""
+    tg_last_rpc = ""
+    if tg_send_encrypted(query, 1) == 0 {
+        return ""
+    }
+    mut waited = 0
+    while waited < 10000 {
+        tg_pump(250)
+        mut pkt = tg_take_packet()
+        while pkt != "" {
+            mut body = tg_decrypt(pkt)
+            if body != "" {
+                tg_handle_body(body)
+                if tg_rpc_body != "" || tg_last_rpc != "" {
+                    return tg_rpc_body
+                }
+            }
+            pkt = tg_take_packet()
+        }
+        waited = waited + 250
+    }
+    tg_last_rpc = "tempo esgotado falando com o Telegram"
+    return ""
+}
+
+func void tg_handle_body(body: &str) {
+    if hex_nbytes(body) < 4 {
+        return
+    }
+    mut ctor = hex_slice(body, 0, 4)
+    if ctor == tg_ctor("73f1f8dc") {
+        mut count = tg_u32le(body, 4)
+        mut pos = 8
+        mut i = 0
+        while i < count {
+            pos = pos + 16
+            mut len = tg_u32le(body, pos)
+            pos = pos + 4
+            mut inner = hex_slice(body, pos, pos + len)
+            tg_handle_body(inner)
+            pos = pos + len
+            i = i + 1
+        }
+        return
+    }
+    if ctor == tg_ctor("3072cfa1") {
+        mut packed = tg_read_bytes_at(body, 4)
+        mut plain = gzip_inflate_hex(packed)
+        tg_handle_body(plain)
+        return
+    }
+    if ctor == tg_ctor("f35c6d01") {
+        mut result = hex_slice(body, 12, hex_nbytes(body))
+        if hex_nbytes(result) >= 4 && hex_slice(result, 0, 4) == tg_ctor("3072cfa1") {
+            mut packed = tg_read_bytes_at(result, 4)
+            result = gzip_inflate_hex(packed)
+        }
+        if hex_nbytes(result) >= 4 && hex_slice(result, 0, 4) == tg_ctor("2144ca19") {
+            mut code = tg_u32le(result, 4)
+            mut text = hex_utf8(tg_read_bytes_at(result, 8))
+            tg_last_rpc = "Telegram recusou: ${code} ${text}"
+            return
+        }
+        tg_rpc_body = result
+        return
+    }
+    if ctor == tg_ctor("edab447b") {
+        tg_salt = hex_slice(body, 20, 28)
+        return
+    }
+    if ctor == tg_ctor("9ec20908") {
+        tg_salt = hex_slice(body, 28, 36)
+        return
+    }
+    if ctor == tg_ctor("347773c5") {
+        mut bad = tg_u32le(body, 16)
+        tg_last_rpc = "Telegram rejeitou a mensagem (${bad})"
+        return
+    }
+    if ctor == tg_ctor("564fe691") {
+        tg_status = "QR aceito no celular; confirmando a sessão…"
+    }
+}
+
+func int tg_show_token(result: &str) {
+    if hex_nbytes(result) < 8 {
+        return 0
+    }
+    mut ctor = hex_slice(result, 0, 4)
+    if ctor == tg_ctor("68e9916") {
+        return 0
+    }
+    if ctor == tg_ctor("629f1980") {
+        mut expires = tg_u32le(result, 4)
+        mut token = tg_read_bytes_at(result, 8)
+        mut url = "tg://login?token=${b64url(token)}"
+        mut ok = png(tg_qr_path, url)
+        if ok == false {
+            tg_fail("não foi possível desenhar o QR do Telegram")
+            return 0
+        }
+        tg_qr_until = expires
+        tg_phase = "qr"
+        tg_status = "escaneie o QR no Telegram do celular"
+        return 1
+    }
+    if ctor == tg_ctor("390d5c5e") {
+        tg_phase = "linked"
+        tg_status = "Telegram conectado"
+        tg_save()
+        tg_load_dialogs()
+        return 1
+    }
+    return 0
+}
+
+func void tg_save() {
+    if tg_session_path == "" || tg_auth == "" {
+        return
+    }
+    mut s = "phase=${tg_phase}\n"
+    s = s + "auth=${tg_auth}\n"
+    s = s + "salt=${tg_salt}\n"
+    s = s + "dc=${tg_dc}\n"
+    s = s + "user=${tg_user}\n"
+    mut saved = write(tg_session_path, s)
+}
+
+func int tg_load(path: &str) {
+    if path == "" || exists(path) == false {
+        return 0
+    }
+    mut text = read(path)
+    if tg_line(text, "phase") != "linked" {
+        return 0
+    }
+    mut auth = tg_line(text, "auth")
+    mut salt = tg_line(text, "salt")
+    if auth == "" || salt == "" {
+        return 0
+    }
+    tg_auth = auth
+    tg_salt = salt
+    mut dc = tg_digits(tg_line(text, "dc"))
+    if dc > 0 {
+        tg_dc = dc
+        tg_host = tg_dc_host(dc)
+    }
+    tg_user = tg_line(text, "user")
+    mut hash = sha1_hex(tg_auth)
+    tg_auth_id = hex_slice(hash, 12, 20)
+    tg_session = rand_hex(8)
+    tg_seq = 0
+    return 1
+}
+
+func String tg_line(text: &str, key: &str) {
+    mut lines = text.lines()
+    mut i = 0
+    mut prefix = "${key}="
+    while i < lines.len() {
+        mut line = lines[i]
+        if line.find(prefix) == 0 {
+            return line.slice(prefix.len(), line.len())
+        }
+        i = i + 1
+    }
+    return ""
+}
+
+func void tg_begin(qr_path: &str, session_path: &str) {
+    tg_close()
+    tg_qr_path = qr_path
+    tg_session_path = session_path
+    tg_chats = ""
+    tg_thread = ""
+    tg_api = tg_api_id()
+    tg_hash = tg_api_hash()
+    if tg_api == 0 || tg_hash == "" {
+        tg_phase = "setup"
+        tg_status = "Faltam TELEGRAM_API_ID e TELEGRAM_API_HASH."
+        return
+    }
+    tg_phase = "connect"
+    tg_status = "conectando ao Telegram…"
+    mut restored = tg_load(session_path)
+    if tg_open() == 0 {
+        return
+    }
+    if restored == 1 {
+        tg_status = "retomando a sessão salva do Telegram…"
+        tg_load_dialogs()
+        if tg_phase == "fail" {
+            return
+        }
+        if tg_last_rpc == "" {
+            tg_phase = "linked"
+            tg_status = "Telegram conectado"
+            return
+        }
+        tg_last_rpc = ""
+        tg_auth = ""
+    }
+    if tg_handshake() == 0 {
+        return
+    }
+    tg_status = "pedindo o QR real do Telegram…"
+    mut result = tg_rpc(tg_export_query())
+    if result == "" {
+        if tg_last_rpc != "" {
+            tg_fail(tg_last_rpc)
+        } else {
+            tg_fail("o Telegram não devolveu o token de login")
+        }
+        return
+    }
+    if tg_show_token(result) == 0 {
+        mut ctor = hex_slice(result, 0, 4)
+        if ctor == tg_ctor("068e9916") {
+            tg_migrate(result)
+            return
+        }
+        tg_fail("o Telegram devolveu um token de login inesperado")
+    }
+}
+
+func void tg_migrate(result: &str) {
+    mut dc = tg_u32le(result, 4)
+    mut token = tg_read_bytes_at(result, 8)
+    tg_dc = dc
+    tg_host = tg_dc_host(dc)
+    tg_auth = ""
+    if tg_open() == 0 {
+        return
+    }
+    if tg_handshake() == 0 {
+        return
+    }
+    mut q = tg_ctor("95ac5ce4")
+    q = hex_concat(q, tg_tl_bytes(token))
+    mut imported = tg_rpc(tg_wrap(q))
+    if imported == "" || tg_show_token(imported) == 0 {
+        tg_fail("não foi possível concluir a migração do login Telegram")
+    }
+}
+
+func void tg_poll() {
+    if tg_phase != "qr" && tg_phase != "linked" {
+        return
+    }
+    tg_pump(10)
+    mut pkt = tg_take_packet()
+    while pkt != "" {
+        mut body = tg_decrypt(pkt)
+        if body != "" {
+            tg_handle_body(body)
+        }
+        pkt = tg_take_packet()
+    }
+    if tg_phase == "qr" && tg_now() + 2 >= tg_qr_until {
+        mut result = tg_rpc(tg_export_query())
+        if result != "" {
+            mut shown = tg_show_token(result)
+        } else if tg_last_rpc != "" {
+            tg_status = tg_last_rpc
+        }
+    }
+}
+
+func void tg_close() {
+    tg_close_sock()
+    if tg_phase != "fail" && tg_phase != "setup" {
+        tg_phase = "idle"
+    }
+}
+
+func String tg_input_peer(kind: &str, id: &str, hash: &str) {
+    if kind == "self" {
+        return tg_ctor("7da07ec9")
+    }
+    if kind == "chat" {
+        return hex_concat(tg_ctor("35a95cb9"), id)
+    }
+    if kind == "channel" {
+        return hex_concat(tg_ctor("27bcbbfc"), hex_concat(id, hash))
+    }
+    return hex_concat(tg_ctor("dde8a54c"), hex_concat(id, hash))
+}
+
+func void tg_load_dialogs() {
+    mut q = tg_ctor("a0f4cb4f")
+    q = hex_concat(q, "00000000")
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_ctor("7f3b18ea"))
+    q = hex_concat(q, tg_le32(20))
+    q = hex_concat(q, "0000000000000000")
+    mut result = tg_rpc(tg_wrap(q))
+    if result == "" {
+        if tg_phase == "linked" {
+            tg_status = "Telegram conectado, mas a lista de conversas não chegou"
+        }
+        return
+    }
+    tg_parse_dialogs(result)
+}
+
+func void tg_parse_dialogs(result: &str) {
+    tg_chats = ""
+    mut text = hex_utf8(result)
+    // Titles are length-prefixed UTF-8 inside user/chat/channel objects.
+    // Walk the payload for those constructors and keep the readable name.
+    mut pos = 0
+    mut n = hex_nbytes(result)
+    while pos + 4 <= n {
+        mut ctor = hex_slice(result, pos, pos + 4)
+        if ctor == tg_ctor("31774388") {
+            mut parsed = tg_take_user(result, pos)
+            pos = tg_read_pos
+            if parsed != "" {
+                tg_add_chat(parsed)
+            }
+        } else if ctor == tg_ctor("41cbf256") {
+            mut parsed = tg_take_chat(result, pos)
+            pos = tg_read_pos
+            if parsed != "" {
+                tg_add_chat(parsed)
+            }
+        } else if ctor == tg_ctor("1c32b11c") {
+            mut parsed = tg_take_channel(result, pos)
+            pos = tg_read_pos
+            if parsed != "" {
+                tg_add_chat(parsed)
+            }
+        } else {
+            pos = pos + 1
+        }
+    }
+}
+
+func void tg_add_chat(line: &str) {
+    if line == "" {
+        return
+    }
+    if tg_chats.find(line) >= 0 {
+        return
+    }
+    if tg_chats == "" {
+        tg_chats = line
+    } else {
+        tg_chats = tg_chats + "\n" + line
+    }
+}
+
+func int tg_flag(flags: int, bit: int) {
+    mut div = 1
+    mut i = 0
+    while i < bit {
+        div = div * 2
+        i = i + 1
+    }
+    mut shifted = flags / div
+    return shifted - (shifted / 2) * 2
+}
+
+func String tg_take_user(body: &str, at: int) {
+    mut flags = tg_u32le(body, at + 4)
+    mut flags2 = tg_u32le(body, at + 8)
+    mut pos = at + 12
+    mut id = hex_slice(body, pos, pos + 8)
+    pos = pos + 8
+    mut hash = "0000000000000000"
+    if tg_flag(flags, 0) == 1 {
+        hash = hex_slice(body, pos, pos + 8)
+        pos = pos + 8
+    }
+    mut name = ""
+    if tg_flag(flags, 1) == 1 {
+        name = hex_utf8(tg_read_bytes_at(body, pos))
+        pos = tg_read_pos
+    }
+    if tg_flag(flags, 2) == 1 {
+        mut last = hex_utf8(tg_read_bytes_at(body, pos))
+        pos = tg_read_pos
+        if last != "" {
+            name = name + " " + last
+        }
+    }
+    // Remaining optional fields are skipped only when the following constructors
+    // stay aligned. If a field is present that this pass does not skip, stop.
+    tg_read_pos = pos
+    if name == "" {
+        name = "Contato"
+    }
+    if tg_flag(flags, 10) == 1 {
+        tg_user = id
+        return ""
+    }
+    return "user|${id}|${hash}|${name}"
+}
+
+func String tg_take_chat(body: &str, at: int) {
+    mut id = hex_slice(body, at + 8, at + 16)
+    mut title = hex_utf8(tg_read_bytes_at(body, at + 16))
+    if title == "" {
+        title = "Grupo"
+    }
+    return "chat|${id}|0000000000000000|${title}"
+}
+
+func String tg_take_channel(body: &str, at: int) {
+    mut flags = tg_u32le(body, at + 4)
+    mut pos = at + 12
+    mut id = hex_slice(body, pos, pos + 8)
+    pos = pos + 8
+    mut hash = "0000000000000000"
+    if tg_flag(flags, 13) == 1 {
+        hash = hex_slice(body, pos, pos + 8)
+        pos = pos + 8
+    }
+    mut title = hex_utf8(tg_read_bytes_at(body, pos))
+    tg_read_pos = tg_read_pos
+    if title == "" {
+        title = "Canal"
+    }
+    return "channel|${id}|${hash}|${title}"
+}
+
+func String tg_chat_line(n: int) {
+    mut lines = tg_chats.lines()
+    if n < 0 || n >= lines.len() {
+        return ""
+    }
+    return lines[n]
+}
+
+func String tg_chat_title(n: int) {
+    mut line = tg_chat_line(n)
+    if line == "" {
+        return ""
+    }
+    mut bits = line.split("|")
+    if bits.len() < 4 {
+        return ""
+    }
+    return bits[3]
+}
+
+func void tg_open_chat(n: int) {
+    mut line = tg_chat_line(n)
+    if line == "" {
+        tg_thread = ""
+        return
+    }
+    mut bits = line.split("|")
+    tg_peer_kind = bits[0]
+    tg_peer_id = bits[1]
+    tg_peer_hash = bits[2]
+    mut q = tg_ctor("4423e6c5")
+    q = hex_concat(q, tg_input_peer(tg_peer_kind, tg_peer_id, tg_peer_hash))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(20))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, "0000000000000000")
+    mut result = tg_rpc(tg_wrap(q))
+    if result == "" {
+        tg_thread = "não foi possível ler o histórico desta conversa"
+        if tg_last_rpc != "" {
+            tg_thread = tg_last_rpc
+        }
+        return
+    }
+    tg_thread = tg_collect_messages(result)
+    if tg_thread == "" {
+        tg_thread = "Conversa vazia."
+    }
+}
+
+func String tg_collect_messages(result: &str) {
+    mut out = ""
+    mut pos = 0
+    mut n = hex_nbytes(result)
+    while pos + 8 <= n {
+        if hex_slice(result, pos, pos + 4) == tg_ctor("95ef6f2b") {
+            mut flags = tg_u32le(result, pos + 4)
+            mut cur = pos + 12
+            if tg_flag(flags, 8) == 1 {
+                cur = tg_skip_peer(result, cur)
+            }
+            cur = tg_skip_peer(result, cur)
+            if tg_flag(flags, 28) == 1 {
+                cur = tg_skip_peer(result, cur)
+            }
+            // date is after several optional fields; search forward for a TL string
+            // only when the message field is reached. Fall back to scanning nearby strings.
+            mut found = tg_next_string(result, cur, 80)
+            if found != "" {
+                if out == "" {
+                    out = found
+                } else {
+                    out = found + "\n" + out
+                }
+            }
+        }
+        pos = pos + 1
+    }
+    return out
+}
+
+func int tg_skip_peer(body: &str, at: int) {
+    mut ctor = hex_slice(body, at, at + 4)
+    if ctor == tg_ctor("59511722") || ctor == tg_ctor("36c6019a") || ctor == tg_ctor("a2a5371e") {
+        return at + 12
+    }
+    return at + 4
+}
+
+func String tg_next_string(body: &str, at: int, limit: int) {
+    mut pos = at
+    mut end = at + limit
+    mut n = hex_nbytes(body)
+    if end > n {
+        end = n
+    }
+    while pos < end {
+        mut ln = hex_byte(body, pos)
+        if ln > 0 && ln < 180 && pos + 1 + ln <= n {
+            mut raw = hex_slice(body, pos + 1, pos + 1 + ln)
+            mut text = hex_utf8(raw)
+            if text.len() > 0 && text.find("\n") < 0 {
+                return text
+            }
+        }
+        pos = pos + 1
+    }
+    return ""
+}
+
+func String tg_send_text(chat: &str, text: &str) {
+    if tg_phase != "linked" {
+        return "não enviado: Telegram não está conectado"
+    }
+    if tg_peer_kind == "" {
+        tg_peer_kind = "self"
+    }
+    mut random = rand_hex(8)
+    mut q = tg_ctor("545cd15a")
+    q = hex_concat(q, "00000000")
+    q = hex_concat(q, tg_input_peer(tg_peer_kind, tg_peer_id, tg_peer_hash))
+    q = hex_concat(q, tg_tl_str(text))
+    q = hex_concat(q, random)
+    mut result = tg_rpc(tg_wrap(q))
+    if result == "" {
+        if tg_last_rpc != "" {
+            return "não enviado: ${tg_last_rpc}"
+        }
+        return "não enviado: o Telegram não confirmou a mensagem"
+    }
+    mut ctor = hex_slice(result, 0, 4)
+    if ctor == tg_ctor("9015e101") || ctor == tg_ctor("74ae4240") || ctor == tg_ctor("78d4dec1") || ctor == tg_ctor("725b04c3") {
+        if tg_peer_kind != "" && tg_peer_kind != "self" {
+            tg_open_chat_current()
+        }
+        return "enviado"
+    }
+    return "não enviado: o Telegram não confirmou a mensagem"
+}
+
+func void tg_open_chat_current() {
+    mut q = tg_ctor("4423e6c5")
+    q = hex_concat(q, tg_input_peer(tg_peer_kind, tg_peer_id, tg_peer_hash))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(20))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, tg_le32(0))
+    q = hex_concat(q, "0000000000000000")
+    mut result = tg_rpc(tg_wrap(q))
+    if result != "" {
+        tg_thread = tg_collect_messages(result)
+    }
+}
