@@ -5,7 +5,7 @@
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { WebSocket } from @ws
-import { Fs, env_get_into } from @io
+import { Fs, File, env_get_into } from @io
 import { qr_png } from qr
 
 func void say(name: &str, value: &str) {
@@ -333,6 +333,134 @@ func int pb_find_var(v: &Vec<int>, field: int) {
     return -1
 }
 
+func Vec<int> hmac(key: &Vec<int>, msg: &Vec<int>) {
+    a = buf(key)
+    b = buf(msg)
+    o = Buffer::alloc(32)
+    _n = Crypto::hmacSha256Into(a, b, o)
+    a.free()
+    b.free()
+    return vec_of(o)
+}
+
+// AES-256-CBC with PKCS#7; empty when the padding is wrong.
+func Vec<int> cbc_open(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
+    a = buf(key)
+    b = buf(iv)
+    d = buf(data)
+    n = Crypto::aesCbcDecryptInPlace(a, b, d)
+    a.free()
+    b.free()
+    if n < 0 {
+        d.free()
+        mut none = []
+        return none
+    }
+    return vec_of(d)
+}
+
+// "f<field>:<varint>" or "f<field>:L<length>" for each top-level protobuf field.
+func Vec<int> pb_summary(v: &Vec<int>) {
+    mut out = []
+    mut pos = 0
+    while pos < v.len() {
+        r = read_varint(v, pos)
+        if r < 0 { break }
+        key = r / 65536
+        pos = pos + r % 65536
+        wire = key % 8
+        out.push(102)
+        num(&mut out, key / 8)
+        out.push(58)
+        if wire == 0 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            num(&mut out, r2 / 65536)
+            pos = pos + r2 % 65536
+        } else if wire == 2 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            out.push(76)
+            num(&mut out, r2 / 65536)
+            pos = pos + r2 % 65536 + r2 / 65536
+        } else if wire == 5 {
+            pos = pos + 4
+        } else if wire == 1 {
+            pos = pos + 8
+        } else {
+            break
+        }
+        out.push(32)
+    }
+    return out
+}
+
+// Decrypts a Signal PreKeySignalMessage from the phone. Every message the phone sends
+// before we reply carries the full X3DH setup, so no ratchet state has to be kept:
+// X3DH as the responder (no one-time prekey is uploaded), one DH ratchet step to the
+// receiving chain, then the chain is advanced to the message counter.
+// Returns the WhatsApp plaintext with its padding removed, or empty.
+func Vec<int> signal_pkmsg(msg: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int>) {
+    mut none = []
+    if msg.len() < 2 { return none }
+    body = part(msg, 1, msg.len())
+    base_key = pb_find(&body, 2)
+    their_ident = pb_find(&body, 3)
+    inner = pb_find(&body, 4)
+    if base_key.len() != 33 || their_ident.len() != 33 || inner.len() < 10 { return none }
+    base32 = part(&base_key, 1, 33)
+    ident32 = part(&their_ident, 1, 33)
+    mut secret = []
+    mut i = 0
+    while i < 32 {
+        secret.push(255)
+        i = i + 1
+    }
+    s1 = x_shared(skey_priv, &ident32)
+    append(&mut secret, &s1)
+    s2 = x_shared(ident_priv, &base32)
+    append(&mut secret, &s2)
+    s3 = x_shared(skey_priv, &base32)
+    append(&mut secret, &s3)
+    mut zeros = []
+    i = 0
+    while i < 32 {
+        zeros.push(0)
+        i = i + 1
+    }
+    w_text = text_bytes("WhisperText")
+    keys = hkdf_info(&zeros, &secret, &w_text, 64)
+    root = part(&keys, 0, 32)
+    sm = part(&inner, 1, inner.len() - 8)
+    ratchet = pb_find(&sm, 1)
+    mut counter = pb_find_var(&sm, 2)
+    if counter < 0 { counter = 0 }
+    ct = pb_find(&sm, 4)
+    if ratchet.len() != 33 || ct.len() == 0 { return none }
+    r32 = part(&ratchet, 1, 33)
+    dh = x_shared(skey_priv, &r32)
+    w_ratchet = text_bytes("WhisperRatchet")
+    rk = hkdf_info(&root, &dh, &w_ratchet, 64)
+    mut chain = part(&rk, 32, 64)
+    two = [2]
+    i = 0
+    while i < counter {
+        chain = hmac(&chain, &two)
+        i = i + 1
+    }
+    one = [1]
+    seed = hmac(&chain, &one)
+    w_keys = text_bytes("WhisperMessageKeys")
+    mk = hkdf_info(&zeros, &seed, &w_keys, 80)
+    ck = part(&mk, 0, 32)
+    iv = part(&mk, 64, 80)
+    plain = cbc_open(&ck, &iv, &ct)
+    if plain.len() == 0 { return none }
+    pad = plain[plain.len() - 1]
+    if pad < 1 || pad > plain.len() { return plain }
+    return part(&plain, 0, plain.len() - pad)
+}
+
 // Noise state: hash[0..32] salt[32..64] enc[64..96] dec[96..128].
 func void st_set(st: &mut Vec<int>, at: int, v: &Vec<int>) {
     mut i = 0
@@ -516,7 +644,8 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
 // 1 ref, 2 iq id, 3 device-identity, 4 pair-device, 5 pair-success, 6 success,
 // 7 failure, 8 stream:error, 9 device jid user, 10 notification id,
 // 11 link_code_pairing_ref, 12 primary_identity_pub, 13 wrapped primary ephemeral pub,
-// 14 error code, 16 urn:xmpp:ping iq, 17 iq t attribute.
+// 14 error code, 16 urn:xmpp:ping iq, 17 iq t attribute, 20 enc payload, 21 enc type token,
+// 22 message id, 23 message from, 24 message participant.
 
 func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     out.push(kind)
@@ -719,6 +848,14 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         if key == 8 && tag == 9 && depth == 0 && s[1] == 3 { record_text(out, 10, &s) }
         if key == 112 && tag == 168 && s[1] == 3 { record_text(out, 14, &s) }
         if key == 26 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 17, &s) }
+        if key == 4 && tag == 29 && s[1] == 1 {
+            mut enc_type = []
+            enc_type.push(s[2])
+            record(out, 21, &enc_type)
+        }
+        if key == 8 && tag == 19 && depth == 0 && s[1] == 3 { record_text(out, 22, &s) }
+        if key == 6 && tag == 19 && depth == 0 && s[1] == 3 { record_text(out, 23, &s) }
+        if key == 5 && tag == 19 && depth == 0 && s[1] == 3 { record_text(out, 24, &s) }
         if key == 22 && tag == 25 && depth == 0 && s[1] == 1 && s[2] == 43 {
             mut no_data = []
             record(out, 16, &no_data)
@@ -761,6 +898,7 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
     if tag == 5005 && s[1] == 3 { record_text(out, 11, &s) }
     if tag == 5006 && s[1] == 3 { record_text(out, 12, &s) }
     if tag == 5007 && s[1] == 3 { record_text(out, 13, &s) }
+    if tag == 29 && s[1] == 3 { record_text(out, 20, &s) }
     out[0] = s[0]
 }
 
@@ -972,6 +1110,96 @@ func Vec<int> rec_data(recs: &Vec<int>, at: int) {
     return part(recs, at + 3, at + 3 + n)
 }
 
+// Whole file in 64 KiB pieces (Fs::readBytes stops at 256 KiB).
+func Vec<int> read_file(path: &str) {
+    mut out = []
+    file = File::openRead(path)
+    if !file.valid() { return out }
+    chunk = Buffer::alloc(65536)
+    mut n = file.readInto(chunk)
+    while n > 0 {
+        got = vec_of(chunk.slice(0, n))
+        append(&mut out, &got)
+        n = file.readInto(chunk)
+    }
+    chunk.free()
+    _c = file.close()
+    return out
+}
+
+// MUI_WA_DECODE=1: decrypts the frames saved as wa-frame-N.bin and prints what they hold.
+func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int>) {
+    mut i = 0
+    while i < 400 {
+        mut fp = part(dir, 0, dir.len())
+        tb_fp = text_bytes("/wa-frame-")
+        append(&mut fp, &tb_fp)
+        num(&mut fp, i)
+        tb_fx = text_bytes(".bin")
+        append(&mut fp, &tb_fx)
+        path = as_text(&fp)
+        if !Fs::exists(path) { return }
+        body = read_file(path)
+        mut recs = [0]
+        read_node(&body, &mut recs, 0)
+        mut enc = []
+        mut enc_type = 0
+        mut at = 1
+        while at < recs.len() {
+            data = rec_data(&recs, at)
+            if recs[at] == 20 { enc = part(&data, 0, data.len()) }
+            if recs[at] == 21 { enc_type = data[0] }
+            at = at + 3 + data.len()
+        }
+        mut line = text_bytes("frame ")
+        num(&mut line, i)
+        tb_l = text_bytes(" len=")
+        append(&mut line, &tb_l)
+        num(&mut line, body.len())
+        tb_t = text_bytes(" enc_type=")
+        append(&mut line, &tb_t)
+        num(&mut line, enc_type)
+        tb_e = text_bytes(" enc=")
+        append(&mut line, &tb_e)
+        num(&mut line, enc.len())
+        if enc_type == 83 {
+            plain = signal_pkmsg(&enc, ident_priv, skey_priv)
+            tb_p = text_bytes(" plain=")
+            append(&mut line, &tb_p)
+            num(&mut line, plain.len())
+            tb_s = text_bytes(" msg: ")
+            append(&mut line, &tb_s)
+            sum = pb_summary(&plain)
+            append(&mut line, &sum)
+            proto = pb_find(&plain, 12)
+            if proto.len() > 0 {
+                tb_pr = text_bytes(" | protocol: ")
+                append(&mut line, &tb_pr)
+                ps = pb_summary(&proto)
+                append(&mut line, &ps)
+                hs = pb_find(&proto, 6)
+                if hs.len() > 0 {
+                    tb_h = text_bytes(" | history: ")
+                    append(&mut line, &tb_h)
+                    hsum = pb_summary(&hs)
+                    append(&mut line, &hsum)
+                    inline = pb_find(&hs, 11)
+                    if inline.len() > 0 {
+                        mut ip = part(dir, 0, dir.len())
+                        tb_ip = text_bytes("/wa-inline.bin")
+                        append(&mut ip, &tb_ip)
+                        ib = buf(&inline)
+                        _iw = Fs::writeBytes(as_text(&ip), ib)
+                        ib.free()
+                    }
+                }
+            }
+        }
+        println(as_text(&line))
+        i = i + 1
+    }
+}
+
 func main() {
     dir = data_dir()
     arg3 = as_text(&dir)
@@ -1089,6 +1317,11 @@ func main() {
     rid = random_bytes(2)
     mut regid = (rid[0] * 256 + rid[1]) % 16384
     if rid_v.len() > 0 { regid = parse_int(&rid_v) }
+    dec_v = env_bytes("MUI_WA_DECODE")
+    if dec_v.len() > 0 {
+        decode_dump(&dir, &ident_priv, &skey_priv)
+        return
+    }
     mut adv = saved_or_random(&adv_saved, 32)
 
     ws = WebSocket::connectWith("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
