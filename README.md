@@ -14,7 +14,10 @@ O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `
 
 ## Contas
 
-- WhatsApp: o botão WA no trilho abre a área de QR da conversa. A sessão só conta como conectada se o servidor aceitar o pareamento.
+- WhatsApp: o botão WA no trilho abre a área de QR da conversa. A sessão só conta como conectada se o servidor aceitar o pareamento. Depois do login, `wa_qr.mika`:
+  - decifra o histórico que o celular envia (Signal `pkmsg`, zlib) e mostra as 10 conversas mais recentes;
+  - guarda cada parte do histórico em `.data/wa-hist-<tipo>-<ordem>.z` antes de confirmar a mensagem (`receipt` + `ack`, e `hist_sync` para o histórico);
+  - lê a agenda do celular pelo app-state `critical_unblock_low` (chaves em `.data/wa-appkeys.txt`, nomes em `.data/wa-names.txt`), então as conversas aparecem com o nome salvo no celular.
 - Telegram: login por QR code (MTProto 2.0, `tg_qr.mika`). O app precisa de um `api_id` e `api_hash` próprios, criados em [my.telegram.org](https://my.telegram.org). Ponha em `.data/telegram.env`:
 
   ```
