@@ -2,12 +2,11 @@
   "name": "MessageUI",
   "id": "net.liy77.messageui",
   "assets": {
-    "mocida://icons/whatsapp.png": "assets/icons/whatsapp.png",
-    "mocida://icons/telegram.png": "assets/icons/telegram.png",
-    "mocida://icons/whatsapp-rail.png": "assets/icons/whatsapp-rail.png",
-    "mocida://icons/telegram-rail.png": "assets/icons/telegram-rail.png",
-    "mocida://icons/send.png": "assets/icons/send.png",
-    "mocida://icons/chat.png": "assets/icons/chat.png",
-    "mocida://icons/search.png": "assets/icons/search.png"
+    "mocida://icons/whatsapp.svg": "assets/icons/whatsapp.svg",
+    "mocida://icons/telegram.svg": "assets/icons/telegram.svg",
+    "mocida://icons/whatsapp-rail.svg": "assets/icons/whatsapp-rail.svg",
+    "mocida://icons/telegram-rail.svg": "assets/icons/telegram-rail.svg",
+    "mocida://icons/send.svg": "assets/icons/send.svg",
+    "mocida://icons/chat.svg": "assets/icons/chat.svg"
   }
 }

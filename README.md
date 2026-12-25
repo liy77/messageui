@@ -12,7 +12,7 @@ export LD_LIBRARY_PATH="$MOCIDA_LIB_DIR:$LD_LIBRARY_PATH"
 ASTRA_MUI_PATH="$PWD/messageui.mika" astra gui
 ```
 
-O host carrega o `backend.mika` ao lado da interface e registra `assets/icons/*.png`.
+O host carrega o `backend.mika` ao lado da interface e registra `assets/icons/*.svg`.
 
 ## Contas
 
