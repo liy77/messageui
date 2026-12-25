@@ -341,7 +341,7 @@ view MessageApp() {
         ) {
           Stack(
             orientation: vertical,
-            align: start,
+            align: center,
             justify: center,
             gap: 8,
             padding: 20,
@@ -349,16 +349,16 @@ view MessageApp() {
             height: Window.height - 132
           ) {
             if show_qr == 1 {
-              Stack(orientation: horizontal, align: center, gap: 20, width: Window.width - 422) {
+              Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
                 ZStack(width: 228, height: 228) {
                   Rectangle(width: 228, height: 228, radius: 8, fill: #FFFFFF)
                   Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
                     Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
                   }
                 }
-                Stack(orientation: vertical, align: start, justify: center, gap: 8, width: Window.width - 690) {
+                Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
                   Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
+                  Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
                 }
               }
             }
