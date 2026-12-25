@@ -6,6 +6,7 @@ import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { WebSocket } from @ws
 import { Fs, File, env_get_into } from @io
+import { HttpRequest } from @http
 import { qr_png } from qr
 
 func void say(name: &str, value: &str) {
@@ -480,6 +481,269 @@ func Vec<int> inflate_all(packed: &Vec<int>) {
     return out
 }
 
+func bool starts_with(v: &Vec<int>, head: &Vec<int>) {
+    if head.len() > v.len() { return false }
+    mut i = 0
+    while i < head.len() {
+        if v[i] != head[i] { return false }
+        i = i + 1
+    }
+    return true
+}
+
+func bool ends_with(v: &Vec<int>, tail: &Vec<int>) {
+    if tail.len() > v.len() { return false }
+    at = v.len() - tail.len()
+    mut i = 0
+    while i < tail.len() {
+        if v[at + i] != tail[i] { return false }
+        i = i + 1
+    }
+    return true
+}
+
+func Vec<int> download(url: &str) {
+    mut out = []
+    req = HttpRequest::get(url)
+    if !req.valid() { return out }
+    _t = req.timeout(30000)
+    resp = req.send()
+    if !resp.ok() { return out }
+    piece = Buffer::alloc(65536)
+    mut n = resp.readInto(piece)
+    while n > 0 {
+        whole = piece.toBytes()
+        got = part(&whole, 0, n)
+        append(&mut out, &got)
+        n = resp.readInto(piece)
+    }
+    piece.free()
+    _c = resp.close()
+    return out
+}
+
+// A history chunk the phone uploaded (HistorySyncNotification: mediaKey 3, directPath 5):
+// download, AES-CBC with keys from HKDF(mediaKey, "WhatsApp History Keys"), drop the
+// 10-byte MAC. Returns the zlib-packed HistorySync, or empty.
+func Vec<int> history_packed(note: &Vec<int>) {
+    media_key = pb_find(note, 3)
+    path = pb_find(note, 5)
+    w_info = text_bytes("WhatsApp History Keys")
+    return media_open(&media_key, &path, &w_info)
+}
+
+func Vec<int> zeros32() {
+    mut z = []
+    while z.len() < 32 { z.push(0) }
+    return z
+}
+
+// Downloads an encrypted WhatsApp media blob and decrypts it (keys from HKDF(mediaKey, info)).
+func Vec<int> media_open(media_key: &Vec<int>, path: &Vec<int>, info: &Vec<int>) {
+    mut none = []
+    if media_key.len() != 32 || path.len() == 0 { return none }
+    mut url = text_bytes("https://mmg.whatsapp.net")
+    append(&mut url, path)
+    data = download(as_text(&url))
+    if data.len() < 26 { return none }
+    zeros = zeros32()
+    keys = hkdf_info(&zeros, media_key, info, 112)
+    iv = part(&keys, 0, 16)
+    ck = part(&keys, 16, 48)
+    sealed = part(&data, 0, data.len() - 10)
+    return cbc_open(&ck, &iv, &sealed)
+}
+
+// AppStateSyncKeyShare (1: keys {1: {1: keyId}, 2: {1: keyData}}) → "keyIdHex=keyDataHex" lines.
+func Vec<int> app_key_lines(share: &Vec<int>) {
+    mut out = []
+    mut pos = 0
+    while pos < share.len() {
+        f = pb_next(share, pos, share.len())
+        if f.len() == 0 { break }
+        if f[0] == 1 && f[1] == 2 {
+            entry = part(share, f[2], f[3])
+            id_box = pb_find(&entry, 1)
+            kid = pb_find(&id_box, 1)
+            data_box = pb_find(&entry, 2)
+            kdata = pb_find(&data_box, 1)
+            if kid.len() > 0 && kdata.len() > 0 {
+                kh = hex(&kid)
+                append(&mut out, &kh)
+                out.push(61)
+                dh = hex(&kdata)
+                append(&mut out, &dh)
+                out.push(10)
+            }
+        }
+        pos = f[4]
+    }
+    return out
+}
+
+// <iq type="set" xmlns="w:sync:app:state"><sync><collection name="critical_unblock_low"
+// version="0" return_snapshot="true"/></sync></iq>: the phone's address book.
+func Vec<int> app_state_iq(id: &Vec<int>) {
+    mut out = [0, 248, 10, 25, 17, 3, 4, 90, 22]
+    w_ns = text_bytes("w:sync:app:state")
+    enc_raw(&mut out, &w_ns)
+    out.push(8)
+    enc_raw(&mut out, id)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(2)
+    w_sync = text_bytes("sync")
+    enc_raw(&mut out, &w_sync)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(7)
+    w_col = text_bytes("collection")
+    enc_raw(&mut out, &w_col)
+    w_name = text_bytes("name")
+    enc_raw(&mut out, &w_name)
+    w_cul = text_bytes("critical_unblock_low")
+    enc_raw(&mut out, &w_cul)
+    w_ver = text_bytes("version")
+    enc_raw(&mut out, &w_ver)
+    w_zero = text_bytes("0")
+    enc_raw(&mut out, &w_zero)
+    w_rs = text_bytes("return_snapshot")
+    enc_raw(&mut out, &w_rs)
+    w_true = text_bytes("true")
+    enc_raw(&mut out, &w_true)
+    return out
+}
+
+// Second JSON string of an app-state index like ["contact","5511...@s.whatsapp.net"].
+func Vec<int> index_jid(idx: &Vec<int>) {
+    mut out = []
+    mut quotes = 0
+    mut i = 0
+    while i < idx.len() {
+        c = idx[i]
+        if c == 34 {
+            quotes = quotes + 1
+            if quotes == 4 { return out }
+        } else if quotes == 3 {
+            out.push(c)
+        }
+        i = i + 1
+    }
+    mut none = []
+    return none
+}
+
+// Decrypts the SyncdRecords in `recs` (fields `field` of a snapshot / mutations blob) and
+// appends "jid\tname\n" for each contactAction. `nested`: entries are SyncdMutations (record in 2).
+func void app_names(blob: &Vec<int>, field: int, nested: bool, keys_text: &Vec<int>, names: &mut Vec<int>) {
+    zeros = zeros32()
+    w_mk = text_bytes("WhatsApp Mutation Keys")
+    mut last_kid = []
+    mut mk = []
+    mut pos = 0
+    while pos < blob.len() {
+        f = pb_next(blob, pos, blob.len())
+        if f.len() == 0 { break }
+        if f[0] == field && f[1] == 2 {
+            mut rec = part(blob, f[2], f[3])
+            if nested { rec = pb_find(&rec, 2) }
+            vbox = pb_find(&rec, 2)
+            value = pb_find(&vbox, 1)
+            kbox = pb_find(&rec, 3)
+            kid = pb_find(&kbox, 1)
+            if same(&kid, &last_kid) == 0 {
+                mut kkey = hex(&kid)
+                kkey.push(61)
+                kd_hex = line_value(keys_text, &kkey)
+                kd = unhex(&kd_hex)
+                mk = []
+                if kd.len() > 0 { mk = hkdf_info(&zeros, &kd, &w_mk, 160) }
+                last_kid = part(&kid, 0, kid.len())
+            }
+            if mk.len() == 160 && value.len() > 48 {
+                iv = part(&value, 0, 16)
+                ct = part(&value, 16, value.len() - 32)
+                vk = part(&mk, 32, 64)
+                plain = cbc_open(&vk, &iv, &ct)
+                idx = pb_find(&plain, 1)
+                sval = pb_find(&plain, 2)
+                ca = pb_find(&sval, 3)
+                w_contact = text_bytes("[\"contact\"")
+                if ca.len() > 0 && starts_with(&idx, &w_contact) {
+                    jid = index_jid(&idx)
+                    mut name = pb_find(&ca, 1)
+                    if name.len() == 0 { name = pb_find(&ca, 2) }
+                    if jid.len() > 0 && name.len() > 0 {
+                        shown = clean_text(&name, 60)
+                        append(names, &jid)
+                        names.push(9)
+                        append(names, &shown)
+                        names.push(10)
+                        lid = pb_find(&ca, 3)
+                        if lid.len() > 0 {
+                            append(names, &lid)
+                            names.push(9)
+                            append(names, &shown)
+                            names.push(10)
+                        }
+                    }
+                }
+            }
+        }
+        pos = f[4]
+    }
+}
+
+// Name for a JID from "jid\tname\n" lines.
+func Vec<int> name_of(names: &Vec<int>, jid: &Vec<int>) {
+    mut none = []
+    if jid.len() == 0 { return none }
+    mut key = part(jid, 0, jid.len())
+    key.push(9)
+    mut line = 0
+    while line < names.len() {
+        mut ok = line + key.len() <= names.len()
+        mut i = 0
+        while ok && i < key.len() {
+            if names[line + i] != key[i] { ok = false }
+            i = i + 1
+        }
+        mut e = line
+        while e < names.len() && names[e] != 10 { e = e + 1 }
+        if ok { return part(names, line + key.len(), e) }
+        line = e + 1
+    }
+    return none
+}
+
+// The other JID of a HistorySync phone↔LID mapping (field 15) that contains `jid`.
+func Vec<int> mapped_jid(hs: &Vec<int>, jid: &Vec<int>) {
+    mut none = []
+    if jid.len() == 0 { return none }
+    mut pos = 0
+    while pos < hs.len() {
+        f = pb_next(hs, pos, hs.len())
+        if f.len() == 0 { break }
+        if f[0] == 15 && f[1] == 2 {
+            entry = part(hs, f[2], f[3])
+            a = pb_find(&entry, 1)
+            b = pb_find(&entry, 2)
+            if same(&a, jid) == 1 { return b }
+            if same(&b, jid) == 1 { return a }
+        }
+        pos = f[4]
+    }
+    return none
+}
+
+func Vec<int> history_blob(note: &Vec<int>) {
+    packed = history_packed(note)
+    if packed.len() == 0 { return packed }
+    return inflate_all(&packed)
+}
+
 // Field at pos inside v[..end]: [field, wire, value or data start, data end, next pos],
 // or empty when the message ends or is malformed.
 func Vec<int> pb_next(v: &Vec<int>, pos: int, end: int) {
@@ -607,7 +871,7 @@ func Vec<int> push_name(hs: &Vec<int>, jid: &Vec<int>) {
 
 // The newest chats of a HistorySync blob, newest first:
 // [count, then per chat: name length, name, preview length, preview].
-func Vec<int> history_rows(hs: &Vec<int>, max: int) {
+func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int) {
     mut stamps = []
     mut starts = []
     mut ends = []
@@ -643,11 +907,15 @@ func Vec<int> history_rows(hs: &Vec<int>, max: int) {
         conv = part(hs, starts[best], ends[best])
         id = pb_find(&conv, 1)
         mut name = pb_find(&conv, 13)
+        mut pn = pb_find(&conv, 39)
+        if pn.len() == 0 { pn = mapped_jid(hs, &id) }
+        if name.len() == 0 { name = name_of(names, &id) }
+        if name.len() == 0 { name = name_of(names, &pn) }
         if name.len() == 0 { name = push_name(hs, &id) }
-        pn = pb_find(&conv, 39)
         if name.len() == 0 { name = push_name(hs, &pn) }
         if name.len() == 0 { name = pb_find(&conv, 38) }
-        if name.len() == 0 && pn.len() > 0 { name = jid_label(&pn) }
+        w_lid = text_bytes("@lid")
+        if name.len() == 0 && pn.len() > 0 && !ends_with(&pn, &w_lid) { name = jid_label(&pn) }
         if name.len() == 0 { name = jid_label(&id) }
         mut preview = []
         mut newest = -1
@@ -893,7 +1161,9 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
 // 7 failure, 8 stream:error, 9 device jid user, 10 notification id,
 // 11 link_code_pairing_ref, 12 primary_identity_pub, 13 wrapped primary ephemeral pub,
 // 14 error code, 16 urn:xmpp:ping iq, 17 iq t attribute, 20 enc payload, 21 enc type token,
-// 22 message id, 23 message from, 24 message participant.
+// 22 message id, 23 message from, 24 message participant, 25/26 from/participant as
+// encoded on the wire (echoed back in receipts and acks), 30 binary content two or more
+// levels deep (app-state snapshot / patch).
 
 func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     out.push(kind)
@@ -1090,7 +1360,16 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
     while i < attrs {
         read_string(d, &mut s)
         key = tag_code(&s)
+        value_at = s[0]
         read_string(d, &mut s)
+        if key == 6 && tag == 19 && depth == 0 {
+            raw_from = part(d, value_at, s[0])
+            record(out, 25, &raw_from)
+        }
+        if key == 5 && tag == 19 && depth == 0 {
+            raw_part = part(d, value_at, s[0])
+            record(out, 26, &raw_part)
+        }
         if key == 8 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 2, &s) }
         if key == 12 && tag == 59 && s[1] == 3 { record_text(out, 9, &s) }
         if key == 8 && tag == 9 && depth == 0 && s[1] == 3 { record_text(out, 10, &s) }
@@ -1147,6 +1426,7 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
     if tag == 5006 && s[1] == 3 { record_text(out, 12, &s) }
     if tag == 5007 && s[1] == 3 { record_text(out, 13, &s) }
     if tag == 29 && s[1] == 3 { record_text(out, 20, &s) }
+    if depth >= 2 && s[1] == 3 { record_text(out, 30, &s) }
     out[0] = s[0]
 }
 
@@ -1250,6 +1530,65 @@ func Vec<int> link_reg(phone: &Vec<int>, stage: &Vec<int>, push: bool, children:
     out.push(248)
     out.push(count)
     append(&mut out, children)
+    return out
+}
+
+// <receipt id=ID to=FROM [participant=P] [type="peer_msg"]/>: tells the sender the
+// message arrived, so the phone moves on to the next history chunk.
+func Vec<int> message_receipt(id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec<int>, peer: bool) {
+    mut size = 5
+    if part_raw.len() > 0 { size = size + 2 }
+    if peer { size = size + 2 }
+    mut out = [0, 248]
+    out.push(size)
+    out.push(7)
+    out.push(8)
+    enc_raw(&mut out, id)
+    out.push(17)
+    append(&mut out, from_raw)
+    if part_raw.len() > 0 {
+        out.push(5)
+        append(&mut out, part_raw)
+    }
+    if peer {
+        out.push(4)
+        w_peer = text_bytes("peer_msg")
+        enc_raw(&mut out, &w_peer)
+    }
+    return out
+}
+
+// <receipt id=ID type="hist_sync" to=USER@s.whatsapp.net/>: this history chunk is stored.
+func Vec<int> hist_receipt(id: &Vec<int>, user: &Vec<int>) {
+    mut out = [0, 248, 7, 7, 8]
+    enc_raw(&mut out, id)
+    out.push(4)
+    w_hs = text_bytes("hist_sync")
+    enc_raw(&mut out, &w_hs)
+    out.push(17)
+    out.push(250)
+    enc_raw(&mut out, user)
+    out.push(3)
+    return out
+}
+
+// <ack class="message" id=ID to=FROM [participant=P]/>: the server stops redelivering it.
+func Vec<int> message_ack(id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec<int>) {
+    mut size = 7
+    if part_raw.len() > 0 { size = size + 2 }
+    mut out = [0, 248]
+    out.push(size)
+    out.push(27)
+    out.push(21)
+    out.push(19)
+    out.push(8)
+    enc_raw(&mut out, id)
+    out.push(17)
+    append(&mut out, from_raw)
+    if part_raw.len() > 0 {
+        out.push(5)
+        append(&mut out, part_raw)
+    }
     return out
 }
 
@@ -1425,6 +1764,17 @@ func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int
                 append(&mut line, &tb_pr)
                 ps = pb_summary(&proto)
                 append(&mut line, &ps)
+                share = pb_find(&proto, 7)
+                if share.len() > 0 {
+                    kl = app_key_lines(&share)
+                    mut kp = part(dir, 0, dir.len())
+                    tb_kp = text_bytes("/wa-appkeys.txt")
+                    append(&mut kp, &tb_kp)
+                    _kw = Fs::appendText(as_text(&kp), as_text(&kl))
+                    mut kn = text_bytes("  app-state keys saved: ")
+                    num(&mut kn, kl.len())
+                    println(as_text(&kn))
+                }
                 hs = pb_find(&proto, 6)
                 if hs.len() > 0 {
                     tb_h = text_bytes(" | history: ")
@@ -1443,7 +1793,12 @@ func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int
                         mut hl = text_bytes("history inflated=")
                         num(&mut hl, hist.len())
                         println(as_text(&hl))
-                        rows = history_rows(&hist, 12)
+                        mut np = part(dir, 0, dir.len())
+                        tb_np = text_bytes("/wa-names.txt")
+                        append(&mut np, &tb_np)
+                        mut names = []
+                        if Fs::exists(as_text(&np)) { names = read_file(as_text(&np)) }
+                        rows = history_rows(&hist, &names, 12)
                         mut ra = 1
                         mut rk = 0
                         while rk < rows[0] {
@@ -1643,6 +1998,18 @@ func main() {
     mut idle = 0
     mut ticks_on_ref = 0
     mut logged_in = false
+    mut keys_path = part(&dir, 0, dir.len())
+    tb_kf = text_bytes("/wa-appkeys.txt")
+    append(&mut keys_path, &tb_kf)
+    mut app_keys = []
+    if Fs::exists(as_text(&keys_path)) { app_keys = read_file(as_text(&keys_path)) }
+    mut names_path = part(&dir, 0, dir.len())
+    tb_nf = text_bytes("/wa-names.txt")
+    append(&mut names_path, &tb_nf)
+    mut names = []
+    if Fs::exists(as_text(&names_path)) { names = read_file(as_text(&names_path)) }
+    mut app_sent = false
+    app_iq_id = text_bytes("mui-app-state-1")
     mut sync = 0
     mut quiet = 0
     mut got = 0
@@ -1779,6 +2146,11 @@ func main() {
                 mut iq_t = []
                 mut enc_payload = []
                 mut enc_t = 0
+                mut msg_id = []
+                mut msg_from = []
+                mut from_raw = []
+                mut part_raw = []
+                mut app_blobs = []
                 got = 1
                 mut at = 1
                 while at < recs.len() {
@@ -1807,6 +2179,14 @@ func main() {
                     if kind == 17 { iq_t = part(&data, 0, data.len()) }
                     if kind == 20 { enc_payload = part(&data, 0, data.len()) }
                     if kind == 21 { enc_t = data[0] }
+                    if kind == 22 { msg_id = part(&data, 0, data.len()) }
+                    if kind == 23 { msg_from = part(&data, 0, data.len()) }
+                    if kind == 25 { from_raw = part(&data, 0, data.len()) }
+                    if kind == 26 { part_raw = part(&data, 0, data.len()) }
+                    if kind == 30 {
+                        app_blobs.push(data.len())
+                        append(&mut app_blobs, &data)
+                    }
                     at = next
                 }
                 mut mr = text_bytes("rx len=")
@@ -2114,19 +2494,140 @@ func main() {
                     wa_msg = signal_pkmsg(&enc_payload, &ident_priv, &skey_priv)
                     proto = pb_find(&wa_msg, 12)
                     ptype = pb_find_var(&proto, 2)
+                    if ptype == 6 {
+                        share = pb_find(&proto, 7)
+                        kl = app_key_lines(&share)
+                        if kl.len() > 0 {
+                            _kw = Fs::appendText(as_text(&keys_path), as_text(&kl))
+                            append(&mut app_keys, &kl)
+                        }
+                    }
                     if ptype == 5 {
                         hs_note = pb_find(&proto, 6)
-                        inline = pb_find(&hs_note, 11)
-                        if inline.len() > 0 {
+                        sync_type = pb_find_var(&hs_note, 6)
+                        mut chunk = pb_find_var(&hs_note, 7)
+                        if chunk < 0 { chunk = 0 }
+                        mut packed = pb_find(&hs_note, 11)
+                        if packed.len() == 0 { packed = history_packed(&hs_note) }
+                        if packed.len() > 0 {
+                            mut hp = part(&dir, 0, dir.len())
+                            tb_hp = text_bytes("/wa-hist-")
+                            append(&mut hp, &tb_hp)
+                            num(&mut hp, sync_type)
+                            hp.push(45)
+                            num(&mut hp, chunk)
+                            tb_z = text_bytes(".z")
+                            append(&mut hp, &tb_z)
+                            hb = buf(&packed)
+                            _hw = Fs::writeBytes(as_text(&hp), hb)
+                            hb.free()
+                        }
+                        if sync_type == 0 && packed.len() > 0 {
                             say("wa_status", "Carregando conversas...")
-                            hist = inflate_all(&inline)
-                            rows = history_rows(&hist, 10)
+                            hist = inflate_all(&packed)
+                            rows = history_rows(&hist, &names, 10)
                             show_rows(&rows, 10)
                             sync = 100
                             say("wa_sync", "100")
                             say("wa_status", "WhatsApp conectado.")
                         }
+                        mut hl = text_bytes("history chunk type=")
+                        num(&mut hl, sync_type)
+                        tb_ho = text_bytes(" order=")
+                        append(&mut hl, &tb_ho)
+                        num(&mut hl, chunk)
+                        tb_hz = text_bytes(" packed=")
+                        append(&mut hl, &tb_hz)
+                        num(&mut hl, packed.len())
+                        dlog(&mut dbg, &log_path, &hl)
+                        if msg_id.len() > 0 && user_v.len() > 0 {
+                            hr = hist_receipt(&msg_id, &user_v)
+                            hr_sealed = seal(&enc_key, write_n, &none, &hr)
+                            write_n = write_n + 1
+                            hr_frame = frame(&hr_sealed, 0)
+                            _hs = send(ws, &hr_frame)
+                        }
                     }
+                }
+                // Contact names: the address book lives in the critical_unblock_low app-state.
+                if logged_in && !app_sent && app_keys.len() > 0 {
+                    app_sent = true
+                    aq = app_state_iq(&app_iq_id)
+                    aq_sealed = seal(&enc_key, write_n, &none, &aq)
+                    write_n = write_n + 1
+                    aq_frame = frame(&aq_sealed, 0)
+                    _aqs = send(ws, &aq_frame)
+                }
+                if app_blobs.len() > 0 && same(&iq_id, &app_iq_id) == 1 {
+                    mut fresh = []
+                    w_ask = text_bytes("WhatsApp App State Keys")
+                    mut bi = 0
+                    while bi < app_blobs.len() {
+                        bl = app_blobs[bi]
+                        blob = part(&app_blobs, bi + 1, bi + 1 + bl)
+                        bi = bi + 1 + bl
+                        mut bd = text_bytes("app-state blob len=")
+                        num(&mut bd, blob.len())
+                        tb_bh = text_bytes(" fields: ")
+                        append(&mut bd, &tb_bh)
+                        bds = pb_summary(&blob)
+                        bdc = part(&bds, 0, 200)
+                        append(&mut bd, &bdc)
+                        dlog(&mut dbg, &log_path, &bd)
+                        if blob.len() > 34 && blob[0] == 10 && blob[1] == 32 {
+                            smk = pb_find(&blob, 1)
+                            spath = pb_find(&blob, 2)
+                            snap = media_open(&smk, &spath, &w_ask)
+                            mut sd = text_bytes("app-state snapshot=")
+                            num(&mut sd, snap.len())
+                            tb_sf = text_bytes(" fields: ")
+                            append(&mut sd, &tb_sf)
+                            sds = pb_summary(&snap)
+                            sdc = part(&sds, 0, 200)
+                            append(&mut sd, &sdc)
+                            dlog(&mut dbg, &log_path, &sd)
+                            app_names(&snap, 2, false, &app_keys, &mut fresh)
+                        } else {
+                            app_names(&blob, 2, true, &app_keys, &mut fresh)
+                            ext = pb_find(&blob, 3)
+                            if ext.len() > 0 {
+                                emk = pb_find(&ext, 1)
+                                epath = pb_find(&ext, 2)
+                                muts = media_open(&emk, &epath, &w_ask)
+                                app_names(&muts, 1, true, &app_keys, &mut fresh)
+                            }
+                        }
+                    }
+                    mut nl = text_bytes("app-state names bytes=")
+                    num(&mut nl, fresh.len())
+                    dlog(&mut dbg, &log_path, &nl)
+                    if fresh.len() > 0 {
+                        names = fresh
+                        _nw = Fs::writeText(as_text(&names_path), as_text(&names))
+                        mut sp = part(&dir, 0, dir.len())
+                        tb_sp = text_bytes("/wa-hist-0-1.z")
+                        append(&mut sp, &tb_sp)
+                        if Fs::exists(as_text(&sp)) {
+                            spk = read_file(as_text(&sp))
+                            shist = inflate_all(&spk)
+                            srows = history_rows(&shist, &names, 10)
+                            show_rows(&srows, 10)
+                        }
+                    }
+                }
+                // Confirm every message so the phone sends the next history chunk.
+                if logged_in && msg_id.len() > 0 && from_raw.len() > 0 {
+                    peer = user_v.len() > 0 && starts_with(&msg_from, &user_v)
+                    rc = message_receipt(&msg_id, &from_raw, &part_raw, peer)
+                    rc_sealed = seal(&enc_key, write_n, &none, &rc)
+                    write_n = write_n + 1
+                    rc_frame = frame(&rc_sealed, 0)
+                    _rs = send(ws, &rc_frame)
+                    ak = message_ack(&msg_id, &from_raw, &part_raw)
+                    ak_sealed = seal(&enc_key, write_n, &none, &ak)
+                    write_n = write_n + 1
+                    ak_frame = frame(&ak_sealed, 0)
+                    _as = send(ws, &ak_frame)
                 }
                 if failed == 1 && linked {
                     // Logged out on the phone: forget the session and show a fresh QR.
