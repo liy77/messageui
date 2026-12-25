@@ -17,6 +17,11 @@ App() {
 view MessageApp() {
   mut account = signal(0)
   mut connect_n = signal(0)
+  mut go_wa = signal(0)
+  mut wa_step = signal(0)
+  mut wa_qr = signal("")
+  mut wa_state = signal("")
+  mut wa_status = signal("")
   mut send_n = signal(0)
   mut rec_n = signal(0)
   mut side = signal(1)
@@ -183,7 +188,12 @@ view MessageApp() {
                 if account != 0 {
                   ZStack(width: 132, height: 26, alignment: center) {
                     Rectangle(width: 132, height: 26, radius: 13, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
-                    Text(t_waiting, size: 11, color: #E6EEF6, width: 132, height: 26, align: center, vAlign: center)
+                    if account == 1 && wa_step != 0 {
+                      Text(wa_state, size: 11, color: #E6EEF6, width: 132, height: 26, align: center, vAlign: center)
+                    }
+                    if account != 1 || wa_step == 0 {
+                      Text(t_waiting, size: 11, color: #E6EEF6, width: 132, height: 26, align: center, vAlign: center)
+                    }
                   }
                 }
               }
@@ -195,18 +205,26 @@ view MessageApp() {
                 VStack(alignment: center, spacing: 14, width: Window.width - 130 - side * 282) {
                   ZStack(width: 244, height: 244, alignment: center) {
                     Rectangle(width: 244, height: 244, radius: 24, fill: #F4F7FA)
-                    Image("assets/icons/qr-pending.png", width: 204, height: 204, fillMode: fit)
-                    Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
-                    if connect_n == 0 {
-                      Text(t_qr_tap, size: 12, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                    if account == 1 && wa_step == 2 {
+                      Image(wa_qr, width: 220, height: 220, fillMode: fit)
                     }
-                    if connect_n != 0 {
-                      Text(t_qr_wait, size: 11, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                    if account != 1 || wa_step != 2 {
+                      Image("assets/icons/qr-pending.png", width: 204, height: 204, fillMode: fit)
+                      Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
+                      if connect_n == 0 {
+                        Text(t_qr_tap, size: 12, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
+                      if connect_n != 0 {
+                        Text(t_qr_wait, size: 11, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      }
                     }
                   }
                   Text(t_scan, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
-                  if account == 1 {
+                  if account == 1 && wa_step == 0 {
                     Text(t_wa_hint, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
+                  }
+                  if account == 1 && wa_step != 0 {
+                    Text(wa_status, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
                   }
                   if account == 2 {
                     Text(t_tg_hint, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
@@ -219,7 +237,12 @@ view MessageApp() {
                       Rectangle(width: 160, height: 38, radius: 19, gradientFrom: #3A93D6, gradientTo: #1D5F92, gradientDir: vertical, borderWidth: 1, borderColor: #5BB0EE)
                     }
                     Text(t_connect, size: 13, weight: bold, color: #FFFFFF, width: 160, height: 38, align: center, vAlign: center)
-                    MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    if account == 1 {
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1; go_wa += 1 })
+                    }
+                    if account != 1 {
+                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1 })
+                    }
                   }
                 }
               }

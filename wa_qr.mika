@@ -1,5 +1,6 @@
 // WhatsApp linked-device pairing over the real Noise XX handshake (native AOT).
-// Prints `SET name value` lines for the host: wa_state, wa_status, wa_qr.
+// Prints `SET name value` lines for the host: wa_step (1 connecting, 2 QR, 3 linked,
+// 4 failed), wa_state (short label), wa_status (sentence) and wa_qr (PNG path).
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { WebSocket } from @ws
@@ -646,11 +647,16 @@ func Vec<int> iq_result(id: &Vec<int>, child: &Vec<int>) {
     return out
 }
 
+// mui-native passes the UI's .data folder as MUI_DATA; MESSAGEUI_DATA overrides it by hand.
 func Vec<int> data_dir() {
     b = Buffer::alloc(1024)
     n = env_get_into("MESSAGEUI_DATA", b)
     if n > 0 {
         return b.slice(0, n).toBytes()
+    }
+    m = env_get_into("MUI_DATA", b)
+    if m > 0 {
+        return b.slice(0, m).toBytes()
     }
     return text_bytes(".data")
 }
@@ -664,7 +670,8 @@ func main() {
     dir = data_dir()
     arg3 = as_text(&dir)
     _made = Fs::mkdir(arg3, true)
-    say("wa_state", "connecting")
+    say("wa_step", "1")
+    say("wa_state", "Conectando…")
     say("wa_status", "Conectando ao WhatsApp...")
 
     eph_priv = random_bytes(32)
@@ -686,7 +693,8 @@ func main() {
 
     ws = WebSocket::connectWith("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
     if !ws.valid() {
-        say("wa_state", "fail")
+        say("wa_step", "4")
+        say("wa_state", "Falhou")
         say("wa_status", "Sem conexão com o WhatsApp. Verifique a internet e toque em Conectar.")
         return
     }
@@ -715,7 +723,8 @@ func main() {
     pb_bytes(&mut hello, 2, &eph_field)
     hello_frame = frame(&hello, 1)
     if send(ws, &hello_frame) < 0 {
-        say("wa_state", "fail")
+        say("wa_step", "4")
+        say("wa_state", "Falhou")
         say("wa_status", "O WhatsApp recusou o início da conexão.")
         return
     }
@@ -743,7 +752,8 @@ func main() {
         }
         rx.free()
         if msg.status <= 0 && msg.status != -4 {
-            say("wa_state", "fail")
+            say("wa_step", "4")
+            say("wa_state", "Falhou")
             say("wa_status", "A conexão com o WhatsApp caiu. Toque em Conectar para tentar de novo.")
             return
         }
@@ -757,7 +767,8 @@ func main() {
                 remote_static = pb_find(&server, 2)
                 remote_payload = pb_find(&server, 3)
                 if remote_eph.len() != 32 || remote_static.len() == 0 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "Resposta inválida do WhatsApp.")
                     return
                 }
@@ -769,7 +780,8 @@ func main() {
                 auth(&mut st, &remote_static)
                 counter = counter + 1
                 if static_pub.len() != 32 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "Não foi possível autenticar o servidor do WhatsApp.")
                     return
                 }
@@ -780,7 +792,8 @@ func main() {
                 auth(&mut st, &remote_payload)
                 counter = counter + 1
                 if cert.len() == 0 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "Certificado do WhatsApp ilegível.")
                     return
                 }
@@ -801,7 +814,8 @@ func main() {
                 pb_bytes(&mut finish, 4, &finish_body)
                 finish_frame = frame(&finish, 0)
                 if send(ws, &finish_frame) < 0 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "Falha ao concluir o handshake.")
                     return
                 }
@@ -817,7 +831,8 @@ func main() {
                 plain = open(&dec_key, read_n, &none, &f)
                 read_n = read_n + 1
                 if plain.len() == 0 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "Mensagem do WhatsApp não autenticou.")
                     return
                 }
@@ -874,7 +889,8 @@ func main() {
                     _m = Crypto::hmacSha256Into(arg6, arg7, mac_out)
                     expect = vec_of(mac_out)
                     if details.len() == 0 || same(&expect, &mac) == 0 {
-                        say("wa_state", "fail")
+                        say("wa_step", "4")
+                        say("wa_state", "Falhou")
                         say("wa_status", "O pareamento não confere. Gere um novo QR.")
                         return
                     }
@@ -888,7 +904,8 @@ func main() {
                     arg9 = buf(&account_msg)
                     arg10 = buf(&account_sig)
                     if !Crypto::xeddsaVerify(arg8, arg9, arg10) {
-                        say("wa_state", "fail")
+                        say("wa_step", "4")
+                        say("wa_state", "Falhou")
                         say("wa_status", "A conta do WhatsApp não autenticou este aparelho.")
                         return
                     }
@@ -951,17 +968,20 @@ func main() {
                     arg14 = as_text(&session)
                     _w = Fs::writeText(arg13, arg14)
                     say("wa_qr", "")
-                    say("wa_state", "linked")
+                    say("wa_step", "3")
+                    say("wa_state", "Conectado")
                     say("wa_status", "WhatsApp conectado neste aparelho.")
                     return
                 }
                 if ok == 1 {
-                    say("wa_state", "linked")
+                    say("wa_step", "3")
+                    say("wa_state", "Conectado")
                     say("wa_status", "WhatsApp conectado.")
                     return
                 }
                 if failed == 1 {
-                    say("wa_state", "fail")
+                    say("wa_step", "4")
+                    say("wa_state", "Falhou")
                     say("wa_status", "O WhatsApp recusou a conexão deste cliente.")
                     return
                 }
@@ -976,7 +996,8 @@ func main() {
             shown = shown + 1
             if shown >= ref_count {
                 say("wa_qr", "")
-                say("wa_state", "expired")
+                say("wa_step", "4")
+                say("wa_state", "QR expirou")
                 say("wa_status", "O QR expirou. Toque em Conectar para gerar outro.")
                 return
             }
@@ -1014,10 +1035,12 @@ func main() {
             arg15 = as_text(&qr_text)
             if qr_png(arg15, path, 8) == 0 {
                 say("wa_qr", path)
-                say("wa_state", "qr")
+                say("wa_step", "2")
+                say("wa_state", "QR pronto")
                 say("wa_status", "Escaneie o QR no WhatsApp do celular.")
             } else {
-                say("wa_state", "fail")
+                say("wa_step", "4")
+                say("wa_state", "Falhou")
                 say("wa_status", "Não foi possível desenhar o QR.")
                 return
             }
@@ -1026,6 +1049,7 @@ func main() {
         }
         ticks_on_ref = ticks_on_ref + 1
     }
-    say("wa_state", "fail")
+    say("wa_step", "4")
+    say("wa_state", "Falhou")
     say("wa_status", "O WhatsApp não respondeu. Toque em Conectar para tentar de novo.")
 }

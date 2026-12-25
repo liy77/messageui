@@ -1,0 +1,2 @@
+# signal(inputs): command  (run by mui-native when the signal changes)
+go_wa: mikasa run --services wa_qr.mika
