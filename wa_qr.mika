@@ -1,0 +1,1031 @@
+// WhatsApp linked-device pairing over the real Noise XX handshake (native AOT).
+// Prints `SET name value` lines for the host: wa_state, wa_status, wa_qr.
+import { Buffer } from @buffer
+import { Crypto, Binary } from @data
+import { WebSocket } from @ws
+import { Fs, env_get_into } from @io
+import { qr_png } from qr
+
+func void say(name: &str, value: &str) {
+    println("SET " + name + " " + value)
+}
+
+func void append(dst: &mut Vec<int>, src: &Vec<int>) {
+    mut i = 0
+    while i < src.len() {
+        dst.push(src[i])
+        i = i + 1
+    }
+}
+
+func Vec<int> part(v: &Vec<int>, a: int, b: int) {
+    mut out = []
+    mut i = a
+    while i < b && i < v.len() {
+        out.push(v[i])
+        i = i + 1
+    }
+    return out
+}
+
+func Vec<int> text_bytes(s: &str) {
+    mut out = []
+    mut i = 0
+    while i < s.byte_len() {
+        out.push(s.byte_at(i))
+        i = i + 1
+    }
+    return out
+}
+
+func int same(a: &Vec<int>, b: &Vec<int>) {
+    if a.len() != b.len() { return 0 }
+    mut i = 0
+    while i < a.len() {
+        if a[i] != b[i] { return 0 }
+        i = i + 1
+    }
+    return 1
+}
+
+func Buffer buf(v: &Vec<int>) {
+    c = part(v, 0, v.len())
+    return Buffer::fromBytes(c)
+}
+
+func Vec<int> vec_of(b: Buffer) {
+    return b.toBytes()
+}
+
+func Vec<int> sha(v: &Vec<int>) {
+    return vec_of(Crypto::sha256(buf(v)))
+}
+
+func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int) {
+    return vec_of(Crypto::hkdfSha256(buf(salt), buf(ikm), Buffer::alloc(0), n))
+}
+
+func Vec<int> x_pub(k: &Vec<int>) {
+    return vec_of(Crypto::x25519Public(buf(k)))
+}
+
+func Vec<int> x_shared(k: &Vec<int>, p: &Vec<int>) {
+    return vec_of(Crypto::x25519Shared(buf(k), buf(p)))
+}
+
+func Vec<int> random_bytes(n: int) {
+    return vec_of(Crypto::random(n))
+}
+
+// Native AOT keeps dynamic strings only inside print calls, so text is built as bytes.
+
+
+func void num(out: &mut Vec<int>, n: int) {
+    if n >= 10 { num(out, n / 10) }
+    out.push(48 + n % 10)
+}
+
+func str as_text(v: &Vec<int>) {
+    return buf(v).toString()
+}
+
+func Vec<int> b64(v: &Vec<int>) {
+    return Binary::base64Encode(buf(v)).toBytes()
+}
+
+func Vec<int> hex(v: &Vec<int>) {
+    return Binary::hexEncode(buf(v)).toBytes()
+}
+
+func Vec<int> nonce(n: int) {
+    mut out = [0, 0, 0, 0, 0, 0, 0, 0]
+    out.push((n / 16777216) % 256)
+    out.push((n / 65536) % 256)
+    out.push((n / 256) % 256)
+    out.push(n % 256)
+    return out
+}
+
+func Vec<int> seal(key: &Vec<int>, n: int, aad: &Vec<int>, plain: &Vec<int>) {
+    iv = nonce(n)
+    arg1 = buf(&iv)
+    return vec_of(Crypto::aesGcmSeal(buf(key), arg1, buf(aad), buf(plain)))
+}
+
+// Empty when the tag does not authenticate.
+func Vec<int> open(key: &Vec<int>, n: int, aad: &Vec<int>, sealed: &Vec<int>) {
+    iv = nonce(n)
+    arg2 = buf(&iv)
+    out = Crypto::aesGcmOpen(buf(key), arg2, buf(aad), buf(sealed))
+    if !out.valid() {
+        mut none = []
+        return none
+    }
+    return vec_of(out)
+}
+
+func void varint(out: &mut Vec<int>, value: int) {
+    mut n = value
+    while n >= 128 {
+        out.push(n % 128 + 128)
+        n = n / 128
+    }
+    out.push(n)
+}
+
+func void pb_bytes(out: &mut Vec<int>, field: int, data: &Vec<int>) {
+    varint(out, field * 8 + 2)
+    varint(out, data.len())
+    append(out, data)
+}
+
+
+func void pb_var(out: &mut Vec<int>, field: int, value: int) {
+    varint(out, field * 8)
+    varint(out, value)
+}
+
+// Reads a varint at pos; returns value * 65536 + bytes used (values here stay small).
+func int read_varint(v: &Vec<int>, pos: int) {
+    mut value = 0
+    mut mul = 1
+    mut i = pos
+    while i < v.len() {
+        b = v[i]
+        value = value + (b % 128) * mul
+        mul = mul * 128
+        i = i + 1
+        if b < 128 { return value * 65536 + (i - pos) }
+    }
+    return -1
+}
+
+// Length-delimited field `field` of a protobuf message, or empty.
+func Vec<int> pb_find(v: &Vec<int>, field: int) {
+    mut pos = 0
+    while pos < v.len() {
+        r = read_varint(v, pos)
+        if r < 0 { break }
+        key = r / 65536
+        pos = pos + r % 65536
+        wire = key % 8
+        if wire == 0 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            pos = pos + r2 % 65536
+        } else if wire == 2 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            len = r2 / 65536
+            pos = pos + r2 % 65536
+            if key / 8 == field { return part(v, pos, pos + len) }
+            pos = pos + len
+        } else if wire == 5 {
+            pos = pos + 4
+        } else if wire == 1 {
+            pos = pos + 8
+        } else {
+            break
+        }
+    }
+    mut none = []
+    return none
+}
+
+func int pb_find_var(v: &Vec<int>, field: int) {
+    mut pos = 0
+    while pos < v.len() {
+        r = read_varint(v, pos)
+        if r < 0 { return -1 }
+        key = r / 65536
+        pos = pos + r % 65536
+        wire = key % 8
+        if wire == 0 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { return -1 }
+            if key / 8 == field { return r2 / 65536 }
+            pos = pos + r2 % 65536
+        } else if wire == 2 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { return -1 }
+            pos = pos + r2 % 65536 + r2 / 65536
+        } else if wire == 5 {
+            pos = pos + 4
+        } else if wire == 1 {
+            pos = pos + 8
+        } else {
+            return -1
+        }
+    }
+    return -1
+}
+
+// Noise state: hash[0..32] salt[32..64] enc[64..96] dec[96..128].
+func void st_set(st: &mut Vec<int>, at: int, v: &Vec<int>) {
+    mut i = 0
+    while i < 32 {
+        st[at + i] = v[i]
+        i = i + 1
+    }
+}
+
+func void auth(st: &mut Vec<int>, data: &Vec<int>) {
+    mut h = part(st, 0, 32)
+    append(&mut h, data)
+    d = sha(&h)
+    st_set(st, 0, &d)
+}
+
+func void mix(st: &mut Vec<int>, shared: &Vec<int>) {
+    salt = part(st, 32, 64)
+    out = hkdf(&salt, shared, 64)
+    a = part(&out, 0, 32)
+    b = part(&out, 32, 64)
+    st_set(st, 32, &a)
+    st_set(st, 64, &b)
+    st_set(st, 96, &b)
+}
+
+// Handshake AEAD with the hash as AAD; callers then auth() the ciphertext.
+func Vec<int> encrypt_hs(st: &Vec<int>, counter: int, plain: &Vec<int>) {
+    key = part(st, 64, 96)
+    h = part(st, 0, 32)
+    return seal(&key, counter, &h, plain)
+}
+
+func Vec<int> decrypt_hs(st: &Vec<int>, counter: int, ct: &Vec<int>) {
+    key = part(st, 96, 128)
+    h = part(st, 0, 32)
+    return open(&key, counter, &h, ct)
+}
+
+func Vec<int> frame(payload: &Vec<int>, intro: int) {
+    mut out = []
+    if intro == 1 {
+        out.push(87)
+        out.push(65)
+        out.push(6)
+        out.push(3)
+    }
+    n = payload.len()
+    out.push((n / 65536) % 256)
+    out.push((n / 256) % 256)
+    out.push(n % 256)
+    append(&mut out, payload)
+    return out
+}
+
+func int send(ws: WebSocket, data: &Vec<int>) {
+    b = buf(data)
+    r = ws.sendBinary(b)
+    b.free()
+    return r
+}
+
+// Length of the first complete length-prefixed frame in inbox, or -1 if none yet.
+func int frame_len(inbox: &Vec<int>) {
+    if inbox.len() < 3 { return -1 }
+    n = inbox[0] * 65536 + inbox[1] * 256 + inbox[2]
+    if inbox.len() < n + 3 { return -1 }
+    return n
+}
+
+func Vec<int> peek_frame(inbox: &Vec<int>) {
+    n = frame_len(inbox)
+    if n < 0 { return part(inbox, 0, 0) }
+    return part(inbox, 3, n + 3)
+}
+
+func void drop_frame(inbox: &mut Vec<int>) {
+    n = frame_len(inbox)
+    if n < 0 { return }
+    rest = part(inbox, n + 3, inbox.len())
+    inbox.clear()
+    append(inbox, &rest)
+}
+
+func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>, skey_sig: &Vec<int>) {
+    mut r_ver = []
+    pb_var(&mut r_ver, 1, 2)
+    pb_var(&mut r_ver, 2, 3000)
+    pb_var(&mut r_ver, 3, 1060762611)
+    mut r_ua = []
+    pb_var(&mut r_ua, 1, 14)
+    pb_bytes(&mut r_ua, 2, &r_ver)
+    tmp1 = text_bytes("000")
+    pb_bytes(&mut r_ua, 3, &tmp1)
+    tmp2 = text_bytes("000")
+    pb_bytes(&mut r_ua, 4, &tmp2)
+    tmp3 = text_bytes("0.1")
+    pb_bytes(&mut r_ua, 5, &tmp3)
+    tmp4 = text_bytes("Desktop")
+    pb_bytes(&mut r_ua, 7, &tmp4)
+    tmp5 = text_bytes("0.1")
+    pb_bytes(&mut r_ua, 8, &tmp5)
+    pb_var(&mut r_ua, 10, 0)
+    tmp6 = text_bytes("pt")
+    pb_bytes(&mut r_ua, 11, &tmp6)
+    tmp7 = text_bytes("BR")
+    pb_bytes(&mut r_ua, 12, &tmp7)
+    mut r_web = []
+    pb_var(&mut r_web, 4, 0)
+    mut r_hist = []
+    pb_var(&mut r_hist, 3, 10240)
+    pb_var(&mut r_hist, 4, 1)
+    pb_var(&mut r_hist, 7, 1)
+    pb_var(&mut r_hist, 8, 1)
+    pb_var(&mut r_hist, 9, 1)
+    pb_var(&mut r_hist, 10, 1)
+    pb_var(&mut r_hist, 11, 1)
+    pb_var(&mut r_hist, 12, 1)
+    pb_var(&mut r_hist, 14, 1)
+    mut r_dver = []
+    pb_var(&mut r_dver, 1, 10)
+    pb_var(&mut r_dver, 2, 15)
+    pb_var(&mut r_dver, 3, 7)
+    mut r_props = []
+    tmp8 = text_bytes("MessageUI")
+    pb_bytes(&mut r_props, 1, &tmp8)
+    pb_bytes(&mut r_props, 2, &r_dver)
+    pb_var(&mut r_props, 3, 1)
+    pb_var(&mut r_props, 4, 1)
+    pb_bytes(&mut r_props, 5, &r_hist)
+    mut r_regid_be = [0, 0]
+    r_regid_be.push(regid / 256)
+    r_regid_be.push(regid % 256)
+    mut r_key_type = [5]
+    mut r_key_id = [0, 0, 1]
+    mut r_build_hash = [146, 246, 208, 120, 60, 88, 117, 43, 129, 225, 100, 89, 53, 15, 99, 103]
+    mut r_pair = []
+    pb_bytes(&mut r_pair, 1, &r_regid_be)
+    pb_bytes(&mut r_pair, 2, &r_key_type)
+    pb_bytes(&mut r_pair, 3, ident_pub)
+    pb_bytes(&mut r_pair, 4, &r_key_id)
+    pb_bytes(&mut r_pair, 5, skey_pub)
+    pb_bytes(&mut r_pair, 6, skey_sig)
+    pb_bytes(&mut r_pair, 7, &r_build_hash)
+    pb_bytes(&mut r_pair, 8, &r_props)
+    mut r_payload = []
+    pb_var(&mut r_payload, 3, 0)
+    pb_bytes(&mut r_payload, 5, &r_ua)
+    pb_bytes(&mut r_payload, 6, &r_web)
+    pb_var(&mut r_payload, 12, 1)
+    pb_var(&mut r_payload, 13, 1)
+    pb_bytes(&mut r_payload, 19, &r_pair)
+    pb_var(&mut r_payload, 33, 0)
+    return r_payload
+}
+
+// ---- WhatsApp binary XML -------------------------------------------------
+// The decoder appends records [kind, len_hi, len_lo, bytes...] to out:
+// 1 ref, 2 iq id, 3 device-identity, 4 pair-device, 5 pair-success, 6 success,
+// 7 failure, 8 stream:error, 9 device jid user.
+
+func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
+    out.push(kind)
+    out.push(data.len() / 256)
+    out.push(data.len() % 256)
+    append(out, data)
+}
+
+func int nibble_char(n: int) {
+    if n < 10 { return 48 + n }
+    if n == 10 { return 45 }
+    if n == 11 { return 46 }
+    return -1
+}
+
+func int hex_char(n: int) {
+    if n < 10 { return 48 + n }
+    return 55 + n
+}
+
+// Reader state lives in one vector: [pos, kind, tok, bytes...].
+// kind 0 none, 1 token, 2 double token, 3 bytes.
+func int byte_of(d: &Vec<int>, p: int) {
+    if p >= d.len() { return -1 }
+    return d[p]
+}
+
+func void read_string(d: &Vec<int>, s: &mut Vec<int>) {
+    s.truncate(3)
+    s[1] = 0
+    s[2] = 0
+    b = byte_of(d, s[0])
+    s[0] = s[0] + 1
+    if b <= 0 { return }
+    if b < 236 {
+        s[1] = 1
+        s[2] = b
+        return
+    }
+    if b <= 239 {
+        idx = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        s[1] = 2
+        s[2] = (b - 236) * 256 + idx
+        return
+    }
+    if b == 247 {
+        _agent = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        _device = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        read_string(d, s)
+        s[1] = 3
+        return
+    }
+    if b == 250 {
+        read_string(d, s)
+        user = part(s, 3, s.len())
+        read_string(d, s)
+        s.truncate(3)
+        append(s, &user)
+        s[1] = 3
+        return
+    }
+    mut n = 0
+    if b == 252 {
+        n = byte_of(d, s[0])
+        s[0] = s[0] + 1
+    } else if b == 253 {
+        b0 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        b1 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        b2 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        n = (b0 % 16) * 65536 + b1 * 256 + b2
+    } else if b == 254 {
+        b0 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        b1 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        b2 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        b3 = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        n = ((b0 * 256 + b1) * 256 + b2) * 256 + b3
+    } else if b == 255 || b == 251 {
+        packed = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        count = packed % 128
+        odd = packed / 128
+        mut i = 0
+        while i < count {
+            v = byte_of(d, s[0])
+            s[0] = s[0] + 1
+            hi = v / 16
+            lo = v % 16
+            last = odd == 1 && i == count - 1
+            if b == 255 {
+                s.push(nibble_char(hi))
+                if !last { s.push(nibble_char(lo)) }
+            } else {
+                s.push(hex_char(hi))
+                if !last { s.push(hex_char(lo)) }
+            }
+            i = i + 1
+        }
+        s[1] = 3
+        return
+    } else {
+        return
+    }
+    mut i = 0
+    while i < n {
+        s.push(byte_of(d, s[0]))
+        s[0] = s[0] + 1
+        i = i + 1
+    }
+    s[1] = 3
+}
+
+func int is_text(s: &Vec<int>, word: &Vec<int>) {
+    if s[1] != 3 || s.len() - 3 != word.len() { return 0 }
+    mut i = 0
+    while i < word.len() {
+        if s[3 + i] != word[i] { return 0 }
+        i = i + 1
+    }
+    return 1
+}
+
+// Tag codes: token index, double tokens 1000 + dict * 256 + index, known raw words 5000+.
+func int tag_code(s: &Vec<int>) {
+    if s[1] == 1 { return s[2] }
+    if s[1] == 2 { return 1000 + s[2] }
+    tmp9 = text_bytes("pair-success")
+    if is_text(s, &tmp9) == 1 { return 5001 }
+    tmp10 = text_bytes("pair-device")
+    if is_text(s, &tmp10) == 1 { return 5002 }
+    tmp11 = text_bytes("ref")
+    if is_text(s, &tmp11) == 1 { return 5003 }
+    tmp12 = text_bytes("failure")
+    if is_text(s, &tmp12) == 1 { return 5004 }
+    return -1
+}
+
+func void record_text(out: &mut Vec<int>, kind: int, s: &Vec<int>) {
+    data = part(s, 3, s.len())
+    record(out, kind, &data)
+}
+
+// Decodes one node at out[0] and leaves out[0] after it; records follow from index 1.
+func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
+    mut s = [0, 0, 0]
+    s[0] = out[0]
+    list = byte_of(d, s[0])
+    s[0] = s[0] + 1
+    mut size = 0
+    if list == 248 {
+        size = byte_of(d, s[0])
+        s[0] = s[0] + 1
+    } else if list == 249 {
+        hi = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        lo = byte_of(d, s[0])
+        s[0] = s[0] + 1
+        size = hi * 256 + lo
+    } else {
+        out[0] = s[0]
+        return
+    }
+    if size <= 0 {
+        out[0] = s[0]
+        return
+    }
+    read_string(d, &mut s)
+    tag = tag_code(&s)
+    if tag == 1494 || tag == 5002 { record_text(out, 4, &s) }
+    if tag == 5001 { record_text(out, 5, &s) }
+    if tag == 76 { record_text(out, 6, &s) }
+    if tag == 1572 || tag == 5004 { record_text(out, 7, &s) }
+    if tag == 157 { record_text(out, 8, &s) }
+    attrs = (size - 1) / 2
+    mut i = 0
+    while i < attrs {
+        read_string(d, &mut s)
+        key = tag_code(&s)
+        read_string(d, &mut s)
+        if key == 8 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 2, &s) }
+        if key == 12 && tag == 59 && s[1] == 3 { record_text(out, 9, &s) }
+        i = i + 1
+    }
+    if (size - 1) % 2 == 0 {
+        out[0] = s[0]
+        return
+    }
+    if s[0] >= d.len() {
+        out[0] = s[0]
+        return
+    }
+    b = d[s[0]]
+    if b == 248 || b == 249 {
+        s[0] = s[0] + 1
+        mut n = 0
+        if b == 248 {
+            n = byte_of(d, s[0])
+            s[0] = s[0] + 1
+        } else {
+            hi = byte_of(d, s[0])
+            s[0] = s[0] + 1
+            lo = byte_of(d, s[0])
+            s[0] = s[0] + 1
+            n = hi * 256 + lo
+        }
+        out[0] = s[0]
+        mut c = 0
+        while c < n {
+            read_node(d, out, depth + 1)
+            c = c + 1
+        }
+        return
+    }
+    read_string(d, &mut s)
+    if (tag == 1336 || tag == 5003) && s[1] == 3 { record_text(out, 1, &s) }
+    if tag == 230 && s[1] == 3 { record_text(out, 3, &s) }
+    out[0] = s[0]
+}
+
+func void enc_raw(out: &mut Vec<int>, data: &Vec<int>) {
+    n = data.len()
+    if n < 256 {
+        out.push(252)
+        out.push(n)
+    } else {
+        out.push(253)
+        out.push((n / 65536) % 16)
+        out.push((n / 256) % 256)
+        out.push(n % 256)
+    }
+    append(out, data)
+}
+
+
+
+// <iq to="s.whatsapp.net" type="result" id=ID> with optional children (already encoded nodes).
+func Vec<int> iq_result(id: &Vec<int>, child: &Vec<int>) {
+    mut out = [0]
+    mut size = 7
+    if child.len() > 0 { size = 8 }
+    out.push(248)
+    out.push(size)
+    out.push(25)
+    out.push(17)
+    out.push(3)
+    out.push(4)
+    out.push(20)
+    out.push(8)
+    enc_raw(&mut out, id)
+    if child.len() > 0 {
+        out.push(248)
+        out.push(1)
+        append(&mut out, child)
+    }
+    return out
+}
+
+func Vec<int> data_dir() {
+    b = Buffer::alloc(1024)
+    n = env_get_into("MESSAGEUI_DATA", b)
+    if n > 0 {
+        return b.slice(0, n).toBytes()
+    }
+    return text_bytes(".data")
+}
+
+func Vec<int> rec_data(recs: &Vec<int>, at: int) {
+    n = recs[at + 1] * 256 + recs[at + 2]
+    return part(recs, at + 3, at + 3 + n)
+}
+
+func main() {
+    dir = data_dir()
+    arg3 = as_text(&dir)
+    _made = Fs::mkdir(arg3, true)
+    say("wa_state", "connecting")
+    say("wa_status", "Conectando ao WhatsApp...")
+
+    eph_priv = random_bytes(32)
+    eph_pub = x_pub(&eph_priv)
+    noise_priv = random_bytes(32)
+    noise_pub = x_pub(&noise_priv)
+    ident_priv = random_bytes(32)
+    ident_pub = x_pub(&ident_priv)
+    skey_priv = random_bytes(32)
+    skey_pub = x_pub(&skey_priv)
+    mut signed = [5]
+    append(&mut signed, &skey_pub)
+    arg4 = buf(&ident_priv)
+    arg5 = buf(&signed)
+    skey_sig = vec_of(Crypto::xeddsaSign(arg4, arg5))
+    rid = random_bytes(2)
+    regid = (rid[0] * 256 + rid[1]) % 16384
+    adv = random_bytes(32)
+
+    ws = WebSocket::connectWith("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
+    if !ws.valid() {
+        say("wa_state", "fail")
+        say("wa_status", "Sem conexão com o WhatsApp. Verifique a internet e toque em Conectar.")
+        return
+    }
+    _rt = ws.readTimeout(500)
+
+    mode = text_bytes("Noise_XX_25519_AESGCM_SHA256")
+    // WhatsApp pads the protocol name with zeros to 32 bytes; hash, salt and keys start as that.
+    mut init = part(&mode, 0, mode.len())
+    init.push(0)
+    init.push(0)
+    init.push(0)
+    init.push(0)
+    mut st = []
+    mut i = 0
+    while i < 128 {
+        st.push(init[i % 32])
+        i = i + 1
+    }
+    mut counter = 0
+    mut prologue = [87, 65, 6, 3]
+    auth(&mut st, &prologue)
+    auth(&mut st, &eph_pub)
+    mut eph_field = []
+    pb_bytes(&mut eph_field, 1, &eph_pub)
+    mut hello = []
+    pb_bytes(&mut hello, 2, &eph_field)
+    hello_frame = frame(&hello, 1)
+    if send(ws, &hello_frame) < 0 {
+        say("wa_state", "fail")
+        say("wa_status", "O WhatsApp recusou o início da conexão.")
+        return
+    }
+
+    mut inbox = []
+    mut phase = 0
+    mut enc_key = []
+    mut dec_key = []
+    mut write_n = 0
+    mut read_n = 0
+    mut refs = []
+    mut ref_count = 0
+    mut shown = -1
+    mut idle = 0
+    mut ticks_on_ref = 0
+    while idle < 600 {
+        // receive() shrinks the buffer to the last message, so each read gets a fresh one.
+        rx = Buffer::alloc(262144)
+        msg = ws.receive(rx)
+        if msg.status > 0 {
+            chunk = rx.slice(0, msg.status)
+            bytes = chunk.toBytes()
+            chunk.free()
+            append(&mut inbox, &bytes)
+        }
+        rx.free()
+        if msg.status <= 0 && msg.status != -4 {
+            say("wa_state", "fail")
+            say("wa_status", "A conexão com o WhatsApp caiu. Toque em Conectar para tentar de novo.")
+            return
+        }
+        idle = idle + 1
+        mut f = peek_frame(&inbox)
+        drop_frame(&mut inbox)
+        while f.len() > 0 {
+            if phase == 0 {
+                server = pb_find(&f, 3)
+                remote_eph = pb_find(&server, 1)
+                remote_static = pb_find(&server, 2)
+                remote_payload = pb_find(&server, 3)
+                if remote_eph.len() != 32 || remote_static.len() == 0 {
+                    say("wa_state", "fail")
+                    say("wa_status", "Resposta inválida do WhatsApp.")
+                    return
+                }
+                auth(&mut st, &remote_eph)
+                s1 = x_shared(&eph_priv, &remote_eph)
+                mix(&mut st, &s1)
+                counter = 0
+                static_pub = decrypt_hs(&st, counter, &remote_static)
+                auth(&mut st, &remote_static)
+                counter = counter + 1
+                if static_pub.len() != 32 {
+                    say("wa_state", "fail")
+                    say("wa_status", "Não foi possível autenticar o servidor do WhatsApp.")
+                    return
+                }
+                s2 = x_shared(&eph_priv, &static_pub)
+                mix(&mut st, &s2)
+                counter = 0
+                cert = decrypt_hs(&st, counter, &remote_payload)
+                auth(&mut st, &remote_payload)
+                counter = counter + 1
+                if cert.len() == 0 {
+                    say("wa_state", "fail")
+                    say("wa_status", "Certificado do WhatsApp ilegível.")
+                    return
+                }
+                key_enc = encrypt_hs(&st, counter, &noise_pub)
+                auth(&mut st, &key_enc)
+                counter = counter + 1
+                s3 = x_shared(&noise_priv, &remote_eph)
+                mix(&mut st, &s3)
+                counter = 0
+                reg = registration(regid, &ident_pub, &skey_pub, &skey_sig)
+                payload_enc = encrypt_hs(&st, counter, &reg)
+                auth(&mut st, &payload_enc)
+                counter = counter + 1
+                mut finish_body = []
+                pb_bytes(&mut finish_body, 1, &key_enc)
+                pb_bytes(&mut finish_body, 2, &payload_enc)
+                mut finish = []
+                pb_bytes(&mut finish, 4, &finish_body)
+                finish_frame = frame(&finish, 0)
+                if send(ws, &finish_frame) < 0 {
+                    say("wa_state", "fail")
+                    say("wa_status", "Falha ao concluir o handshake.")
+                    return
+                }
+                salt = part(&st, 32, 64)
+                mut empty = []
+                keys = hkdf(&salt, &empty, 64)
+                enc_key = part(&keys, 0, 32)
+                dec_key = part(&keys, 32, 64)
+                phase = 1
+                say("wa_status", "Gerando QR...")
+            } else {
+                mut none = []
+                plain = open(&dec_key, read_n, &none, &f)
+                read_n = read_n + 1
+                if plain.len() == 0 {
+                    say("wa_state", "fail")
+                    say("wa_status", "Mensagem do WhatsApp não autenticou.")
+                    return
+                }
+                mut body = part(&plain, 1, plain.len())
+                if (plain[0] / 2) % 2 == 1 {
+                    packed = buf(&body)
+                    out_buf = Buffer::alloc(1048576)
+                    n = Binary::zlibDecompressInto(packed, out_buf)
+                    if n > 0 {
+                        inflated = out_buf.slice(0, n)
+                        body = inflated.toBytes()
+                    }
+                }
+                mut recs = [0]
+                read_node(&body, &mut recs, 0)
+                mut iq_id = []
+                mut ident_blob = []
+                mut pair_dev = 0
+                mut pair_ok = 0
+                mut ok = 0
+                mut failed = 0
+                mut at = 1
+                while at < recs.len() {
+                    kind = recs[at]
+                    data = rec_data(&recs, at)
+                    next = at + 3 + data.len()
+                    if kind == 1 {
+                        refs.push(data.len())
+                        append(&mut refs, &data)
+                        ref_count = ref_count + 1
+                    }
+                    if kind == 2 { iq_id = part(&data, 0, data.len()) }
+                    if kind == 3 { ident_blob = part(&data, 0, data.len()) }
+                    if kind == 4 { pair_dev = 1 }
+                    if kind == 5 { pair_ok = 1 }
+                    if kind == 6 { ok = 1 }
+                    if kind == 7 || kind == 8 { failed = 1 }
+                    at = next
+                }
+                if pair_dev == 1 && iq_id.len() > 0 {
+                    mut nochild = []
+                    ack = iq_result(&iq_id, &nochild)
+                    sealed = seal(&enc_key, write_n, &none, &ack)
+                    write_n = write_n + 1
+                    ack_frame = frame(&sealed, 0)
+                    _s = send(ws, &ack_frame)
+                }
+                if pair_ok == 1 {
+                    details = pb_find(&ident_blob, 1)
+                    mac = pb_find(&ident_blob, 2)
+                    mac_out = Buffer::alloc(32)
+                    arg6 = buf(&adv)
+                    arg7 = buf(&details)
+                    _m = Crypto::hmacSha256Into(arg6, arg7, mac_out)
+                    expect = vec_of(mac_out)
+                    if details.len() == 0 || same(&expect, &mac) == 0 {
+                        say("wa_state", "fail")
+                        say("wa_status", "O pareamento não confere. Gere um novo QR.")
+                        return
+                    }
+                    device_details = pb_find(&details, 1)
+                    account_key = pb_find(&details, 2)
+                    account_sig = pb_find(&details, 3)
+                    mut account_msg = [6, 0]
+                    append(&mut account_msg, &device_details)
+                    append(&mut account_msg, &ident_pub)
+                    arg8 = buf(&account_key)
+                    arg9 = buf(&account_msg)
+                    arg10 = buf(&account_sig)
+                    if !Crypto::xeddsaVerify(arg8, arg9, arg10) {
+                        say("wa_state", "fail")
+                        say("wa_status", "A conta do WhatsApp não autenticou este aparelho.")
+                        return
+                    }
+                    mut device_msg = [6, 1]
+                    append(&mut device_msg, &device_details)
+                    append(&mut device_msg, &ident_pub)
+                    append(&mut device_msg, &account_key)
+                    arg11 = buf(&ident_priv)
+                    arg12 = buf(&device_msg)
+                    device_sig = vec_of(Crypto::xeddsaSign(arg11, arg12))
+                    mut reply = []
+                    pb_bytes(&mut reply, 1, &device_details)
+                    pb_bytes(&mut reply, 3, &account_sig)
+                    pb_bytes(&mut reply, 4, &device_sig)
+                    mut key_index = pb_find_var(&device_details, 3)
+                    if key_index < 0 { key_index = 0 }
+                    mut ident_node = [248, 4, 230, 80]
+                    mut index_text = []
+                    num(&mut index_text, key_index)
+                    enc_raw(&mut ident_node, &index_text)
+                    enc_raw(&mut ident_node, &reply)
+                    mut sign_node = [248, 2]
+                    tmp13 = text_bytes("pair-device-sign")
+                    enc_raw(&mut sign_node, &tmp13)
+                    sign_node.push(248)
+                    sign_node.push(1)
+                    append(&mut sign_node, &ident_node)
+                    answer = iq_result(&iq_id, &sign_node)
+                    sealed = seal(&enc_key, write_n, &none, &answer)
+                    write_n = write_n + 1
+                    answer_frame = frame(&sealed, 0)
+                    _s = send(ws, &answer_frame)
+                    mut session = []
+                    tmp14 = text_bytes("noise_priv=")
+                    append(&mut session, &tmp14)
+                    tmp15 = hex(&noise_priv)
+                    append(&mut session, &tmp15)
+                    tmp16 = text_bytes("\nnoise_pub=")
+                    append(&mut session, &tmp16)
+                    tmp17 = hex(&noise_pub)
+                    append(&mut session, &tmp17)
+                    tmp18 = text_bytes("\nident_priv=")
+                    append(&mut session, &tmp18)
+                    tmp19 = hex(&ident_priv)
+                    append(&mut session, &tmp19)
+                    tmp20 = text_bytes("\nident_pub=")
+                    append(&mut session, &tmp20)
+                    tmp21 = hex(&ident_pub)
+                    append(&mut session, &tmp21)
+                    tmp22 = text_bytes("\nadv=")
+                    append(&mut session, &tmp22)
+                    tmp23 = hex(&adv)
+                    append(&mut session, &tmp23)
+                    tmp24 = text_bytes("\nphase=linked\n")
+                    append(&mut session, &tmp24)
+                    mut session_path = part(&dir, 0, dir.len())
+                    tmp25 = text_bytes("/wa-session.txt")
+                    append(&mut session_path, &tmp25)
+                    arg13 = as_text(&session_path)
+                    arg14 = as_text(&session)
+                    _w = Fs::writeText(arg13, arg14)
+                    say("wa_qr", "")
+                    say("wa_state", "linked")
+                    say("wa_status", "WhatsApp conectado neste aparelho.")
+                    return
+                }
+                if ok == 1 {
+                    say("wa_state", "linked")
+                    say("wa_status", "WhatsApp conectado.")
+                    return
+                }
+                if failed == 1 {
+                    say("wa_state", "fail")
+                    say("wa_status", "O WhatsApp recusou a conexão deste cliente.")
+                    return
+                }
+            }
+            f = peek_frame(&inbox)
+            drop_frame(&mut inbox)
+        }
+        // Each ref lives 60 s for the first QR and 20 s after; ticks are ~0.5 s.
+        mut limit = 40
+        if shown <= 0 { limit = 120 }
+        if ref_count > 0 && (shown < 0 || ticks_on_ref > limit) {
+            shown = shown + 1
+            if shown >= ref_count {
+                say("wa_qr", "")
+                say("wa_state", "expired")
+                say("wa_status", "O QR expirou. Toque em Conectar para gerar outro.")
+                return
+            }
+            mut at = 0
+            mut k = 0
+            while k < shown {
+                at = at + 1 + refs[at]
+                k = k + 1
+            }
+            ref_bytes = part(&refs, at + 1, at + 1 + refs[at])
+            mut qr_text = part(&ref_bytes, 0, ref_bytes.len())
+            tmp26 = text_bytes(",")
+            append(&mut qr_text, &tmp26)
+            tmp27 = b64(&noise_pub)
+            append(&mut qr_text, &tmp27)
+            tmp28 = text_bytes(",")
+            append(&mut qr_text, &tmp28)
+            tmp29 = b64(&ident_pub)
+            append(&mut qr_text, &tmp29)
+            tmp30 = text_bytes(",")
+            append(&mut qr_text, &tmp30)
+            tmp31 = b64(&adv)
+            append(&mut qr_text, &tmp31)
+            mut path_bytes = part(&dir, 0, dir.len())
+            tmp32 = text_bytes("/wa-qr-")
+            append(&mut path_bytes, &tmp32)
+            tmp33 = hex(&rid)
+            append(&mut path_bytes, &tmp33)
+            tmp34 = text_bytes("-")
+            append(&mut path_bytes, &tmp34)
+            num(&mut path_bytes, shown)
+            tmp35 = text_bytes(".png")
+            append(&mut path_bytes, &tmp35)
+            path = as_text(&path_bytes)
+            arg15 = as_text(&qr_text)
+            if qr_png(arg15, path, 8) == 0 {
+                say("wa_qr", path)
+                say("wa_state", "qr")
+                say("wa_status", "Escaneie o QR no WhatsApp do celular.")
+            } else {
+                say("wa_state", "fail")
+                say("wa_status", "Não foi possível desenhar o QR.")
+                return
+            }
+            ticks_on_ref = 0
+            idle = 0
+        }
+        ticks_on_ref = ticks_on_ref + 1
+    }
+    say("wa_state", "fail")
+    say("wa_status", "O WhatsApp não respondeu. Toque em Conectar para tentar de novo.")
+}

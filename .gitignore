@@ -4,3 +4,6 @@ session-*.txt
 accounts.txt
 *.png.bak
 dist_backend/
+.data/
+wa-qr-*.png
+wa-session.txt
