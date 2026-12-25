@@ -1,4 +1,4 @@
-// MessageUI. Solid rail and sidebar. Liquid glass on the conversation.
+// MessageUI. Liquid glass rail, sidebar, and conversation.
 
 App() {
   name: "MessageUI"
@@ -7,7 +7,8 @@ App() {
   height: 760
   minWidth: 980
   minHeight: 660
-  background: #0f1723
+  background: #0d141f
+  titlebar: custom
   entry: MessageApp
 }
 
@@ -21,70 +22,88 @@ view MessageApp() {
   mut drag_y = signal(0)
   mut draft = signal("")
 
-  VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 8, spacing: 0, background: #12171E) {
-    HStack(alignment: stretch, spacing: 8, height: 744) {
-      VStack(alignment: center, spacing: 6, width: 68, padding: 12, background: #1A212B) {
-        Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
-        Spacer()
-        ZStack(width: 44, height: 36, alignment: center) {
-          Rectangle(width: 44, height: 36, radius: 10, fill: #24303C)
-          Image("assets/icons/whatsapp-rail.png", width: 28, height: 28, fillMode: fit)
-          MouseArea(width: 44, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 1 })
-        }
-        ZStack(width: 44, height: 36, alignment: center) {
-          Rectangle(width: 44, height: 36, radius: 10, fill: #24303C)
-          Image("assets/icons/telegram-rail.png", width: 28, height: 28, fillMode: fit)
-          MouseArea(width: 44, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 2 })
-        }
-      }
-
-      if side == 1 {
-        VStack(alignment: stretch, spacing: 8, width: 272, padding: 12, background: #1E2732) {
-          HStack(alignment: center, spacing: 8, height: 36) {
-            Text("Conversas", size: 15, weight: bold, color: #F4F7FA, width: 196, height: 24)
-            ZStack(width: 32, height: 32, alignment: center) {
-              Rectangle(width: 32, height: 32, radius: 8, fill: #3A4858)
-              Image("assets/icons/sidebar.png", width: 16, height: 16, fillMode: fit)
-              MouseArea(width: 32, height: 32, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 0 })
-            }
-          }
-          Divider(color: #2A3542, height: 1)
-          if account == 0 {
-            Text("Adicione uma conta no trilho.", size: 12, color: #E4EAF0, width: 248, height: 36, wrap: word)
-          }
-          if account != 0 {
-            Text("Nenhuma conversa ainda.", size: 12, color: #E4EAF0, width: 248, height: 36, wrap: word)
+  VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 10, spacing: 0, background: #0E1520) {
+    HStack(alignment: stretch, spacing: 10, height: 740) {
+      ZStack(width: 68, height: 740, alignment: topLeft) {
+        Glass(effect: "liquid-glass", radius: 20, width: 68, height: 740, tint: #172230, tintOpacity: 0.48, blur: 18, refraction: 0.14)
+        VStack(alignment: center, spacing: 10, width: 68, height: 740, padding: 12) {
+          ZStack(width: 44, height: 44, alignment: center) {
+            Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #24364B, tintOpacity: 0.56, blur: 14, refraction: 0.12)
+            Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
           }
           Spacer()
+          ZStack(width: 44, height: 44, alignment: center) {
+            if account == 1 {
+              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1E4638, tintOpacity: 0.65, blur: 14, refraction: 0.12)
+            }
+            if account != 1 {
+              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 12, refraction: 0.10)
+            }
+            Image("assets/icons/whatsapp-rail.png", width: 26, height: 26, fillMode: fit)
+            MouseArea(width: 44, height: 44, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 1 })
+          }
+          ZStack(width: 44, height: 44, alignment: center) {
+            if account == 2 {
+              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #1B3D5C, tintOpacity: 0.65, blur: 14, refraction: 0.12)
+            }
+            if account != 2 {
+              Glass(effect: "liquid-glass", radius: 14, width: 44, height: 44, tint: #223040, tintOpacity: 0.45, blur: 12, refraction: 0.10)
+            }
+            Image("assets/icons/telegram-rail.png", width: 26, height: 26, fillMode: fit)
+            MouseArea(width: 44, height: 44, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 2 })
+          }
         }
       }
 
       if side == 1 {
-        ZStack(width: 808, height: 744, alignment: topLeft) {
-          Glass(effect: "liquid-glass", radius: 16, width: 808, height: 744, tint: #16202A, tintOpacity: 0.42, blur: 16, refraction: 0.12)
-          VStack(alignment: stretch, spacing: 10, padding: 16, width: 808, height: 744) {
-            HStack(alignment: center, spacing: 8, height: 32) {
-              if account == 1 {
-                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-              }
-              if account == 2 {
-                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-              }
-              if account == 0 {
-                Text("MessageUI", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-              }
-              Spacer()
-              if account == 1 {
-                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-              if account == 2 {
-                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
-              if account == 0 {
-                Text("Sem conta", size: 12, color: #C5CED6, width: 180, height: 20)
+        ZStack(width: 272, height: 740, alignment: topLeft) {
+          Glass(effect: "liquid-glass", radius: 20, width: 272, height: 740, tint: #1A2634, tintOpacity: 0.46, blur: 18, refraction: 0.14)
+          VStack(alignment: stretch, spacing: 10, width: 272, height: 740, padding: 14) {
+            HStack(alignment: center, spacing: 8, height: 36) {
+              Text("Conversas", size: 16, weight: bold, color: #F4F7FA, width: 196, height: 24)
+              ZStack(width: 34, height: 34, alignment: center) {
+                Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 12, refraction: 0.10)
+                Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
+                MouseArea(width: 34, height: 34, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 0 })
               }
             }
-            Divider(color: #2A3542, height: 1)
+            Divider(color: #2D3B4B, height: 1)
+            ZStack(width: 244, height: 58, alignment: topLeft) {
+              Glass(effect: "liquid-glass", radius: 14, width: 244, height: 58, tint: #223244, tintOpacity: 0.36, blur: 12, refraction: 0.08)
+              VStack(alignment: stretch, spacing: 0, width: 244, height: 58, padding: 12) {
+                if account == 0 {
+                  Text("Adicione uma conta no trilho.", size: 12, color: #DCE5EE, width: 220, height: 34, wrap: word)
+                }
+                if account != 0 {
+                  Text("Nenhuma conversa ainda.", size: 12, color: #DCE5EE, width: 220, height: 34, wrap: word)
+                }
+              }
+            }
+            Spacer()
+          }
+        }
+      }
+
+      if side == 1 {
+        ZStack(width: 800, height: 740, alignment: topLeft) {
+          Glass(effect: "liquid-glass", radius: 20, width: 800, height: 740, tint: #16202A, tintOpacity: 0.42, blur: 18, refraction: 0.14)
+          VStack(alignment: stretch, spacing: 10, padding: 16, width: 800, height: 740) {
+            if account == 1 {
+              HStack(alignment: center, spacing: 8, height: 32) {
+                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                Spacer()
+                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+              Divider(color: #2A3542, height: 1)
+            }
+            if account == 2 {
+              HStack(alignment: center, spacing: 8, height: 32) {
+                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                Spacer()
+                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+              Divider(color: #2A3542, height: 1)
+            }
             if account == 1 {
               HStack(alignment: center, spacing: 20, height: 240) {
                 Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
@@ -110,7 +129,7 @@ view MessageApp() {
               Rectangle(width: 760, height: 300, fill: #16202A00)
             }
             if account != 1 {
-              Rectangle(width: 760, height: 500, fill: #16202A00)
+              Rectangle(width: 760, height: 560, fill: #16202A00)
             }
             HStack(alignment: center, spacing: 8, height: 40) {
               TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 600, height: 36)
@@ -134,23 +153,20 @@ view MessageApp() {
       }
 
       if side == 0 {
-        ZStack(width: 1088, height: 744, alignment: topLeft) {
-          Glass(effect: "liquid-glass", radius: 16, width: 1088, height: 744, tint: #16202A, tintOpacity: 0.42, blur: 16, refraction: 0.12)
-          VStack(alignment: stretch, spacing: 10, padding: 16, width: 1088, height: 744) {
-            HStack(alignment: center, spacing: 8, height: 32) {
-              ZStack(width: 32, height: 32, alignment: center) {
-                Rectangle(width: 32, height: 32, radius: 8, fill: #3A4858)
-                Image("assets/icons/sidebar.png", width: 16, height: 16, fillMode: fit)
-                MouseArea(width: 32, height: 32, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 1 })
+        ZStack(width: 1082, height: 740, alignment: topLeft) {
+          Glass(effect: "liquid-glass", radius: 20, width: 1082, height: 740, tint: #16202A, tintOpacity: 0.42, blur: 18, refraction: 0.14)
+          VStack(alignment: stretch, spacing: 10, padding: 16, width: 1082, height: 740) {
+            HStack(alignment: center, spacing: 8, height: 34) {
+              ZStack(width: 34, height: 34, alignment: center) {
+                Glass(effect: "liquid-glass", radius: 11, width: 34, height: 34, tint: #2A3B4E, tintOpacity: 0.54, blur: 12, refraction: 0.10)
+                Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
+                MouseArea(width: 34, height: 34, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 1 })
               }
               if account == 1 {
                 Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
               }
               if account == 2 {
                 Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
-              }
-              if account == 0 {
-                Text("MessageUI", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
               }
               Spacer()
               if account == 1 {
@@ -159,11 +175,10 @@ view MessageApp() {
               if account == 2 {
                 Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
               }
-              if account == 0 {
-                Text("Sem conta", size: 12, color: #C5CED6, width: 180, height: 20)
-              }
             }
-            Divider(color: #2A3542, height: 1)
+            if account != 0 {
+              Divider(color: #2A3542, height: 1)
+            }
             if account == 1 {
               HStack(alignment: center, spacing: 20, height: 240) {
                 Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
@@ -189,7 +204,7 @@ view MessageApp() {
               Rectangle(width: 1040, height: 300, fill: #16202A00)
             }
             if account != 1 {
-              Rectangle(width: 1040, height: 500, fill: #16202A00)
+              Rectangle(width: 1040, height: 532, fill: #16202A00)
             }
             HStack(alignment: center, spacing: 8, height: 40) {
               TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 880, height: 36)

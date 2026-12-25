@@ -10,7 +10,7 @@ Com o `mui-native` do repositório mocida e o arquivo da interface:
 mui-native messageui.mika
 ```
 
-O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `assets/icons/*.png`. O `backend.mika` não é carregado por este host.
+O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `assets/icons/*.png`. O `backend.mika` não é carregado por este host. A janela usa `titlebar: custom`: sem a barra azul do Windows e sem uma segunda faixa com o título do app.
 
 ## Contas
 
