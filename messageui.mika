@@ -306,9 +306,9 @@ view MessageApp() {
           paddingLeft: 18,
           paddingRight: 18
         ) {
-          Stack(orientation: vertical, align: start, gap: 2, justify: center, height: 64) {
-            Text(title, size: 16, color: #F6F3EC, weight: bold, fontFamily: "SF Pro Text")
-            Text(status, size: 12, color: #C9C3B8, fontFamily: "SF Pro Text")
+          Stack(orientation: vertical, align: start, gap: 2, justify: center, width: 768, height: 64) {
+            Text(title, size: 16, color: #F6F3EC, weight: bold, fontFamily: "SF Pro Text", width: 768)
+            Text(status, size: 12, color: #C9C3B8, fontFamily: "SF Pro Text", width: 768, wrap: word)
           }
         }
       }
