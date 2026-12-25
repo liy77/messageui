@@ -7,6 +7,9 @@
     "mocida://icons/whatsapp-rail.svg": "assets/icons/whatsapp-rail.svg",
     "mocida://icons/telegram-rail.svg": "assets/icons/telegram-rail.svg",
     "mocida://icons/send.svg": "assets/icons/send.svg",
-    "mocida://icons/chat.svg": "assets/icons/chat.svg"
+    "mocida://icons/chat.svg": "assets/icons/chat.svg",
+    "mocida://icons/mic.svg": "assets/icons/mic.svg",
+    "mocida://icons/stop.svg": "assets/icons/stop.svg",
+    "mocida://icons/sidebar.svg": "assets/icons/sidebar.svg"
   }
 }

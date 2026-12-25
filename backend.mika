@@ -1,7 +1,7 @@
 // MessageUI backend. Account switching, real WhatsApp QR, Telegram env check.
 // Sessions live under MESSAGEUI_DATA or ~/.local/share/messageui.
 
-import { env } from mika
+import { env, run } from mika
 import { read, write, exists, mkdir } from fs
 import { now_ms } from time
 import {
@@ -20,6 +20,11 @@ mut mu_live = ""
 mut mu_last = ""
 mut mu_send_note = ""
 mut mu_open = -1
+mut mu_recording = 0
+mut mu_rec_pid = ""
+mut mu_rec_input = ""
+mut mu_rec_started = 0
+mut mu_rec_label = ""
 
 func String mu_data_dir() {
     mut override = env("MESSAGEUI_DATA")
@@ -312,6 +317,161 @@ func String mu_empty_chats() {
     return "Sem conversas."
 }
 
+func String mu_trim(s: &str) {
+    return s.trim()
+}
+
+func int mu_probe_input(kind: &str) {
+    if kind == "alsa" {
+        if exists("/dev/snd") {
+            return 1
+        }
+        return 0
+    }
+    mut out = mu_trim(run("pactl info >/dev/null 2>&1 && echo ok"))
+    if out == "ok" {
+        return 1
+    }
+    return 0
+}
+
+func void mu_rec_fail(note: &str) {
+    mu_recording = 0
+    mu_rec_pid = ""
+    mu_rec_label = note
+}
+
+func void mu_rec_start() {
+    mu_rec_label = ""
+    mu_rec_input = ""
+    if mu_probe_input("pulse") == 1 {
+        mu_rec_input = "pulse"
+    } else if mu_probe_input("alsa") == 1 {
+        mu_rec_input = "alsa"
+    } else {
+        mu_rec_fail("Microfone indisponível.")
+        return
+    }
+    mkdir(mu_dir)
+    mut path = mu_dir + "/voice.wav"
+    mut cleared = run("rm -f '${path}'")
+    mut cmd = "ffmpeg -hide_banner -loglevel error -y -f ${mu_rec_input} -i default -ac 1 -ar 16000 '${path}' >/tmp/messageui-rec.log 2>&1 & echo $!"
+    mu_rec_pid = mu_trim(run(cmd))
+    if mu_rec_pid == "" {
+        mu_rec_fail("A gravação falhou.")
+        return
+    }
+    mu_recording = 1
+    mu_rec_started = now_ms()
+    mu_rec_label = "Gravando"
+}
+
+func int mu_rec_alive() {
+    if mu_rec_pid == "" {
+        return 0
+    }
+    mut out = mu_trim(run("kill -0 ${mu_rec_pid} >/dev/null 2>&1 && echo yes"))
+    if out == "yes" {
+        return 1
+    }
+    return 0
+}
+
+func int mu_digit(ch: &str) {
+    if ch == "0" { return 0 }
+    if ch == "1" { return 1 }
+    if ch == "2" { return 2 }
+    if ch == "3" { return 3 }
+    if ch == "4" { return 4 }
+    if ch == "5" { return 5 }
+    if ch == "6" { return 6 }
+    if ch == "7" { return 7 }
+    if ch == "8" { return 8 }
+    if ch == "9" { return 9 }
+    return -1
+}
+
+func int mu_voice_bytes() {
+    mut path = mu_dir + "/voice.wav"
+    if exists(path) == false {
+        return 0
+    }
+    mut raw = mu_trim(run("wc -c < '${path}'"))
+    if raw == "" {
+        return 0
+    }
+    mut n = 0
+    mut i = 0
+    while i < raw.len() {
+        mut d = mu_digit(raw.slice(i, i + 1))
+        if d >= 0 {
+            n = n * 10 + d
+        }
+        i = i + 1
+    }
+    return n
+}
+
+func String mu_send_voice() {
+    if mu_count() == 0 {
+        return "Áudio não enviado: nenhuma conta ativa."
+    }
+    mut kind = mu_kind_of(mu_active)
+    if kind == "wa" {
+        if wa_phase != "linked" {
+            return "Áudio não enviado: a conta não está conectada."
+        }
+        return "Áudio não enviado: a conta não aceitou a mensagem de voz."
+    }
+    if kind == "tg" {
+        if tg_phase != "linked" {
+            return "Áudio não enviado: a conta não está conectada."
+        }
+        return "Áudio não enviado: a conta não aceitou a mensagem de voz."
+    }
+    return "Áudio não enviado: nenhuma conta ativa."
+}
+
+func void mu_rec_stop() {
+    if mu_rec_pid != "" {
+        mut stopped = run("kill -INT ${mu_rec_pid} >/dev/null 2>&1")
+        mut waited = run("sleep 0.6")
+    }
+    mu_recording = 0
+    mu_rec_pid = ""
+    if mu_voice_bytes() < 1000 {
+        mu_rec_label = "A gravação falhou."
+        return
+    }
+    mu_rec_label = mu_send_voice()
+}
+
+func void mu_rec_toggle() {
+    if mu_recording == 1 {
+        mu_rec_stop()
+        return
+    }
+    mu_rec_start()
+}
+
+func void mu_rec_tick() {
+    if mu_recording == 0 {
+        return
+    }
+    if mu_rec_alive() == 0 {
+        mu_recording = 0
+        mu_rec_pid = ""
+        if mu_voice_bytes() < 1000 {
+            mu_rec_label = "A gravação falhou."
+        } else {
+            mu_rec_label = mu_send_voice()
+        }
+        return
+    }
+    mut elapsed = (now_ms() - mu_rec_started) / 1000
+    mu_rec_label = "Gravando ${elapsed}s"
+}
+
 func String mu_patch() {
     mut a0 = mu_label_of(0)
     mut a1 = mu_label_of(1)
@@ -361,6 +521,8 @@ func String mu_patch() {
     body = body + ",\"chat4\":\"" + mu_esc(mu_chat(4)) + "\""
     body = body + ",\"empty_chats\":\"" + mu_esc(mu_empty_chats()) + "\""
     body = body + ",\"open_chat\":" + "${mu_open}"
+    body = body + ",\"recording\":" + "${mu_recording}"
+    body = body + ",\"rec_label\":\"" + mu_esc(mu_rec_label) + "\""
     body = body + "}"
     return body
 }
@@ -375,7 +537,7 @@ func String gui_seed() {
 }
 
 func String gui_watch() {
-    return "active,add_wa,add_tg,send_n,open_chat"
+    return "active,add_wa,add_tg,send_n,open_chat,rec_n,ack_n"
 }
 
 func String gui_on(event: &str, state_json: &str) {
@@ -410,6 +572,12 @@ func String gui_on(event: &str, state_json: &str) {
             tg_open_chat(idx)
             mu_send_note = ""
         }
+    } else if event == "rec_n" {
+        mu_rec_toggle()
+    } else if event == "ack_n" {
+        if mu_recording == 0 {
+            mu_rec_label = ""
+        }
     } else if event == "send_n" {
         mut draft = mu_field(state_json, "draft")
         mut kind = mu_kind_of(mu_active)
@@ -437,6 +605,7 @@ func String gui_poll(state_json: &str) {
     }
     wa_poll()
     tg_poll()
+    mu_rec_tick()
     if wa_phase == "linked" {
         mut saved_session = write(mu_dir + "/session-" + mu_live + ".txt", wa_export_session())
     }
