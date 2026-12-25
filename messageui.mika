@@ -1,4 +1,4 @@
-// MessageUI. Painéis em liquid-glass e controles em liquid-metal.
+// MessageUI. Painéis em liquid-glass. Liquid-metal só no botão Enviar.
 
 App() {
   name: "MessageUI"
@@ -29,8 +29,8 @@ view MessageApp() {
   mut k2 = signal("")
   mut k3 = signal("")
   mut title = signal("MessageUI")
-  mut status = signal("Adicione uma conta para conectar.")
-  mut conn = signal("sem conta")
+  mut status = signal("Sem conta")
+  mut conn = signal("Sem conta")
   mut qr_path = signal("")
   mut qr_hint = signal("")
   mut thread = signal("Nenhuma conversa aberta.")
@@ -307,26 +307,24 @@ view MessageApp() {
         height: Window.height - 16
       ) {
         Glass(
-          effect: "liquid-metal",
-          metalPreset: "gunmetal",
+          effect: "liquid-glass",
           radius: 12,
           width: Window.width - 382,
-          height: 56,
-          tint: #3E4A58,
-          pointerLight: true
+          height: 48,
+          tint: #1A2430,
+          tintOpacity: 0.46,
+          blur: 14,
+          refraction: 0.22
         ) {
           Stack(
             orientation: horizontal,
             align: center,
             width: Window.width - 382,
-            height: 56,
-            paddingLeft: 12,
-            paddingRight: 12
+            height: 48,
+            paddingLeft: 14,
+            paddingRight: 14
           ) {
-            Stack(orientation: vertical, align: start, justify: center, gap: 1, width: Window.width - 406, height: 56) {
-              Text(title, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 406)
-              Text(status, size: 12, color: #F0EBE3, fontFamily: "SF Pro Text", width: Window.width - 406, wrap: word)
-            }
+            Text(title, size: 15, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 410)
           }
         }
 
@@ -334,7 +332,7 @@ view MessageApp() {
           effect: "liquid-glass",
           radius: 14,
           width: Window.width - 382,
-          height: Window.height - 140,
+          height: Window.height - 132,
           tint: #16202A,
           tintOpacity: 0.4,
           blur: 18,
@@ -344,128 +342,30 @@ view MessageApp() {
           Stack(
             orientation: vertical,
             align: start,
+            justify: center,
             gap: 8,
-            padding: 12,
+            padding: 20,
             width: Window.width - 382,
-            height: Window.height - 140
+            height: Window.height - 132
           ) {
             if show_qr == 1 {
-              Glass(
-                effect: "liquid-glass",
-                radius: 14,
-                width: Window.width - 406,
-                padding: 14,
-                tint: #243140,
-                tintOpacity: 0.38,
-                blur: 16,
-                refraction: 0.42,
-                noise: 0.03,
-                pointerLight: true
-              ) {
-                Stack(orientation: vertical, align: start, gap: 10, width: Window.width - 434) {
-                  Text("Leia o QR no celular", size: 15, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Stack(orientation: horizontal, align: start, gap: 16, width: Window.width - 434) {
-                    ZStack(width: 228, height: 228) {
-                      Rectangle(width: 228, height: 228, radius: 8, fill: #FFFFFF)
-                      Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
-                        Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
-                      }
-                    }
-                    Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 690) {
-                      Text(qr_hint, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
-                      Text(status, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
-                      Text(thread, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
-                    }
+              Stack(orientation: horizontal, align: center, gap: 20, width: Window.width - 422) {
+                ZStack(width: 228, height: 228) {
+                  Rectangle(width: 228, height: 228, radius: 8, fill: #FFFFFF)
+                  Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
+                    Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
                   }
                 }
-              }
-              Glass(
-                effect: "liquid-glass",
-                radius: 12,
-                width: Window.width - 406,
-                height: Window.height - 470,
-                padding: 12,
-                tint: #223040,
-                tintOpacity: 0.38,
-                blur: 12,
-                refraction: 0.24
-              ) {
-                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
-                  Text("No celular", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Text("1. Abra o aplicativo no telefone.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text("2. Entre em aparelhos conectados.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text("3. Aponte a câmera para este QR.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text(qr_hint, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                Stack(orientation: vertical, align: start, justify: center, gap: 8, width: Window.width - 690) {
+                  Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                  Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
                 }
               }
             }
             if show_qr == 0 {
-              Glass(
-                effect: "liquid-glass",
-                radius: 12,
-                width: Window.width - 406,
-                padding: 12,
-                tint: #223040,
-                tintOpacity: 0.4,
-                blur: 14,
-                refraction: 0.28
-              ) {
-                Stack(orientation: vertical, align: start, gap: 6, width: Window.width - 430) {
-                  Text(thread, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text(status, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                }
-              }
-              Glass(
-                effect: "liquid-glass",
-                radius: 12,
-                width: Window.width - 406,
-                padding: 12,
-                tint: #223040,
-                tintOpacity: 0.38,
-                blur: 12,
-                refraction: 0.24
-              ) {
-                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
-                  Text("Contas", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Stack(orientation: horizontal, align: center, gap: 10, width: Window.width - 430, height: 40) {
-                    Image("mocida://icons/whatsapp.svg", width: 28, height: 28, fillMode: fit)
-                    Text("WhatsApp", size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 620)
-                    MouseArea(width: 132, height: 36, radius: 10, cursor: pointer, onClick: { add_wa += 1 }) {
-                      Stack(orientation: horizontal, align: center, gap: 8, width: 132, height: 36) {
-                        Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 10, width: 36, height: 36, tint: #D5DEE6, pointerLight: true) {}
-                        Text("Conectar", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                      }
-                    }
-                  }
-                  Stack(orientation: horizontal, align: center, gap: 10, width: Window.width - 430, height: 40) {
-                    Image("mocida://icons/telegram.svg", width: 28, height: 28, fillMode: fit)
-                    Text("Telegram", size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 620)
-                    MouseArea(width: 132, height: 36, radius: 10, cursor: pointer, onClick: { add_tg += 1 }) {
-                      Stack(orientation: horizontal, align: center, gap: 8, width: 132, height: 36) {
-                        Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 10, width: 36, height: 36, tint: #D5DEE6, pointerLight: true) {}
-                        Text("Conectar", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                      }
-                    }
-                  }
-                }
-              }
-              Glass(
-                effect: "liquid-glass",
-                radius: 12,
-                width: Window.width - 406,
-                height: Window.height - 360,
-                padding: 12,
-                tint: #223040,
-                tintOpacity: 0.36,
-                blur: 12,
-                refraction: 0.22
-              ) {
-                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
-                  Text("Conexão", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Text(status, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text(thread, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                  Text("O QR aparece neste painel quando a conta começa a conectar.", size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
-                }
+              Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 422) {
+                Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 422, wrap: word)
+                Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 422, wrap: word)
               }
             }
           }
@@ -504,7 +404,7 @@ view MessageApp() {
             MouseArea(width: 132, height: 36, radius: 10, cursor: pointer, onClick: { send_n += 1 }) {
               Stack(orientation: horizontal, align: center, gap: 8, width: 132, height: 36) {
                 Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 8, width: 28, height: 28, tint: #D5DEE6, pointerLight: true) {}
-                Image("mocida://icons/send.svg", width: 20, height: 20, fillMode: fit)
+                Image("mocida://icons/send.svg", width: 18, height: 18, fillMode: fit)
                 Text("Enviar", size: 13, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text")
               }
             }

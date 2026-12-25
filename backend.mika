@@ -188,16 +188,37 @@ func void mu_add(kind: &str) {
 
 func String mu_status() {
     if mu_count() == 0 {
-        return "Adicione uma conta para conectar."
+        return "Sem conta"
     }
     mut kind = mu_kind_of(mu_active)
     if kind == "wa" {
-        return wa_status
+        if wa_phase == "qr" {
+            return "Aguardando leitura"
+        }
+        if wa_phase == "linked" {
+            return "Conectado"
+        }
+        if wa_phase == "fail" {
+            return wa_status
+        }
+        return "Conectando"
     }
     if kind == "tg" {
-        return tg_status
+        if tg_phase == "setup" {
+            return tg_status
+        }
+        if tg_phase == "qr" {
+            return "Aguardando leitura"
+        }
+        if tg_phase == "linked" {
+            return "Conectado"
+        }
+        if tg_phase == "fail" {
+            return tg_status
+        }
+        return "Conectando"
     }
-    return "desconectado"
+    return "Desconectado"
 }
 
 func String mu_qr() {
@@ -212,44 +233,44 @@ func String mu_qr() {
 
 func String mu_qr_hint() {
     if mu_kind_of(mu_active) == "tg" {
-        return "Telegram → Dispositivos → Conectar dispositivo"
+        return "No Telegram, abra Dispositivos e toque em Conectar dispositivo."
     }
-    return "WhatsApp → Aparelhos conectados"
+    return "No WhatsApp, abra Aparelhos conectados."
 }
 
 func String mu_conn() {
     if mu_count() == 0 {
-        return "sem conta"
+        return "Sem conta"
     }
     mut kind = mu_kind_of(mu_active)
     if kind == "wa" {
         if wa_phase == "linked" {
-            return "conectado"
+            return "Conectado"
         }
         if wa_phase == "qr" {
-            return "aguardando QR"
+            return "Aguardando QR"
         }
         if wa_phase == "fail" {
-            return "falha"
+            return "Falha"
         }
-        return "conectando"
+        return "Conectando"
     }
     if kind == "tg" {
         if tg_phase == "linked" {
-            return "conectado"
+            return "Conectado"
         }
         if tg_phase == "qr" {
-            return "aguardando QR"
+            return "Aguardando QR"
         }
         if tg_phase == "setup" {
-            return "faltam credenciais"
+            return "Faltam credenciais"
         }
         if tg_phase == "fail" {
-            return "falha"
+            return "Falha"
         }
-        return "conectando"
+        return "Conectando"
     }
-    return "desconectado"
+    return "Desconectado"
 }
 
 func String mu_thread() {
@@ -265,10 +286,10 @@ func String mu_thread() {
         }
         return "Escolha uma conversa."
     }
-    if mu_conn() == "conectado" {
+    if mu_conn() == "Conectado" {
         return "Conversa vazia."
     }
-    return "A conversa aparece depois que esta conta conectar de verdade."
+    return "A conversa abre depois do login."
 }
 
 func String mu_chat(n: int) {
@@ -283,12 +304,12 @@ func String mu_empty_chats() {
         return ""
     }
     if mu_count() == 0 {
-        return "Adicione uma conta."
+        return "Adicione uma conta no trilho."
     }
-    if mu_conn() == "conectado" {
+    if mu_conn() == "Conectado" {
         return "Nenhuma conversa ainda."
     }
-    return "As conversas aparecem depois do login."
+    return "Sem conversas."
 }
 
 func String mu_patch() {
