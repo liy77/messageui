@@ -1,4 +1,4 @@
-// MessageUI. Superfícies em liquid-glass e controles em liquid-metal.
+// MessageUI. Painéis em liquid-glass e controles em liquid-metal.
 
 App() {
   name: "MessageUI"
@@ -45,333 +45,163 @@ view MessageApp() {
   ZStack(
     width: Window.width,
     height: Window.height,
-    gradientFrom: #161D28,
-    gradientMid: #10161F,
-    gradientTo: #0C1118,
+    gradientFrom: #182230,
+    gradientMid: #121820,
+    gradientTo: #0E141C,
     gradientDir: vertical
   ) {
-  Stack(
-    orientation: horizontal,
-    align: start,
-    gap: 8,
-    width: Window.width,
-    height: Window.height,
-    padding: 12
-  ) {
-    Glass(
-      effect: "liquid-glass",
-      radius: 16,
-      width: 72,
-      height: Window.height - 24,
-      tint: #1A2330,
-      tintOpacity: 0.48,
-      blur: 18,
-      refraction: 0.32,
-      noise: 0.03
-    ) {
-      Stack(
-        orientation: vertical,
-        align: center,
-        gap: 6,
-        width: 72,
-        height: Window.height - 24,
-        paddingTop: 12,
-        paddingBottom: 12
-      ) {
-        Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 36) {
-          Image("mocida://icons/chat.png", width: 18, height: 18, fillMode: fit)
-        }
-
-        if account_count > 0 {
-          if active == 0 {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 0 }) {
-              ZStack(width: 44, height: 40) {
-                Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #2A3848, tintOpacity: 0.72, blur: 10, refraction: 0.16) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                  if k0 == "tg" {
-                    Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 0 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                if k0 == "tg" {
-                  Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 1 {
-          if active == 1 {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 1 }) {
-              ZStack(width: 44, height: 40) {
-                Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #2A3848, tintOpacity: 0.72, blur: 10, refraction: 0.16) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                  if k1 == "tg" {
-                    Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 1 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                if k1 == "tg" {
-                  Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 2 {
-          if active == 2 {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 2 }) {
-              ZStack(width: 44, height: 40) {
-                Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #2A3848, tintOpacity: 0.72, blur: 10, refraction: 0.16) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                  if k2 == "tg" {
-                    Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 2 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                if k2 == "tg" {
-                  Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 3 {
-          if active == 3 {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 3 }) {
-              ZStack(width: 44, height: 40) {
-                Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #2A3848, tintOpacity: 0.72, blur: 10, refraction: 0.16) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                  if k3 == "tg" {
-                    Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { active = 3 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-                if k3 == "tg" {
-                  Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-
-        Spacer()
-
-        MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { add_wa += 1 }) {
-          ZStack(width: 44, height: 40) {
-            Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #243140, tintOpacity: 0.7, blur: 10, refraction: 0.16) {}
-            Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-              Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
-            }
-          }
-        }
-        MouseArea(width: 44, height: 40, radius: 10, cursor: pointer, onClick: { add_tg += 1 }) {
-          ZStack(width: 44, height: 40) {
-            Glass(effect: "liquid-glass", radius: 10, width: 44, height: 40, tint: #243140, tintOpacity: 0.7, blur: 10, refraction: 0.16) {}
-            Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 40) {
-              Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
-            }
-          }
-        }
-      }
-    }
-
-    Glass(
-      effect: "liquid-glass",
-      radius: 16,
-      width: 300,
-      height: Window.height - 24,
-      tint: #1A2330,
-      tintOpacity: 0.46,
-      blur: 18,
-      refraction: 0.3,
-      noise: 0.03
-    ) {
-      Stack(
-        orientation: vertical,
-        align: start,
-        gap: 6,
-        width: 300,
-        height: Window.height - 24,
-        paddingTop: 12,
-        paddingLeft: 12,
-        paddingRight: 12,
-        paddingBottom: 12
-      ) {
-        Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 28) {
-          Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-          Text("Conversas", size: 15, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text")
-        }
-        Stack(orientation: horizontal, align: center, width: 276, height: 18) {
-          Text(conn, size: 12, color: #B7C0C8, fontFamily: "SF Pro Text")
-        }
-
-        Scroll(direction: vertical, width: 276, height: Window.height - 98) {
-          Stack(orientation: vertical, align: start, gap: 4, width: 276) {
-            if empty_chats != "" {
-              Stack(orientation: horizontal, align: center, width: 276, height: 32) {
-                Text(empty_chats, size: 12, color: #B7C0C8, fontFamily: "SF Pro Text", width: 276, wrap: word)
-              }
-            }
-            if chat0 != "" {
-              MouseArea(width: 276, height: 40, radius: 10, cursor: pointer, onClick: { open_chat = 0 }) {
-                Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 40, paddingLeft: 8, paddingRight: 8) {
-                  Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-                  Text(chat0, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 230, wrap: ellipsis)
-                }
-              }
-            }
-            if chat1 != "" {
-              MouseArea(width: 276, height: 40, radius: 10, cursor: pointer, onClick: { open_chat = 1 }) {
-                Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 40, paddingLeft: 8, paddingRight: 8) {
-                  Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-                  Text(chat1, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 230, wrap: ellipsis)
-                }
-              }
-            }
-            if chat2 != "" {
-              MouseArea(width: 276, height: 40, radius: 10, cursor: pointer, onClick: { open_chat = 2 }) {
-                Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 40, paddingLeft: 8, paddingRight: 8) {
-                  Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-                  Text(chat2, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 230, wrap: ellipsis)
-                }
-              }
-            }
-            if chat3 != "" {
-              MouseArea(width: 276, height: 40, radius: 10, cursor: pointer, onClick: { open_chat = 3 }) {
-                Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 40, paddingLeft: 8, paddingRight: 8) {
-                  Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-                  Text(chat3, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 230, wrap: ellipsis)
-                }
-              }
-            }
-            if chat4 != "" {
-              MouseArea(width: 276, height: 40, radius: 10, cursor: pointer, onClick: { open_chat = 4 }) {
-                Stack(orientation: horizontal, align: center, gap: 8, width: 276, height: 40, paddingLeft: 8, paddingRight: 8) {
-                  Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
-                  Text(chat4, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 230, wrap: ellipsis)
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-
     Stack(
-      orientation: vertical,
+      orientation: horizontal,
       align: start,
-      gap: 8,
-      width: Window.width - 416,
-      height: Window.height - 24
+      gap: 6,
+      width: Window.width,
+      height: Window.height,
+      padding: 8
     ) {
-      Glass(
-        effect: "liquid-metal",
-        metalPreset: "gunmetal",
-        radius: 14,
-        width: Window.width - 416,
-        height: 68,
-        tint: #3E4A58,
-        pointerLight: true
-      ) {
-        Stack(
-          orientation: horizontal,
-          align: center,
-          width: Window.width - 416,
-          height: 68,
-          paddingLeft: 14,
-          paddingRight: 14
-        ) {
-          Stack(orientation: vertical, align: start, justify: center, gap: 2, width: Window.width - 444, height: 68) {
-            Text(title, size: 15, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 444)
-            Text(status, size: 12, color: #E6E1D8, fontFamily: "SF Pro Text", width: Window.width - 444, wrap: word)
-          }
-        }
-      }
-
       Glass(
         effect: "liquid-glass",
-        radius: 16,
-        width: Window.width - 416,
-        height: Window.height - 176,
-        tint: #161E28,
-        tintOpacity: 0.42,
-        blur: 20,
-        refraction: 0.34,
+        radius: 14,
+        width: 68,
+        height: Window.height - 16,
+        tint: #1A2430,
+        tintOpacity: 0.5,
+        blur: 16,
+        refraction: 0.3,
         noise: 0.03
       ) {
         Stack(
           orientation: vertical,
           align: center,
-          justify: center,
-          gap: 10,
-          padding: 16,
-          width: Window.width - 416,
-          height: Window.height - 176
+          gap: 6,
+          width: 68,
+          height: Window.height - 16,
+          paddingTop: 10,
+          paddingBottom: 10
         ) {
-          if show_qr == 1 {
-            Glass(
-              effect: "liquid-glass",
-              radius: 16,
-              padding: 16,
-              tint: #E8EEF4,
-              tintOpacity: 0.78,
-              blur: 14,
-              refraction: 0.22
-            ) {
-              Stack(orientation: vertical, align: center, gap: 10) {
-                Text("Leia o QR no celular", size: 14, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
-                Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
-                Text(qr_hint, size: 12, color: #2C3844, fontFamily: "SF Pro Text")
+          Stack(orientation: horizontal, align: center, justify: center, width: 36, height: 28) {
+            Image("mocida://icons/chat.png", width: 16, height: 16, fillMode: fit)
+          }
+
+          if account_count > 0 {
+            if active == 0 {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 0 }) {
+                ZStack(width: 44, height: 36) {
+                  Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #2C3C4C, tintOpacity: 0.7, blur: 8, refraction: 0.14) {}
+                  Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                    if k0 == "tg" {
+                      Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    } else {
+                      Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                }
+              }
+            } else {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 0 }) {
+                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                  if k0 == "tg" {
+                    Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  } else {
+                    Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  }
+                }
               }
             }
           }
-          if show_qr == 0 {
-            Glass(
-              effect: "liquid-glass",
-              radius: 14,
-              padding: 16,
-              width: 420,
-              tint: #1C2733,
-              tintOpacity: 0.5,
-              blur: 14,
-              refraction: 0.22
-            ) {
-              Stack(orientation: vertical, align: start, gap: 6, width: 388) {
-                Text(thread, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 388, wrap: word)
-                Text(status, size: 12, color: #C5CED6, fontFamily: "SF Pro Text", width: 388, wrap: word)
+          if account_count > 1 {
+            if active == 1 {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 1 }) {
+                ZStack(width: 44, height: 36) {
+                  Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #2C3C4C, tintOpacity: 0.7, blur: 8, refraction: 0.14) {}
+                  Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                    if k1 == "tg" {
+                      Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    } else {
+                      Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                }
+              }
+            } else {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 1 }) {
+                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                  if k1 == "tg" {
+                    Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  } else {
+                    Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  }
+                }
+              }
+            }
+          }
+          if account_count > 2 {
+            if active == 2 {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 2 }) {
+                ZStack(width: 44, height: 36) {
+                  Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #2C3C4C, tintOpacity: 0.7, blur: 8, refraction: 0.14) {}
+                  Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                    if k2 == "tg" {
+                      Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    } else {
+                      Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                }
+              }
+            } else {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 2 }) {
+                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                  if k2 == "tg" {
+                    Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  } else {
+                    Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  }
+                }
+              }
+            }
+          }
+          if account_count > 3 {
+            if active == 3 {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 3 }) {
+                ZStack(width: 44, height: 36) {
+                  Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #2C3C4C, tintOpacity: 0.7, blur: 8, refraction: 0.14) {}
+                  Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                    if k3 == "tg" {
+                      Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    } else {
+                      Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                }
+              }
+            } else {
+              MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 3 }) {
+                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                  if k3 == "tg" {
+                    Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  } else {
+                    Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+                  }
+                }
+              }
+            }
+          }
+
+          Spacer()
+
+          MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { add_wa += 1 }) {
+            ZStack(width: 44, height: 36) {
+              Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #243140, tintOpacity: 0.62, blur: 8, refraction: 0.14) {}
+              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                Image("mocida://icons/whatsapp-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
+              }
+            }
+          }
+          MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { add_tg += 1 }) {
+            ZStack(width: 44, height: 36) {
+              Glass(effect: "liquid-glass", radius: 10, width: 44, height: 36, tint: #243140, tintOpacity: 0.62, blur: 8, refraction: 0.14) {}
+              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
+                Image("mocida://icons/telegram-rail.png", width: 20, height: 20, fillMode: fit, antialiasing: false)
               }
             }
           }
@@ -381,44 +211,305 @@ view MessageApp() {
       Glass(
         effect: "liquid-glass",
         radius: 14,
-        width: Window.width - 416,
-        height: 60,
-        tint: #1A2330,
-        tintOpacity: 0.5,
+        width: 286,
+        height: Window.height - 16,
+        tint: #1A2430,
+        tintOpacity: 0.48,
         blur: 16,
-        refraction: 0.26
+        refraction: 0.28,
+        noise: 0.03
       ) {
         Stack(
-          orientation: horizontal,
-          align: center,
-          gap: 8,
-          width: Window.width - 416,
-          height: 60,
+          orientation: vertical,
+          align: start,
+          gap: 4,
+          width: 286,
+          height: Window.height - 16,
+          paddingTop: 10,
           paddingLeft: 10,
-          paddingRight: 10
+          paddingRight: 10,
+          paddingBottom: 10
         ) {
-          TextArea(
-            value: draft,
-            placeholder: "Mensagem",
-            width: Window.width - 484,
-            height: 40,
-            background: #1A2330,
-            textColor: #F4F7FA,
-            radius: 12,
-            padding: 10,
-            onChange: { |v| draft = v }
-          )
-          MouseArea(width: 40, height: 40, radius: 12, cursor: pointer, onClick: { send_n += 1 }) {
-            ZStack(width: 40, height: 40) {
-              Glass(effect: "liquid-glass", radius: 12, width: 40, height: 40, tint: #2C6BED, tintOpacity: 0.78, blur: 8, refraction: 0.12) {}
-              Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 40) {
-                Image("mocida://icons/send.png", width: 16, height: 16, fillMode: fit)
+          Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 24) {
+            Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+            Text("Conversas", size: 14, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text")
+          }
+          Stack(orientation: horizontal, align: center, width: 266, height: 16) {
+            Text(conn, size: 12, color: #C5CED6, fontFamily: "SF Pro Text")
+          }
+
+          Scroll(direction: vertical, width: 266, height: Window.height - 78) {
+            Stack(orientation: vertical, align: start, gap: 4, width: 266) {
+              if empty_chats != "" {
+                Glass(
+                  effect: "liquid-glass",
+                  radius: 10,
+                  width: 266,
+                  padding: 10,
+                  tint: #223040,
+                  tintOpacity: 0.42,
+                  blur: 10,
+                  refraction: 0.18
+                ) {
+                  Text(empty_chats, size: 12, color: #E4EAF0, fontFamily: "SF Pro Text", width: 246, wrap: word)
+                }
+              }
+              if chat0 != "" {
+                MouseArea(width: 266, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 0 }) {
+                  Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 36, paddingLeft: 8, paddingRight: 8) {
+                    Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+                    Text(chat0, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 220, wrap: ellipsis)
+                  }
+                }
+              }
+              if chat1 != "" {
+                MouseArea(width: 266, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 1 }) {
+                  Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 36, paddingLeft: 8, paddingRight: 8) {
+                    Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+                    Text(chat1, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 220, wrap: ellipsis)
+                  }
+                }
+              }
+              if chat2 != "" {
+                MouseArea(width: 266, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 2 }) {
+                  Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 36, paddingLeft: 8, paddingRight: 8) {
+                    Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+                    Text(chat2, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 220, wrap: ellipsis)
+                  }
+                }
+              }
+              if chat3 != "" {
+                MouseArea(width: 266, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 3 }) {
+                  Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 36, paddingLeft: 8, paddingRight: 8) {
+                    Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+                    Text(chat3, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 220, wrap: ellipsis)
+                  }
+                }
+              }
+              if chat4 != "" {
+                MouseArea(width: 266, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 4 }) {
+                  Stack(orientation: horizontal, align: center, gap: 8, width: 266, height: 36, paddingLeft: 8, paddingRight: 8) {
+                    Image("mocida://icons/chat.png", width: 15, height: 15, fillMode: fit)
+                    Text(chat4, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 220, wrap: ellipsis)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      Stack(
+        orientation: vertical,
+        align: start,
+        gap: 6,
+        width: Window.width - 382,
+        height: Window.height - 16
+      ) {
+        Glass(
+          effect: "liquid-metal",
+          metalPreset: "gunmetal",
+          radius: 12,
+          width: Window.width - 382,
+          height: 56,
+          tint: #3E4A58,
+          pointerLight: true
+        ) {
+          Stack(
+            orientation: horizontal,
+            align: center,
+            width: Window.width - 382,
+            height: 56,
+            paddingLeft: 12,
+            paddingRight: 12
+          ) {
+            Stack(orientation: vertical, align: start, justify: center, gap: 1, width: Window.width - 406, height: 56) {
+              Text(title, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 406)
+              Text(status, size: 12, color: #F0EBE3, fontFamily: "SF Pro Text", width: Window.width - 406, wrap: word)
+            }
+          }
+        }
+
+        Glass(
+          effect: "liquid-glass",
+          radius: 14,
+          width: Window.width - 382,
+          height: Window.height - 140,
+          tint: #16202A,
+          tintOpacity: 0.4,
+          blur: 18,
+          refraction: 0.32,
+          noise: 0.03
+        ) {
+          Stack(
+            orientation: vertical,
+            align: start,
+            gap: 8,
+            padding: 12,
+            width: Window.width - 382,
+            height: Window.height - 140
+          ) {
+            if show_qr == 1 {
+              Glass(
+                effect: "liquid-glass",
+                radius: 14,
+                width: Window.width - 406,
+                padding: 14,
+                tint: #243140,
+                tintOpacity: 0.38,
+                blur: 16,
+                refraction: 0.42,
+                noise: 0.03,
+                pointerLight: true
+              ) {
+                Stack(orientation: vertical, align: start, gap: 10, width: Window.width - 434) {
+                  Text("Leia o QR no celular", size: 15, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                  Stack(orientation: horizontal, align: start, gap: 16, width: Window.width - 434) {
+                    ZStack(width: 228, height: 228) {
+                      Rectangle(width: 228, height: 228, radius: 8, fill: #FFFFFF)
+                      Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
+                        Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
+                      }
+                    }
+                    Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 690) {
+                      Text(qr_hint, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
+                      Text(status, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
+                      Text(thread, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 690, wrap: word)
+                    }
+                  }
+                }
+              }
+              Glass(
+                effect: "liquid-glass",
+                radius: 12,
+                width: Window.width - 406,
+                height: Window.height - 470,
+                padding: 12,
+                tint: #223040,
+                tintOpacity: 0.38,
+                blur: 12,
+                refraction: 0.24
+              ) {
+                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
+                  Text("No celular", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                  Text("1. Abra o aplicativo no telefone.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text("2. Entre em aparelhos conectados.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text("3. Aponte a câmera para este QR.", size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text(qr_hint, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                }
+              }
+            }
+            if show_qr == 0 {
+              Glass(
+                effect: "liquid-glass",
+                radius: 12,
+                width: Window.width - 406,
+                padding: 12,
+                tint: #223040,
+                tintOpacity: 0.4,
+                blur: 14,
+                refraction: 0.28
+              ) {
+                Stack(orientation: vertical, align: start, gap: 6, width: Window.width - 430) {
+                  Text(thread, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text(status, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                }
+              }
+              Glass(
+                effect: "liquid-glass",
+                radius: 12,
+                width: Window.width - 406,
+                padding: 12,
+                tint: #223040,
+                tintOpacity: 0.38,
+                blur: 12,
+                refraction: 0.24
+              ) {
+                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
+                  Text("Contas", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                  Stack(orientation: horizontal, align: center, gap: 10, width: Window.width - 430, height: 40) {
+                    Image("mocida://icons/whatsapp.png", width: 22, height: 22, fillMode: fit)
+                    Text("WhatsApp", size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 620)
+                    MouseArea(width: 132, height: 36, radius: 10, cursor: pointer, onClick: { add_wa += 1 }) {
+                      Stack(orientation: horizontal, align: center, gap: 8, width: 132, height: 36) {
+                        Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 10, width: 36, height: 36, tint: #D5DEE6, pointerLight: true) {}
+                        Text("Conectar", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                      }
+                    }
+                  }
+                  Stack(orientation: horizontal, align: center, gap: 10, width: Window.width - 430, height: 40) {
+                    Image("mocida://icons/telegram.png", width: 22, height: 22, fillMode: fit)
+                    Text("Telegram", size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 620)
+                    MouseArea(width: 132, height: 36, radius: 10, cursor: pointer, onClick: { add_tg += 1 }) {
+                      Stack(orientation: horizontal, align: center, gap: 8, width: 132, height: 36) {
+                        Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 10, width: 36, height: 36, tint: #D5DEE6, pointerLight: true) {}
+                        Text("Conectar", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                      }
+                    }
+                  }
+                }
+              }
+              Glass(
+                effect: "liquid-glass",
+                radius: 12,
+                width: Window.width - 406,
+                height: Window.height - 360,
+                padding: 12,
+                tint: #223040,
+                tintOpacity: 0.36,
+                blur: 12,
+                refraction: 0.22
+              ) {
+                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 430) {
+                  Text("Conexão", size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                  Text(status, size: 13, color: #F7F4EE, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text(thread, size: 13, color: #E4EAF0, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                  Text("O QR aparece neste painel quando a conta começa a conectar.", size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 430, wrap: word)
+                }
+              }
+            }
+          }
+        }
+
+        Glass(
+          effect: "liquid-glass",
+          radius: 12,
+          width: Window.width - 382,
+          height: 52,
+          tint: #1A2430,
+          tintOpacity: 0.5,
+          blur: 14,
+          refraction: 0.24
+        ) {
+          Stack(
+            orientation: horizontal,
+            align: center,
+            gap: 8,
+            width: Window.width - 382,
+            height: 52,
+            paddingLeft: 8,
+            paddingRight: 8
+          ) {
+            TextArea(
+              value: draft,
+              placeholder: "Mensagem",
+              width: Window.width - 500,
+              height: 36,
+              background: #1C2733,
+              textColor: #F4F7FA,
+              radius: 10,
+              padding: 8,
+              onChange: { |v| draft = v }
+            )
+            MouseArea(width: 92, height: 36, radius: 10, cursor: pointer, onClick: { send_n += 1 }) {
+              Stack(orientation: horizontal, align: center, gap: 8, width: 92, height: 36) {
+                Glass(effect: "liquid-metal", metalPreset: "chrome", radius: 10, width: 36, height: 36, tint: #D5DEE6, pointerLight: true) {}
+                Text("Enviar", size: 13, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text")
               }
             }
           }
         }
       }
     }
-  }
   }
 }

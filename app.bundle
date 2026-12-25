@@ -4,6 +4,8 @@
   "assets": {
     "mocida://icons/whatsapp.png": "assets/icons/whatsapp.png",
     "mocida://icons/telegram.png": "assets/icons/telegram.png",
+    "mocida://icons/whatsapp-rail.png": "assets/icons/whatsapp-rail.png",
+    "mocida://icons/telegram-rail.png": "assets/icons/telegram-rail.png",
     "mocida://icons/send.png": "assets/icons/send.png",
     "mocida://icons/chat.png": "assets/icons/chat.png",
     "mocida://icons/search.png": "assets/icons/search.png"
