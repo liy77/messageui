@@ -1,7 +1,9 @@
 // Wallpaper sidecar: covers MUI_WALL_SRC to the window shape, blurs it by
 // MUI_WALL_BLUR and reports `SET wall_path <png>` / `SET wall_step <n>`.
 // wall_step: 1 ready, 2 working, 3 failed. Run: mikasa run --services wall.mika
-// Triggered by go_wall (Apply) or wall_blur (slider; ignored unless wall_show is 1).
+// Triggered by go_wall (pick, drop, Enter or Apply) or wall_blur (slider). It only renders
+// the preview; the UI's Apply button sets wall_show to put it on the window.
+// With MUI_THEME=4 (Automático) it also sets the theme colors from the image.
 // Output alternates between wall-a.png and wall-b.png so the new path always
 // differs from the one on screen (decoded images are cached by path).
 
@@ -73,13 +75,124 @@ func str as_text(v: &Vec<int>) {
     return b.toString()
 }
 
+func void hex2(out: &mut Vec<int>, v: int) {
+    digits = text_bytes("0123456789ABCDEF")
+    out.push(digits[(v / 16) % 16])
+    out.push(digits[v % 16])
+}
+
+// Channel c moved k percent of the way to t.
+func int mixc(c: int, t: int, k: int) {
+    return c + (t - c) * k / 100
+}
+
+// "#RRGGBB" (plus "BF" when translucent) for the tint mixed k percent toward black or white.
+func void say_mix(name: &str, r: int, g: int, b: int, to: int, k: int, translucent: bool) {
+    mut out = [35]
+    hex2(&mut out, mixc(r, to, k))
+    hex2(&mut out, mixc(g, to, k))
+    hex2(&mut out, mixc(b, to, k))
+    if translucent {
+        out.push(66)
+        out.push(70)
+    }
+    say(name, as_text(&out))
+}
+
+// Theme 4 (Automático): a dark palette tinted by the wallpaper's dominant color, accent from
+// its most vivid bright pixel. Same signals the fixed themes set.
+func void say_palette(img: Image) {
+    small = img.resize(16, 10, 1)
+    if !small.valid() { return }
+    mut tr = 0
+    mut tg = 0
+    mut tb = 0
+    mut tw = 0
+    mut ar = 0
+    mut ag = 0
+    mut ab = 0
+    mut best = -1
+    mut y = 0
+    while y < 10 {
+        mut x = 0
+        while x < 16 {
+            v = small.getPixel(x, y)
+            r = (v / 16777216) % 256
+            g = (v / 65536) % 256
+            b = (v / 256) % 256
+            mut mx = r
+            if g > mx { mx = g }
+            if b > mx { mx = b }
+            mut mn = r
+            if g < mn { mn = g }
+            if b < mn { mn = b }
+            s = mx - mn
+            w = s * s / 32 + 1
+            tr = tr + r * w
+            tg = tg + g * w
+            tb = tb + b * w
+            tw = tw + w
+            if mx > 90 && s > best {
+                best = s
+                ar = r
+                ag = g
+                ab = b
+            }
+            x = x + 1
+        }
+        y = y + 1
+    }
+    _s = small.close()
+    mut r0 = tr / tw
+    mut g0 = tg / tw
+    mut b0 = tb / tw
+    mut m0 = r0
+    if g0 > m0 { m0 = g0 }
+    if b0 > m0 { m0 = b0 }
+    if m0 < 1 { m0 = 1 }
+    r0 = r0 * 200 / m0
+    g0 = g0 * 200 / m0
+    b0 = b0 * 200 / m0
+    if best < 40 {
+        ar = r0
+        ag = g0
+        ab = b0
+    }
+    mut ma = ar
+    if ag > ma { ma = ag }
+    if ab > ma { ma = ab }
+    if ma < 1 { ma = 1 }
+    ar = ar * 245 / ma
+    ag = ag * 245 / ma
+    ab = ab * 245 / ma
+    say_mix("bg0", r0, g0, b0, 0, 78, false)
+    say_mix("bg1", r0, g0, b0, 0, 93, false)
+    say_mix("pn0", r0, g0, b0, 0, 80, true)
+    say_mix("pn1", r0, g0, b0, 0, 88, true)
+    say_mix("pnb", r0, g0, b0, 0, 62, false)
+    say_mix("cd0", r0, g0, b0, 0, 74, false)
+    say_mix("cd1", r0, g0, b0, 0, 82, false)
+    say_mix("cdb", r0, g0, b0, 0, 58, false)
+    say_mix("bt0", r0, g0, b0, 0, 68, false)
+    say_mix("bt1", r0, g0, b0, 0, 78, false)
+    say_mix("btb", r0, g0, b0, 0, 50, false)
+    say_mix("acc", ar, ag, ab, 0, 0, false)
+    say_mix("sub", r0, g0, b0, 255, 62, false)
+    say_mix("dv", r0, g0, b0, 0, 72, false)
+}
+
 func main() {
     src = env_bytes("MUI_WALL_SRC")
     trigger = env_bytes("MUI_SIGNAL")
-    shown = env_bytes("MUI_WALL_SHOW")
+    theme_v = env_bytes("MUI_THEME")
+    auto_theme = parse_int(&theme_v) == 4
     from_slider = trigger.len() == 9 && trigger[5] == 98
-    // A blur change only re-renders a wallpaper that is on screen.
-    if from_slider && (shown.len() == 0 || shown[0] != 49) {
+    // A blur change re-renders the preview only once an image was chosen.
+    if from_slider && src.len() == 0 {
+        return
+    }
+    // Picking Automático with no wallpaper keeps the current colors.
+    if auto_theme && src.len() == 0 {
         return
     }
     if src.len() == 0 {
@@ -87,8 +200,6 @@ func main() {
         return
     }
     say("wall_step", "2")
-    blur_text = env_bytes("MUI_WALL_BLUR")
-    blur = parse_int(&blur_text)
     src_text = as_text(&src)
     original = Image::open(src_text)
     if !original.valid() {
@@ -106,22 +217,12 @@ func main() {
     }
     append(&mut path, &name)
     path_text = as_text(&path)
+    // The window blurs and crops it live (Image blur: / fillMode: cover), so one PNG serves every radius.
     covered = original.cover(1600, 1000)
     mut saved = -1
-    if blur > 0 {
-        small = covered.resize(800, 500, 1)
-        once = small.blur(blur)
-        twice = once.blur(blur)
-        if twice.valid() {
-            saved = twice.savePng(path_text)
-        }
-        _t = twice.close()
-        _o = once.close()
-        _s = small.close()
-    } else {
-        if covered.valid() {
-            saved = covered.savePng(path_text)
-        }
+    if covered.valid() {
+        saved = covered.savePng(path_text)
+        if auto_theme { say_palette(covered) }
     }
     _c = covered.close()
     _i = original.close()
@@ -130,7 +231,6 @@ func main() {
         return
     }
     say("wall_path", path_text)
-    say("wall_show", "1")
     say("wall_step", "1")
     say("wall_msg", "")
 }

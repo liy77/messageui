@@ -1,6 +1,7 @@
 // WhatsApp linked-device pairing over the real Noise XX handshake (native AOT).
 // Prints `SET name value` lines for the host: wa_step (1 connecting, 2 QR, 3 linked,
-// 4 failed), wa_state (short label), wa_status (sentence) and wa_qr (PNG path).
+// 4 failed, 6 pairing code), wa_state (short label), wa_status (sentence), wa_qr (PNG path)
+// and wa_code. With MUI_WA_MODE=1 and MUI_WA_PHONE it links by phone-number code instead of QR.
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { WebSocket } from @ws
@@ -66,6 +67,10 @@ func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int) {
     return vec_of(Crypto::hkdfSha256(buf(salt), buf(ikm), Buffer::alloc(0), n))
 }
 
+func Vec<int> hkdf_info(salt: &Vec<int>, ikm: &Vec<int>, info: &Vec<int>, n: int) {
+    return vec_of(Crypto::hkdfSha256(buf(salt), buf(ikm), buf(info), n))
+}
+
 func Vec<int> x_pub(k: &Vec<int>) {
     return vec_of(Crypto::x25519Public(buf(k)))
 }
@@ -96,6 +101,66 @@ func Vec<int> b64(v: &Vec<int>) {
 
 func Vec<int> hex(v: &Vec<int>) {
     return Binary::hexEncode(buf(v)).toBytes()
+}
+
+func Vec<int> unhex(v: &Vec<int>) {
+    src = buf(v)
+    out = Buffer::alloc(v.len() / 2)
+    _n = Binary::hexDecodeInto(src, out)
+    return out.toBytes()
+}
+
+func int parse_int(v: &Vec<int>) {
+    mut n = 0
+    mut i = 0
+    while i < v.len() {
+        if v[i] >= 48 && v[i] <= 57 { n = n * 10 + v[i] - 48 }
+        i = i + 1
+    }
+    return n
+}
+
+// Value after `key` on its own line of `text` (up to the line end), or [].
+func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>) {
+    mut p = 0
+    while p + key.len() <= text.len() {
+        mut hit = p == 0 || text[p - 1] == 10
+        mut j = 0
+        while hit && j < key.len() {
+            if text[p + j] != key[j] { hit = false }
+            j = j + 1
+        }
+        if hit {
+            mut out = []
+            mut q = p + key.len()
+            while q < text.len() && text[q] != 10 && text[q] != 13 {
+                out.push(text[q])
+                q = q + 1
+            }
+            return out
+        }
+        p = p + 1
+    }
+    return []
+}
+
+func Vec<int> saved_or_random(saved: &Vec<int>, n: int) {
+    if saved.len() == n { return part(saved, 0, n) }
+    return random_bytes(n)
+}
+
+// Restarts this job through its sidecar trigger (go_wa), e.g. to log in after pairing.
+func void restart_job() {
+    b = Buffer::alloc(64)
+    n = env_get_into("MUI_GO_WA", b)
+    mut v = 0
+    if n > 0 {
+        raw = b.slice(0, n).toBytes()
+        v = parse_int(&raw)
+    }
+    mut text = text_bytes("SET go_wa ")
+    num(&mut text, v + 1)
+    println(as_text(&text))
 }
 
 func Vec<int> nonce(n: int) {
@@ -305,7 +370,7 @@ func void drop_frame(inbox: &mut Vec<int>) {
     append(inbox, &rest)
 }
 
-func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>, skey_sig: &Vec<int>) {
+func Vec<int> user_agent() {
     mut r_ver = []
     pb_var(&mut r_ver, 1, 2)
     pb_var(&mut r_ver, 2, 3000)
@@ -328,6 +393,28 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
     pb_bytes(&mut r_ua, 11, &tmp6)
     tmp7 = text_bytes("BR")
     pb_bytes(&mut r_ua, 12, &tmp7)
+    return r_ua
+}
+
+// Login after pairing: same keys, the account number and this companion's device id.
+func Vec<int> login_payload(user: int, device: int) {
+    ua = user_agent()
+    mut web = []
+    pb_var(&mut web, 4, 0)
+    mut p = []
+    pb_var(&mut p, 1, user)
+    pb_var(&mut p, 3, 1)
+    pb_bytes(&mut p, 5, &ua)
+    pb_bytes(&mut p, 6, &web)
+    pb_var(&mut p, 12, 1)
+    pb_var(&mut p, 13, 1)
+    pb_var(&mut p, 18, device)
+    pb_var(&mut p, 33, 1)
+    return p
+}
+
+func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>, skey_sig: &Vec<int>) {
+    r_ua = user_agent()
     mut r_web = []
     pb_var(&mut r_web, 4, 0)
     mut r_hist = []
@@ -380,7 +467,9 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
 // ---- WhatsApp binary XML -------------------------------------------------
 // The decoder appends records [kind, len_hi, len_lo, bytes...] to out:
 // 1 ref, 2 iq id, 3 device-identity, 4 pair-device, 5 pair-success, 6 success,
-// 7 failure, 8 stream:error, 9 device jid user.
+// 7 failure, 8 stream:error, 9 device jid user, 10 notification id,
+// 11 link_code_pairing_ref, 12 primary_identity_pub, 13 wrapped primary ephemeral pub,
+// 14 error code.
 
 func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     out.push(kind)
@@ -430,10 +519,13 @@ func void read_string(d: &Vec<int>, s: &mut Vec<int>) {
     if b == 247 {
         _agent = byte_of(d, s[0])
         s[0] = s[0] + 1
-        _device = byte_of(d, s[0])
+        device = byte_of(d, s[0])
         s[0] = s[0] + 1
         read_string(d, s)
         s[1] = 3
+        // Kept as "user:device" so the login can name this companion device.
+        s.push(58)
+        num(s, device)
         return
     }
     if b == 250 {
@@ -524,6 +616,12 @@ func int tag_code(s: &Vec<int>) {
     if is_text(s, &tmp11) == 1 { return 5003 }
     tmp12 = text_bytes("failure")
     if is_text(s, &tmp12) == 1 { return 5004 }
+    w_ref = text_bytes("link_code_pairing_ref")
+    if is_text(s, &w_ref) == 1 { return 5005 }
+    w_ident = text_bytes("primary_identity_pub")
+    if is_text(s, &w_ident) == 1 { return 5006 }
+    w_wrapped = text_bytes("link_code_pairing_wrapped_primary_ephemeral_pub")
+    if is_text(s, &w_wrapped) == 1 { return 5007 }
     return -1
 }
 
@@ -571,6 +669,8 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         read_string(d, &mut s)
         if key == 8 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 2, &s) }
         if key == 12 && tag == 59 && s[1] == 3 { record_text(out, 9, &s) }
+        if key == 8 && tag == 9 && depth == 0 && s[1] == 3 { record_text(out, 10, &s) }
+        if key == 112 && tag == 168 && s[1] == 3 { record_text(out, 14, &s) }
         i = i + 1
     }
     if (size - 1) % 2 == 0 {
@@ -606,6 +706,9 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
     read_string(d, &mut s)
     if (tag == 1336 || tag == 5003) && s[1] == 3 { record_text(out, 1, &s) }
     if tag == 230 && s[1] == 3 { record_text(out, 3, &s) }
+    if tag == 5005 && s[1] == 3 { record_text(out, 11, &s) }
+    if tag == 5006 && s[1] == 3 { record_text(out, 12, &s) }
+    if tag == 5007 && s[1] == 3 { record_text(out, 13, &s) }
     out[0] = s[0]
 }
 
@@ -647,6 +750,98 @@ func Vec<int> iq_result(id: &Vec<int>, child: &Vec<int>) {
     return out
 }
 
+// <iq to="s.whatsapp.net" xmlns="passive" type="set" id=ID><active/></iq>: marks this companion online.
+func Vec<int> passive_active(id: &Vec<int>) {
+    mut out = [0, 248, 10, 25, 17, 3, 4]
+    w_set = text_bytes("set")
+    enc_raw(&mut out, &w_set)
+    w_xmlns = text_bytes("xmlns")
+    enc_raw(&mut out, &w_xmlns)
+    w_passive = text_bytes("passive")
+    enc_raw(&mut out, &w_passive)
+    out.push(8)
+    enc_raw(&mut out, id)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(1)
+    w_active = text_bytes("active")
+    enc_raw(&mut out, &w_active)
+    return out
+}
+
+// <tag>content</tag> with a raw tag name.
+func Vec<int> leaf(tag: &Vec<int>, content: &Vec<int>) {
+    mut out = [248, 2]
+    enc_raw(&mut out, tag)
+    enc_raw(&mut out, content)
+    return out
+}
+
+// <iq to="s.whatsapp.net" type="set" xmlns="md" id=ID> around one encoded child.
+func Vec<int> md_iq(id: &Vec<int>, child: &Vec<int>) {
+    mut out = [0, 248, 10, 25, 17, 3, 4, 90, 22]
+    w_md = text_bytes("md")
+    enc_raw(&mut out, &w_md)
+    out.push(8)
+    enc_raw(&mut out, id)
+    out.push(248)
+    out.push(1)
+    append(&mut out, child)
+    return out
+}
+
+// <link_code_companion_reg jid="PHONE@s.whatsapp.net" stage=STAGE [should_show_push_notification="true"]>.
+func Vec<int> link_reg(phone: &Vec<int>, stage: &Vec<int>, push: bool, children: &Vec<int>, count: int) {
+    mut out = [248, 6]
+    if push { out[1] = 8 }
+    w_reg = text_bytes("link_code_companion_reg")
+    enc_raw(&mut out, &w_reg)
+    out.push(12)
+    out.push(250)
+    enc_raw(&mut out, phone)
+    out.push(3)
+    w_stage = text_bytes("stage")
+    enc_raw(&mut out, &w_stage)
+    enc_raw(&mut out, stage)
+    if push {
+        w_push = text_bytes("should_show_push_notification")
+        enc_raw(&mut out, &w_push)
+        out.push(155)
+    }
+    out.push(248)
+    out.push(count)
+    append(&mut out, children)
+    return out
+}
+
+// <ack id=ID class="notification" type="link_code_companion_reg" to="s.whatsapp.net"/>.
+func Vec<int> notification_ack(id: &Vec<int>) {
+    mut out = [0, 248, 9, 27, 8]
+    enc_raw(&mut out, id)
+    out.push(21)
+    out.push(9)
+    out.push(4)
+    w_type = text_bytes("link_code_companion_reg")
+    enc_raw(&mut out, &w_type)
+    out.push(17)
+    out.push(3)
+    return out
+}
+
+func Vec<int> env_bytes(name: &str) {
+    b = Buffer::alloc(256)
+    n = env_get_into(name, b)
+    if n > 0 { return b.slice(0, n).toBytes() }
+    mut none = []
+    return none
+}
+
+// The pairing code key: PBKDF2-SHA256(code, salt, 2^17 rounds).
+func Vec<int> code_key(code: &Vec<int>, salt: &Vec<int>) {
+    return vec_of(Crypto::pbkdf2Sha256(buf(code), buf(salt), 131072, 32))
+}
+
 // mui-native passes the UI's .data folder as MUI_DATA; MESSAGEUI_DATA overrides it by hand.
 func Vec<int> data_dir() {
     b = Buffer::alloc(1024)
@@ -661,6 +856,24 @@ func Vec<int> data_dir() {
     return text_bytes(".data")
 }
 
+func void snum(out: &mut Vec<int>, n: int) {
+    if n < 0 {
+        out.push(45)
+        num(out, 0 - n)
+    } else {
+        num(out, n)
+    }
+}
+
+// Appends one line to .data/wa-debug.log (kept across the job's own restarts).
+func void dlog(log: &mut Vec<int>, path: &Vec<int>, msg: &Vec<int>) {
+    append(log, msg)
+    log.push(10)
+    p = as_text(path)
+    t = as_text(log)
+    _w = Fs::writeText(p, t)
+}
+
 func Vec<int> rec_data(recs: &Vec<int>, at: int) {
     n = recs[at + 1] * 256 + recs[at + 2]
     return part(recs, at + 3, at + 3 + n)
@@ -670,15 +883,104 @@ func main() {
     dir = data_dir()
     arg3 = as_text(&dir)
     _made = Fs::mkdir(arg3, true)
+    mut store_path = part(&dir, 0, dir.len())
+    store_name = text_bytes("/wa-session.txt")
+    append(&mut store_path, &store_name)
+    store_text = as_text(&store_path)
+    mut saved = []
+    if Fs::exists(store_text) {
+        sf = Fs::readBytes(store_text, 65536)
+        saved = sf.toBytes()
+    }
+    mut log_path = part(&dir, 0, dir.len())
+    tb_log = text_bytes("/wa-debug.log")
+    append(&mut log_path, &tb_log)
+    log_text = as_text(&log_path)
+    mut dbg = []
+    if Fs::exists(log_text) {
+        lf = Fs::readBytes(log_text, 65536)
+        old_log = lf.toBytes()
+        if old_log.len() < 40000 { dbg = part(&old_log, 0, old_log.len()) }
+    }
+    k_phase = text_bytes("phase=")
+    phase_v = line_value(&saved, &k_phase)
+    k_np = text_bytes("noise_priv=")
+    np_hex = line_value(&saved, &k_np)
+    np_saved = unhex(&np_hex)
+    k_ip = text_bytes("ident_priv=")
+    ip_hex = line_value(&saved, &k_ip)
+    ip_saved = unhex(&ip_hex)
+    k_adv = text_bytes("adv=")
+    adv_hex = line_value(&saved, &k_adv)
+    adv_saved = unhex(&adv_hex)
+    k_user = text_bytes("user=")
+    user_v = line_value(&saved, &k_user)
+    user_num = parse_int(&user_v)
+    k_dev = text_bytes("device=")
+    dev_v = line_value(&saved, &k_dev)
+    device_num = parse_int(&dev_v)
+    linked_word = text_bytes("linked")
+    mut linked = false
+    if same(&phase_v, &linked_word) == 1 && user_num > 0 && np_saved.len() == 32 && ip_saved.len() == 32 {
+        linked = true
+    }
+    // Phone-number linking (wa_mode 1): an 8-character code typed on the phone replaces the QR.
+    mode_v = env_bytes("MUI_WA_MODE")
+    phone_raw = env_bytes("MUI_WA_PHONE")
+    mut phone = []
+    mut pi = 0
+    while pi < phone_raw.len() {
+        if phone_raw[pi] >= 48 && phone_raw[pi] <= 57 { phone.push(phone_raw[pi]) }
+        pi = pi + 1
+    }
+    phone_mode = !linked && parse_int(&mode_v) == 1
+    if phone_mode && phone.len() == 0 {
+        say("wa_code", "")
+        say("wa_step", "0")
+        say("wa_state", "")
+        say("wa_status", "")
+        return
+    }
+    if phone_mode && phone.len() < 8 {
+        say("wa_step", "4")
+        say("wa_state", "Falta o número")
+        say("wa_status", "Digite o número com o código do país e o DDD, por exemplo 55 11 91234-5678.")
+        return
+    }
+    alphabet = text_bytes("123456789ABCDEFGHJKLMNPQRSTVWXYZ")
+    code_rand = random_bytes(8)
+    mut code = []
+    mut ci = 0
+    while ci < 8 {
+        code.push(alphabet[code_rand[ci] % 32])
+        ci = ci + 1
+    }
+    pair_priv = random_bytes(32)
+    pair_pub = x_pub(&pair_priv)
+    mut code_sent = false
+    mut code_done = false
+    mut m0 = text_bytes("--- start linked=")
+    if linked { m0.push(49) } else { m0.push(48) }
+    tb_pm = text_bytes(" phone_mode=")
+    append(&mut m0, &tb_pm)
+    if phone_mode { m0.push(49) } else { m0.push(48) }
+    tb_us = text_bytes(" user=")
+    append(&mut m0, &tb_us)
+    append(&mut m0, &user_v)
+    dlog(&mut dbg, &log_path, &m0)
     say("wa_step", "1")
     say("wa_state", "Conectando…")
-    say("wa_status", "Conectando ao WhatsApp...")
+    if linked {
+        say("wa_status", "Entrando no WhatsApp...")
+    } else {
+        say("wa_status", "Conectando ao WhatsApp...")
+    }
 
     eph_priv = random_bytes(32)
     eph_pub = x_pub(&eph_priv)
-    noise_priv = random_bytes(32)
+    noise_priv = saved_or_random(&np_saved, 32)
     noise_pub = x_pub(&noise_priv)
-    ident_priv = random_bytes(32)
+    ident_priv = saved_or_random(&ip_saved, 32)
     ident_pub = x_pub(&ident_priv)
     skey_priv = random_bytes(32)
     skey_pub = x_pub(&skey_priv)
@@ -689,7 +991,7 @@ func main() {
     skey_sig = vec_of(Crypto::xeddsaSign(arg4, arg5))
     rid = random_bytes(2)
     regid = (rid[0] * 256 + rid[1]) % 16384
-    adv = random_bytes(32)
+    mut adv = saved_or_random(&adv_saved, 32)
 
     ws = WebSocket::connectWith("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
     if !ws.valid() {
@@ -740,6 +1042,11 @@ func main() {
     mut shown = -1
     mut idle = 0
     mut ticks_on_ref = 0
+    mut logged_in = false
+    mut sync = 0
+    mut quiet = 0
+    mut got = 0
+    passive_id = text_bytes("mu-active-1")
     while idle < 600 {
         // receive() shrinks the buffer to the last message, so each read gets a fresh one.
         rx = Buffer::alloc(262144)
@@ -752,12 +1059,16 @@ func main() {
         }
         rx.free()
         if msg.status <= 0 && msg.status != -4 {
-            say("wa_step", "4")
-            say("wa_state", "Falhou")
-            say("wa_status", "A conexão com o WhatsApp caiu. Toque em Conectar para tentar de novo.")
+            mut mc = text_bytes("socket closed status=")
+            snum(&mut mc, msg.status)
+            dlog(&mut dbg, &log_path, &mc)
+            say("wa_status", "Reconectando ao WhatsApp...")
+            restart_job()
             return
         }
         idle = idle + 1
+        if logged_in { idle = 0 }
+        got = 0
         mut f = peek_frame(&inbox)
         drop_frame(&mut inbox)
         while f.len() > 0 {
@@ -803,7 +1114,12 @@ func main() {
                 s3 = x_shared(&noise_priv, &remote_eph)
                 mix(&mut st, &s3)
                 counter = 0
-                reg = registration(regid, &ident_pub, &skey_pub, &skey_sig)
+                mut reg = []
+                if linked {
+                    reg = login_payload(user_num, device_num)
+                } else {
+                    reg = registration(regid, &ident_pub, &skey_pub, &skey_sig)
+                }
                 payload_enc = encrypt_hs(&st, counter, &reg)
                 auth(&mut st, &payload_enc)
                 counter = counter + 1
@@ -825,7 +1141,7 @@ func main() {
                 enc_key = part(&keys, 0, 32)
                 dec_key = part(&keys, 32, 64)
                 phase = 1
-                say("wa_status", "Gerando QR...")
+                if !linked { say("wa_status", "Gerando QR...") }
             } else {
                 mut none = []
                 plain = open(&dec_key, read_n, &none, &f)
@@ -854,6 +1170,14 @@ func main() {
                 mut pair_ok = 0
                 mut ok = 0
                 mut failed = 0
+                mut stream_err = 0
+                mut dev_jid = []
+                mut notif_id = []
+                mut link_ref = []
+                mut primary_ident = []
+                mut primary_wrapped = []
+                mut error_code = []
+                got = 1
                 mut at = 1
                 while at < recs.len() {
                     kind = recs[at]
@@ -869,9 +1193,32 @@ func main() {
                     if kind == 4 { pair_dev = 1 }
                     if kind == 5 { pair_ok = 1 }
                     if kind == 6 { ok = 1 }
-                    if kind == 7 || kind == 8 { failed = 1 }
+                    if kind == 7 { failed = 1 }
+                    if kind == 8 { stream_err = 1 }
+                    if kind == 9 { dev_jid = part(&data, 0, data.len()) }
+                    if kind == 10 { notif_id = part(&data, 0, data.len()) }
+                    if kind == 11 { link_ref = part(&data, 0, data.len()) }
+                    if kind == 12 { primary_ident = part(&data, 0, data.len()) }
+                    if kind == 13 { primary_wrapped = part(&data, 0, data.len()) }
+                    if kind == 14 { error_code = part(&data, 0, data.len()) }
                     at = next
                 }
+                mut mr = text_bytes("rx len=")
+                snum(&mut mr, body.len())
+                tb_k = text_bytes(" kinds=")
+                append(&mut mr, &tb_k)
+                mut at2 = 1
+                while at2 < recs.len() {
+                    snum(&mut mr, recs[at2])
+                    mr.push(44)
+                    at2 = at2 + 3 + recs[at2 + 1] * 256 + recs[at2 + 2]
+                }
+                tb_h = text_bytes(" head=")
+                append(&mut mr, &tb_h)
+                head = part(&body, 0, 48)
+                hh = hex(&head)
+                append(&mut mr, &hh)
+                dlog(&mut dbg, &log_path, &mr)
                 if pair_dev == 1 && iq_id.len() > 0 {
                     mut nochild = []
                     ack = iq_result(&iq_id, &nochild)
@@ -879,6 +1226,125 @@ func main() {
                     write_n = write_n + 1
                     ack_frame = frame(&sealed, 0)
                     _s = send(ws, &ack_frame)
+                }
+                if phone_mode && pair_dev == 1 && !code_sent {
+                    code_sent = true
+                    salt = random_bytes(32)
+                    iv = random_bytes(16)
+                    key = code_key(&code, &salt)
+                    wrapped_pub = vec_of(Crypto::aesCtr(buf(&key), buf(&iv), buf(&pair_pub)))
+                    mut wrapped = part(&salt, 0, 32)
+                    append(&mut wrapped, &iv)
+                    append(&mut wrapped, &wrapped_pub)
+                    tb_1 = text_bytes("link_code_pairing_wrapped_companion_ephemeral_pub")
+                    mut kids = leaf(&tb_1, &wrapped)
+                    tb_2 = text_bytes("companion_server_auth_key_pub")
+                    k2 = leaf(&tb_2, &noise_pub)
+                    append(&mut kids, &k2)
+                    w_platform = text_bytes("1")
+                    tb_3 = text_bytes("companion_platform_id")
+                    k3 = leaf(&tb_3, &w_platform)
+                    append(&mut kids, &k3)
+                    w_display = text_bytes("Chrome (Windows)")
+                    tb_4 = text_bytes("companion_platform_display")
+                    k4 = leaf(&tb_4, &w_display)
+                    append(&mut kids, &k4)
+                    w_nonce = text_bytes("0")
+                    tb_5 = text_bytes("link_code_pairing_nonce")
+                    k5 = leaf(&tb_5, &w_nonce)
+                    append(&mut kids, &k5)
+                    tb_6 = text_bytes("companion_hello")
+                    reg_node = link_reg(&phone, &tb_6, true, &kids, 5)
+                    tb_7 = text_bytes("mu-link-1")
+                    hello_iq = md_iq(&tb_7, &reg_node)
+                    sealed = seal(&enc_key, write_n, &none, &hello_iq)
+                    write_n = write_n + 1
+                    hello_frame2 = frame(&sealed, 0)
+                    _s = send(ws, &hello_frame2)
+                    mut shown_code = part(&code, 0, 4)
+                    shown_code.push(45)
+                    tail = part(&code, 4, 8)
+                    append(&mut shown_code, &tail)
+                    say("wa_code", as_text(&shown_code))
+                    say("wa_step", "6")
+                    say("wa_state", "Código pronto")
+                    say("wa_status", "No celular: Aparelhos conectados > Conectar aparelho > Conectar com número de telefone. Digite o código.")
+                }
+                link_id = text_bytes("mu-link-1")
+                if phone_mode && same(&iq_id, &link_id) == 1 {
+                    if error_code.len() > 0 {
+                        mut why = text_bytes("O WhatsApp recusou o número (erro ")
+                        append(&mut why, &error_code)
+                        tb_why = text_bytes("). Confira o código do país e o DDD.")
+                        append(&mut why, &tb_why)
+                        say("wa_code", "")
+                        say("wa_step", "4")
+                        say("wa_state", "Número recusado")
+                        say("wa_status", as_text(&why))
+                        return
+                    }
+                    println("LOG link hello accepted")
+                }
+                if phone_mode && code_sent && !code_done && primary_wrapped.len() == 80 && primary_ident.len() == 32 && link_ref.len() > 0 {
+                    code_done = true
+                    if notif_id.len() > 0 {
+                        ack_n = notification_ack(&notif_id)
+                        sealed = seal(&enc_key, write_n, &none, &ack_n)
+                        write_n = write_n + 1
+                        ack_n_frame = frame(&sealed, 0)
+                        _s = send(ws, &ack_n_frame)
+                    }
+                    p_salt = part(&primary_wrapped, 0, 32)
+                    p_iv = part(&primary_wrapped, 32, 48)
+                    p_ct = part(&primary_wrapped, 48, 80)
+                    p_key = code_key(&code, &p_salt)
+                    primary_eph = vec_of(Crypto::aesCtr(buf(&p_key), buf(&p_iv), buf(&p_ct)))
+                    companion_shared = x_shared(&pair_priv, &primary_eph)
+                    bundle_rand = random_bytes(32)
+                    bundle_salt = random_bytes(32)
+                    tb_8 = text_bytes("link_code_pairing_key_bundle_encryption_key")
+                    bundle_key = hkdf_info(&bundle_salt, &companion_shared, &tb_8, 32)
+                    mut bundle_plain = part(&ident_pub, 0, 32)
+                    append(&mut bundle_plain, &primary_ident)
+                    append(&mut bundle_plain, &bundle_rand)
+                    bundle_iv = random_bytes(12)
+                    bundle_ct = vec_of(Crypto::aesGcmSeal(buf(&bundle_key), buf(&bundle_iv), Buffer::alloc(0), buf(&bundle_plain)))
+                    mut bundle = part(&bundle_salt, 0, 32)
+                    append(&mut bundle, &bundle_iv)
+                    append(&mut bundle, &bundle_ct)
+                    identity_shared = x_shared(&ident_priv, &primary_ident)
+                    mut adv_ikm = part(&companion_shared, 0, 32)
+                    append(&mut adv_ikm, &identity_shared)
+                    append(&mut adv_ikm, &bundle_rand)
+                    mut no_salt = []
+                    tb_9 = text_bytes("adv_secret")
+                    adv = hkdf_info(&no_salt, &adv_ikm, &tb_9, 32)
+                    tb_10 = text_bytes("link_code_pairing_wrapped_key_bundle")
+                    mut fkids = leaf(&tb_10, &bundle)
+                    tb_11 = text_bytes("companion_identity_public")
+                    f2 = leaf(&tb_11, &ident_pub)
+                    append(&mut fkids, &f2)
+                    tb_12 = text_bytes("link_code_pairing_ref")
+                    f3 = leaf(&tb_12, &link_ref)
+                    append(&mut fkids, &f3)
+                    tb_13 = text_bytes("companion_finish")
+                    fin_node = link_reg(&phone, &tb_13, false, &fkids, 3)
+                    tb_14 = text_bytes("mu-link-2")
+                    fin_iq = md_iq(&tb_14, &fin_node)
+                    sealed = seal(&enc_key, write_n, &none, &fin_iq)
+                    write_n = write_n + 1
+                    fin_frame = frame(&sealed, 0)
+                    _s = send(ws, &fin_frame)
+                    say("wa_state", "Conectando…")
+                    say("wa_status", "Código aceito. Concluindo o pareamento...")
+                }
+                if logged_in && pair_dev == 0 && iq_id.len() > 0 && same(&iq_id, &passive_id) == 0 {
+                    mut nochild2 = []
+                    pong = iq_result(&iq_id, &nochild2)
+                    sealed = seal(&enc_key, write_n, &none, &pong)
+                    write_n = write_n + 1
+                    pong_frame = frame(&sealed, 0)
+                    _s = send(ws, &pong_frame)
                 }
                 if pair_ok == 1 {
                     details = pb_find(&ident_blob, 1)
@@ -889,6 +1355,8 @@ func main() {
                     _m = Crypto::hmacSha256Into(arg6, arg7, mac_out)
                     expect = vec_of(mac_out)
                     if details.len() == 0 || same(&expect, &mac) == 0 {
+                    tb_dl0 = text_bytes("pair-success: HMAC mismatch")
+                    dlog(&mut dbg, &log_path, &tb_dl0)
                         say("wa_step", "4")
                         say("wa_state", "Falhou")
                         say("wa_status", "O pareamento não confere. Gere um novo QR.")
@@ -904,6 +1372,8 @@ func main() {
                     arg9 = buf(&account_msg)
                     arg10 = buf(&account_sig)
                     if !Crypto::xeddsaVerify(arg8, arg9, arg10) {
+                    tb_dl1 = text_bytes("pair-success: account signature invalid")
+                    dlog(&mut dbg, &log_path, &tb_dl1)
                         say("wa_step", "4")
                         say("wa_state", "Falhou")
                         say("wa_status", "A conta do WhatsApp não autenticou este aparelho.")
@@ -959,6 +1429,26 @@ func main() {
                     append(&mut session, &tmp22)
                     tmp23 = hex(&adv)
                     append(&mut session, &tmp23)
+                    mut jid_user = []
+                    mut jid_dev = []
+                    mut in_dev = 0
+                    mut ji = 0
+                    while ji < dev_jid.len() {
+                        if dev_jid[ji] == 58 {
+                            in_dev = 1
+                        } else if in_dev == 1 {
+                            jid_dev.push(dev_jid[ji])
+                        } else {
+                            jid_user.push(dev_jid[ji])
+                        }
+                        ji = ji + 1
+                    }
+                    tmp_u = text_bytes("\nuser=")
+                    append(&mut session, &tmp_u)
+                    append(&mut session, &jid_user)
+                    tmp_d = text_bytes("\ndevice=")
+                    append(&mut session, &tmp_d)
+                    append(&mut session, &jid_dev)
                     tmp24 = text_bytes("\nphase=linked\n")
                     append(&mut session, &tmp24)
                     mut session_path = part(&dir, 0, dir.len())
@@ -967,38 +1457,81 @@ func main() {
                     arg13 = as_text(&session_path)
                     arg14 = as_text(&session)
                     _w = Fs::writeText(arg13, arg14)
+                    tb_dl2 = text_bytes("pair-success: sign sent, session saved, restarting")
+                    dlog(&mut dbg, &log_path, &tb_dl2)
+                    say("wa_qr", "")
+                    say("wa_step", "1")
+                    say("wa_state", "Conectando…")
+                    say("wa_status", "Pareado. Entrando no WhatsApp...")
+                    restart_job()
+                    return
+                }
+                if ok == 1 && !logged_in {
+                    logged_in = true
+                    tb_dl3 = text_bytes("login: success")
+                    dlog(&mut dbg, &log_path, &tb_dl3)
+                    act = passive_active(&passive_id)
+                    sealed = seal(&enc_key, write_n, &none, &act)
+                    write_n = write_n + 1
+                    act_frame = frame(&sealed, 0)
+                    _s = send(ws, &act_frame)
+                    sync = 10
                     say("wa_qr", "")
                     say("wa_step", "3")
                     say("wa_state", "Conectado")
-                    say("wa_status", "WhatsApp conectado neste aparelho.")
+                    say("wa_status", "Sincronizando conversas...")
+                    say("wa_sync", "10")
+                }
+                if failed == 1 && linked {
+                    // Logged out on the phone: forget the session and show a fresh QR.
+                    _w = Fs::writeText(store_text, "phase=none\n")
+                    say("wa_status", "Sessão encerrada no celular. Gerando um novo QR...")
+                    restart_job()
                     return
                 }
-                if ok == 1 {
-                    say("wa_step", "3")
-                    say("wa_state", "Conectado")
-                    say("wa_status", "WhatsApp conectado.")
-                    return
-                }
-                if failed == 1 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "O WhatsApp recusou a conexão deste cliente.")
+                if failed == 1 || stream_err == 1 {
+                    tb_dl4 = text_bytes("failure or stream error, restarting")
+                    dlog(&mut dbg, &log_path, &tb_dl4)
+                    say("wa_status", "Reconectando ao WhatsApp...")
+                    restart_job()
                     return
                 }
             }
             f = peek_frame(&inbox)
             drop_frame(&mut inbox)
         }
+        // Each incoming frame moves the bar; ~1.5 s of quiet means the server backlog is in.
+        if logged_in && sync > 0 && sync < 100 {
+            if got == 1 {
+                quiet = 0
+                sync = sync + 6
+                if sync > 92 { sync = 92 }
+                mut st_text = []
+                num(&mut st_text, sync)
+                say("wa_sync", as_text(&st_text))
+            } else {
+                quiet = quiet + 1
+                if quiet >= 3 {
+                    sync = 100
+                    say("wa_sync", "100")
+                    say("wa_status", "WhatsApp conectado.")
+                }
+            }
+        }
         // Each ref lives 60 s for the first QR and 20 s after; ticks are ~0.5 s.
         mut limit = 40
         if shown <= 0 { limit = 120 }
-        if ref_count > 0 && (shown < 0 || ticks_on_ref > limit) {
+        if phone_mode && code_sent { idle = 0 }
+        if phone_mode && ticks_on_ref > 360 {
+            // An unused code expires after ~3 minutes; a new connection brings a fresh one.
+            restart_job()
+            return
+        }
+        if !phone_mode && ref_count > 0 && (shown < 0 || ticks_on_ref > limit) {
             shown = shown + 1
             if shown >= ref_count {
-                say("wa_qr", "")
-                say("wa_step", "4")
-                say("wa_state", "QR expirou")
-                say("wa_status", "O QR expirou. Toque em Conectar para gerar outro.")
+                // Out of refs: a new connection brings a fresh batch, so the QR never goes away.
+                restart_job()
                 return
             }
             mut at = 0
@@ -1049,7 +1582,6 @@ func main() {
         }
         ticks_on_ref = ticks_on_ref + 1
     }
-    say("wa_step", "4")
-    say("wa_state", "Falhou")
-    say("wa_status", "O WhatsApp não respondeu. Toque em Conectar para tentar de novo.")
+    say("wa_status", "O WhatsApp não respondeu. Tentando de novo...")
+    restart_job()
 }

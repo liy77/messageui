@@ -22,6 +22,10 @@ view MessageApp() {
   mut wa_qr = signal("")
   mut wa_state = signal("")
   mut wa_status = signal("")
+  mut wa_sync = signal(0)
+  mut wa_mode = signal(0)
+  mut wa_phone = signal("")
+  mut wa_code = signal("")
   mut go_tg = signal(0)
   mut tg_step = signal(0)
   mut tg_qr = signal("")
@@ -36,6 +40,8 @@ view MessageApp() {
   mut theme = signal(0)
   mut lang = signal(0)
   mut notify = signal(1)
+  mut notify_wa = signal(1)
+  mut notify_tg = signal(1)
   mut wall_src = signal("")
   mut wall_blur = signal(0)
   mut go_wall = signal(0)
@@ -43,6 +49,8 @@ view MessageApp() {
   mut wall_show = signal(0)
   mut wall_path = signal("")
   mut wall_msg = signal("")
+  mut tg_api_id = signal("")
+  mut tg_api_hash = signal("")
 
   mut bg0 = signal("#16233A")
   mut bg1 = signal("#090E17")
@@ -71,6 +79,17 @@ view MessageApp() {
   mut t_wa_hint = signal("No celular, abra WhatsApp > Aparelhos conectados > Conectar aparelho.")
   mut t_tg_hint = signal("No celular, abra Telegram > Configurações > Dispositivos > Conectar dispositivo.")
   mut t_connect = signal("Conectar")
+  mut t_browse = signal("Procurar")
+  mut t_wall_hint = signal("Arraste uma imagem para o campo ou use Procurar. A prévia mostra como fica antes de aplicar.")
+  mut t_tg_key = signal("Chave do Telegram")
+  mut t_save = signal("Salvar")
+  mut t_tg_key_hint = signal("Só uma vez: my.telegram.org > API development tools. Fica salva neste computador.")
+  mut t_syncing = signal("Sincronizando conversas")
+  mut t_use_phone = signal("Conectar com número de telefone")
+  mut t_use_qr = signal("Usar QR code")
+  mut t_phone_title = signal("Conectar com número")
+  mut t_phone_hint = signal("Digite o número do WhatsApp com o código do país e o DDD. Depois digite o código no celular.")
+  mut t_get_code = signal("Gerar código")
   mut t_send = signal("Enviar")
   mut t_settings = signal("Configurações")
   mut t_theme = signal("Tema")
@@ -82,6 +101,7 @@ view MessageApp() {
   mut t_th1 = signal("Meia-noite")
   mut t_th2 = signal("Oceano")
   mut t_th3 = signal("Pôr do sol")
+  mut t_th4 = signal("Automático")
   mut t_wall = signal("Papel de parede")
   mut t_blur = signal("Desfoque")
   mut t_apply = signal("Aplicar")
@@ -90,7 +110,7 @@ view MessageApp() {
   ZStack(width: Window.width, height: Window.height, alignment: topLeft) {
     Rectangle(width: Window.width, height: Window.height, gradientFrom: bg0, gradientTo: bg1, gradientDir: diagonal)
     if wall_show == 1 {
-      Image(wall_path, width: Window.width, height: Window.height, fillMode: cover)
+      Image(wall_path, width: Window.width, height: Window.height, fillMode: cover, blur: wall_blur)
       Rectangle(width: Window.width, height: Window.height, fill: #00000040)
     }
 
@@ -117,42 +137,38 @@ view MessageApp() {
         ZStack(width: 68, height: Window.height - 54, alignment: topLeft) {
           Rectangle(width: 68, height: Window.height - 54, radius: 20, gradientFrom: pn0, gradientTo: pn1, gradientDir: vertical, borderWidth: 1, borderColor: pnb)
           VStack(alignment: center, spacing: 10, width: 68, height: Window.height - 54, padding: 12) {
-            ZStack(width: 44, height: 44, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.08, transition: 140, transitionEase: 2) {
-              Rectangle(width: 44, height: 44, radius: 14, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+            ZStack(width: 44, height: 44, alignment: center) {
+              Button(" ", radius: 14, width: 44, height: 44, fillColor: bt0, onClick: { page = 0 })
               Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
-              MouseArea(width: 44, height: 44, onClick: { page = 0 })
             }
             Spacer()
-            ZStack(width: 44, height: 44, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.08, transition: 140, transitionEase: 2) {
+            ZStack(width: 44, height: 44, alignment: center) {
               if account == 1 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: #2C9A6C, gradientTo: #17603F, gradientDir: vertical, borderWidth: 1, borderColor: #45C08C)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: #2C9A6C, onClick: { account = 1; page = 0 })
               }
               if account != 1 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: bt0, onClick: { account = 1; page = 0 })
               }
               Image("assets/icons/whatsapp-rail.png", width: 26, height: 26, fillMode: fit)
-              MouseArea(width: 44, height: 44, onClick: { account = 1; page = 0 })
             }
-            ZStack(width: 44, height: 44, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.08, transition: 140, transitionEase: 2) {
+            ZStack(width: 44, height: 44, alignment: center) {
               if account == 2 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: #3A93D6, gradientTo: #1D5F92, gradientDir: vertical, borderWidth: 1, borderColor: #5BB0EE)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: #3A93D6, onClick: { account = 2; page = 0 })
               }
               if account != 2 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: bt0, onClick: { account = 2; page = 0 })
               }
               Image("assets/icons/telegram-rail.png", width: 26, height: 26, fillMode: fit)
-              MouseArea(width: 44, height: 44, onClick: { account = 2; page = 0 })
             }
             Rectangle(width: 32, height: 1, fill: dv)
-            ZStack(width: 44, height: 44, alignment: center, hoverScale: 1.08, transition: 140, transitionEase: 2) {
+            ZStack(width: 44, height: 44, alignment: center) {
               if page == 1 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: acc, onClick: { page = 1 })
               }
               if page != 1 {
-                Rectangle(width: 44, height: 44, radius: 14, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                Button(" ", radius: 14, width: 44, height: 44, fillColor: bt0, onClick: { page = 1 })
               }
               Image("assets/icons/cog.png", width: 22, height: 22, fillMode: fit, hoverRotate: 120, hoverReach: 11, transition: 620)
-              MouseArea(width: 44, height: 44, onClick: { page = 1 })
             }
           }
         }
@@ -164,14 +180,13 @@ view MessageApp() {
               VStack(alignment: stretch, spacing: 10, width: 272, height: Window.height - 54, padding: 14) {
                 HStack(alignment: center, spacing: 8, height: 36) {
                   Text(t_chats, size: 16, weight: bold, color: #F4F7FA, width: 196, height: 24)
-                  ZStack(width: 34, height: 34, alignment: center, radius: 11, hoverBackground: #FFFFFF1C, hoverScale: 1.1, transition: 140, transitionEase: 2) {
-                    Rectangle(width: 34, height: 34, radius: 11, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                  ZStack(width: 34, height: 34, alignment: center) {
+                    Button(" ", radius: 11, width: 34, height: 34, fillColor: bt0, onClick: { side = 0 })
                     Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
-                    MouseArea(width: 34, height: 34, onClick: { side = 0 })
                   }
                 }
                 Rectangle(width: 244, height: 1, fill: dv)
-                ZStack(width: 244, height: 52, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.02, transition: 140, transitionEase: 2) {
+                ZStack(width: 244, height: 52, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
                   Rectangle(width: 244, height: 52, radius: 14, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
                   if account == 0 {
                     Text(t_add, size: 12, color: #DCE5EE, width: 244, height: 52, align: center, vAlign: center)
@@ -190,10 +205,9 @@ view MessageApp() {
             VStack(alignment: stretch, spacing: 12, padding: 16, width: Window.width - 98 - side * 282, height: Window.height - 54) {
               HStack(alignment: center, spacing: 10, height: 34) {
                 if side == 0 {
-                  ZStack(width: 34, height: 34, alignment: center, radius: 11, hoverBackground: #FFFFFF1C, hoverScale: 1.1, transition: 140, transitionEase: 2) {
-                    Rectangle(width: 34, height: 34, radius: 11, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                  ZStack(width: 34, height: 34, alignment: center) {
+                    Button(" ", radius: 11, width: 34, height: 34, fillColor: bt0, onClick: { side = 1 })
                     Image("assets/icons/sidebar.png", width: 17, height: 17, fillMode: fit)
-                    MouseArea(width: 34, height: 34, onClick: { side = 1 })
                   }
                 }
                 if account == 1 {
@@ -227,7 +241,36 @@ view MessageApp() {
                 Rectangle(width: Window.width - 130 - side * 282, height: 1, fill: dv)
               }
               Spacer()
-              if account != 0 {
+              if account == 1 && wa_step == 3 || account == 2 && tg_step == 3 {
+                VStack(alignment: center, spacing: 14, width: Window.width - 130 - side * 282) {
+                  if account == 1 {
+                    Image("assets/icons/whatsapp.png", width: 64, height: 64, fillMode: fit)
+                    Text(wa_state, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                  }
+                  if account == 2 {
+                    Image("assets/icons/telegram.png", width: 64, height: 64, fillMode: fit)
+                    Text(tg_state, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                  }
+                  if account == 1 && wa_sync < 100 {
+                    Text(t_syncing, size: 13, weight: bold, color: #E6EEF6, width: 320, height: 20, align: center)
+                    ZStack(width: 320, height: 8, alignment: topLeft) {
+                      Rectangle(width: 320, height: 8, radius: 4, fill: #FFFFFF1F)
+                      HStack(alignment: center, spacing: 0, width: 320, height: 8) {
+                        Rectangle(width: wa_sync * 32 / 10, height: 8, radius: 4, fill: #2C9A6C, transition: 220)
+                        Spacer()
+                      }
+                    }
+                    Text("${wa_sync}%", size: 11, color: sub, width: 320, height: 16, align: center)
+                  }
+                  if account == 1 {
+                    Text(wa_status, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
+                  }
+                  if account == 2 {
+                    Text(tg_status, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
+                  }
+                }
+              }
+              if account == 1 && wa_step != 3 && wa_mode == 0 || account == 2 && tg_step != 3 {
                 VStack(alignment: center, spacing: 14, width: Window.width - 130 - side * 282) {
                   ZStack(width: 244, height: 244, alignment: center) {
                     Rectangle(width: 244, height: 244, radius: 24, fill: #F4F7FA)
@@ -239,12 +282,13 @@ view MessageApp() {
                     }
                     if account == 1 && wa_step != 2 || account == 2 && tg_step != 2 {
                       Image("assets/icons/qr-pending.png", width: 204, height: 204, fillMode: fit)
-                      Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
-                      if connect_n == 0 {
+                      if account == 1 && wa_step == 0 && connect_n == 0 || account == 1 && wa_step >= 4 || account == 2 && tg_step == 0 && connect_n == 0 || account == 2 && tg_step >= 4 {
+                        Rectangle(width: 168, height: 34, radius: 17, fill: #16202A)
                         Text(t_qr_tap, size: 12, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
                       }
-                      if connect_n != 0 {
-                        Text(t_qr_wait, size: 11, weight: bold, color: #F4F7FA, width: 168, height: 34, align: center, vAlign: center)
+                      if account == 1 && wa_step == 1 || account == 1 && wa_step == 0 && connect_n != 0 || account == 2 && tg_step == 1 || account == 2 && tg_step == 0 && connect_n != 0 {
+                        Rectangle(width: 84, height: 84, radius: 42, fill: #F4F7FAF2)
+                        Image("assets/icons/spinner.png", width: 52, height: 52, fillMode: fit, spin: 300)
                       }
                     }
                   }
@@ -261,20 +305,54 @@ view MessageApp() {
                   if account == 2 && tg_step == 0 {
                     Text(t_tg_hint, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
                   }
-                  ZStack(width: 160, height: 38, alignment: center, radius: 19, hoverBackground: #FFFFFF1C, hoverScale: 1.05, transition: 140, transitionEase: 2) {
+                  ZStack(width: 160, height: 38, alignment: center) {
                     if account == 1 {
-                      Rectangle(width: 160, height: 38, radius: 19, gradientFrom: #2C9A6C, gradientTo: #17603F, gradientDir: vertical, borderWidth: 1, borderColor: #45C08C)
+                      Button(" ", radius: 19, width: 160, height: 38, fillColor: #2C9A6C, onClick: { connect_n += 1; go_wa += 1 })
                     }
                     if account == 2 {
-                      Rectangle(width: 160, height: 38, radius: 19, gradientFrom: #3A93D6, gradientTo: #1D5F92, gradientDir: vertical, borderWidth: 1, borderColor: #5BB0EE)
+                      Button(" ", radius: 19, width: 160, height: 38, fillColor: #2F8AD0, onClick: { connect_n += 1; go_tg += 1 })
                     }
                     Text(t_connect, size: 13, weight: bold, color: #FFFFFF, width: 160, height: 38, align: center, vAlign: center)
-                    if account == 1 {
-                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1; go_wa += 1 })
+                  }
+                  if account == 1 {
+                    ZStack(width: 280, height: 30, alignment: center) {
+                      Button(" ", radius: 15, width: 280, height: 30, fillColor: #FFFFFF14, onClick: { wa_mode = 1; go_wa += 1 })
+                      Text(t_use_phone, size: 12, weight: bold, color: #E6EEF6, width: 280, height: 30, align: center, vAlign: center)
                     }
-                    if account == 2 {
-                      MouseArea(width: 160, height: 38, onClick: { connect_n += 1; go_tg += 1 })
+                  }
+                }
+              }
+              if account == 1 && wa_step != 3 && wa_mode == 1 {
+                VStack(alignment: center, spacing: 14, width: Window.width - 130 - side * 282) {
+                  ZStack(width: 320, height: 132, alignment: center) {
+                    Rectangle(width: 320, height: 132, radius: 24, fill: #F4F7FA)
+                    if wa_step == 6 {
+                      Text(wa_code, size: 36, weight: bold, color: #16202A, width: 320, height: 132, align: center, vAlign: center)
                     }
+                    if wa_step == 1 {
+                      Image("assets/icons/spinner.png", width: 52, height: 52, fillMode: fit, spin: 300)
+                    }
+                    if wa_step != 6 && wa_step != 1 {
+                      Image("assets/icons/whatsapp.png", width: 56, height: 56, fillMode: fit)
+                    }
+                  }
+                  Text(t_phone_title, size: 18, weight: bold, color: #F7F4EE, width: 420, height: 26, align: center)
+                  if wa_step == 0 || wa_step == 2 {
+                    Text(t_phone_hint, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
+                  }
+                  if wa_step != 0 && wa_step != 2 {
+                    Text(wa_status, size: 13, color: sub, width: 440, height: 40, align: center, wrap: word)
+                  }
+                  HStack(alignment: center, spacing: 10, height: 38) {
+                    TextField(value: wa_phone, placeholder: "+55 11 91234-5678", onChange: { |v| wa_phone = v }, onSubmit: { go_wa += 1 }, width: 220, height: 36)
+                    ZStack(width: 150, height: 38, alignment: center) {
+                      Button(" ", radius: 19, width: 150, height: 38, fillColor: #2C9A6C, onClick: { connect_n += 1; go_wa += 1 })
+                      Text(t_get_code, size: 13, weight: bold, color: #FFFFFF, width: 150, height: 38, align: center, vAlign: center)
+                    }
+                  }
+                  ZStack(width: 200, height: 30, alignment: center) {
+                    Button(" ", radius: 15, width: 200, height: 30, fillColor: #FFFFFF14, onClick: { wa_mode = 0; go_wa += 1 })
+                    Text(t_use_qr, size: 12, weight: bold, color: #E6EEF6, width: 200, height: 30, align: center, vAlign: center)
                   }
                 }
               }
@@ -288,15 +366,14 @@ view MessageApp() {
               Spacer()
               HStack(alignment: center, spacing: 8, height: 40) {
                 TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: Window.width - 306 - side * 282, height: 36)
-                ZStack(width: 40, height: 36, alignment: center, radius: 18, hoverBackground: #FFFFFF1C, hoverScale: 1.08, transition: 140, transitionEase: 2) {
-                  Rectangle(width: 40, height: 36, radius: 18, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                ZStack(width: 40, height: 36, alignment: center) {
+                  Button(" ", radius: 18, width: 40, height: 36, fillColor: bt0, onClick: { rec_n += 1 })
                   if recording == 1 {
                     Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
                   }
                   if recording == 0 {
                     Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
                   }
-                  MouseArea(width: 40, height: 36, onClick: { rec_n += 1 })
                 }
                 ZStack(width: 120, height: 36, alignment: center) {
                   Button(" ", material: "liquid-metal", metalPreset: "chrome", flowSpeed: 0, radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
@@ -318,25 +395,26 @@ view MessageApp() {
                 Image("assets/icons/cog.png", width: 24, height: 24, fillMode: fit, hoverRotate: 90, hoverReach: 8, transition: 620)
                 Text(t_settings, size: 20, weight: bold, color: #F4F7FA, width: 300, height: 28, vAlign: center)
                 Spacer()
-                ZStack(width: 96, height: 32, alignment: center, radius: 16, hoverBackground: #FFFFFF1C, hoverScale: 1.06, transition: 140, transitionEase: 2) {
-                  Rectangle(width: 96, height: 32, radius: 16, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                ZStack(width: 96, height: 32, alignment: center) {
+                  Button(" ", radius: 16, width: 96, height: 32, fillColor: bt0, onClick: { page = 0 })
                   Text(t_back, size: 12, weight: bold, color: #EEF3F8, width: 96, height: 32, align: center, vAlign: center)
-                  MouseArea(width: 96, height: 32, onClick: { page = 0 })
                 }
               }
 
+              Scroll(width: Window.width - 130, height: Window.height - 136) {
+              VStack(alignment: center, spacing: 10, width: Window.width - 130) {
               ZStack(width: 600, height: 132, alignment: topLeft) {
                 Rectangle(width: 600, height: 132, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
                 VStack(alignment: stretch, spacing: 12, padding: 16, width: 600, height: 132) {
                   Text(t_theme, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
                   HStack(alignment: center, spacing: 12, height: 64) {
-                    ZStack(width: 133, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 133, height: 64, radius: 14, gradientFrom: #2A3E57, gradientTo: #090E17, gradientDir: diagonal, borderWidth: 1, borderColor: #3A5070)
+                    ZStack(width: 104, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 104, height: 64, radius: 14, gradientFrom: #2A3E57, gradientTo: #090E17, gradientDir: diagonal, borderWidth: 1, borderColor: #3A5070)
                       if theme == 0 {
-                        Rectangle(width: 133, height: 64, radius: 14, borderWidth: 2, borderColor: #0A84FF)
+                        Rectangle(width: 104, height: 64, radius: 14, borderWidth: 2, borderColor: #0A84FF)
                       }
-                      Text(t_th0, size: 13, weight: bold, color: #F4F7FA, width: 133, height: 64, align: center, vAlign: center)
-                      MouseArea(width: 133, height: 64, onClick: {
+                      Text(t_th0, size: 13, weight: bold, color: #F4F7FA, width: 104, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 104, height: 64, onClick: {
                         theme = 0
                         bg0 = "#16233A"
                         bg1 = "#090E17"
@@ -354,13 +432,13 @@ view MessageApp() {
                         dv = "#2A3748"
                       })
                     }
-                    ZStack(width: 133, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 133, height: 64, radius: 14, gradientFrom: #4A3290, gradientTo: #08050F, gradientDir: diagonal, borderWidth: 1, borderColor: #54439A)
+                    ZStack(width: 104, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 104, height: 64, radius: 14, gradientFrom: #4A3290, gradientTo: #08050F, gradientDir: diagonal, borderWidth: 1, borderColor: #54439A)
                       if theme == 1 {
-                        Rectangle(width: 133, height: 64, radius: 14, borderWidth: 2, borderColor: #8B5CF6)
+                        Rectangle(width: 104, height: 64, radius: 14, borderWidth: 2, borderColor: #8B5CF6)
                       }
-                      Text(t_th1, size: 13, weight: bold, color: #F4F7FA, width: 133, height: 64, align: center, vAlign: center)
-                      MouseArea(width: 133, height: 64, onClick: {
+                      Text(t_th1, size: 13, weight: bold, color: #F4F7FA, width: 104, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 104, height: 64, onClick: {
                         theme = 1
                         bg0 = "#241447"
                         bg1 = "#08050F"
@@ -378,13 +456,13 @@ view MessageApp() {
                         dv = "#33275A"
                       })
                     }
-                    ZStack(width: 133, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 133, height: 64, radius: 14, gradientFrom: #0F6A80, gradientTo: #021219, gradientDir: diagonal, borderWidth: 1, borderColor: #2A7A90)
+                    ZStack(width: 104, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 104, height: 64, radius: 14, gradientFrom: #0F6A80, gradientTo: #021219, gradientDir: diagonal, borderWidth: 1, borderColor: #2A7A90)
                       if theme == 2 {
-                        Rectangle(width: 133, height: 64, radius: 14, borderWidth: 2, borderColor: #22D3EE)
+                        Rectangle(width: 104, height: 64, radius: 14, borderWidth: 2, borderColor: #22D3EE)
                       }
-                      Text(t_th2, size: 13, weight: bold, color: #F4F7FA, width: 133, height: 64, align: center, vAlign: center)
-                      MouseArea(width: 133, height: 64, onClick: {
+                      Text(t_th2, size: 13, weight: bold, color: #F4F7FA, width: 104, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 104, height: 64, onClick: {
                         theme = 2
                         bg0 = "#08465A"
                         bg1 = "#021219"
@@ -402,13 +480,13 @@ view MessageApp() {
                         dv = "#18505F"
                       })
                     }
-                    ZStack(width: 133, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 133, height: 64, radius: 14, gradientFrom: #8A3460, gradientTo: #12070D, gradientDir: diagonal, borderWidth: 1, borderColor: #8E4A70)
+                    ZStack(width: 104, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 104, height: 64, radius: 14, gradientFrom: #8A3460, gradientTo: #12070D, gradientDir: diagonal, borderWidth: 1, borderColor: #8E4A70)
                       if theme == 3 {
-                        Rectangle(width: 133, height: 64, radius: 14, borderWidth: 2, borderColor: #FF7A59)
+                        Rectangle(width: 104, height: 64, radius: 14, borderWidth: 2, borderColor: #FF7A59)
                       }
-                      Text(t_th3, size: 13, weight: bold, color: #F4F7FA, width: 133, height: 64, align: center, vAlign: center)
-                      MouseArea(width: 133, height: 64, onClick: {
+                      Text(t_th3, size: 13, weight: bold, color: #F4F7FA, width: 104, height: 64, align: center, vAlign: center)
+                      MouseArea(width: 104, height: 64, onClick: {
                         theme = 3
                         bg0 = "#4A1832"
                         bg1 = "#12070D"
@@ -426,6 +504,22 @@ view MessageApp() {
                         dv = "#552A44"
                       })
                     }
+                    ZStack(width: 104, height: 64, alignment: center, radius: 14, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 104, height: 64, radius: 14, gradientFrom: acc, gradientTo: bg1, gradientDir: diagonal, borderWidth: 1, borderColor: btb)
+                      if theme == 4 {
+                        Rectangle(width: 104, height: 64, radius: 14, borderWidth: 2, borderColor: acc)
+                      }
+                      VStack(alignment: center, spacing: 2, width: 104, height: 64) {
+                        Spacer()
+                        Text(t_th4, size: 13, weight: bold, color: #F4F7FA, width: 104, height: 18, align: center)
+                        Text("wallpaper", size: 10, color: #F4F7FACC, width: 104, height: 14, align: center)
+                        Spacer()
+                      }
+                      MouseArea(width: 104, height: 64, onClick: {
+                        theme = 4
+                        go_wall += 1
+                      })
+                    }
                   }
                 }
               }
@@ -435,15 +529,8 @@ view MessageApp() {
                 VStack(alignment: stretch, spacing: 12, padding: 16, width: 600, height: 108) {
                   Text(t_lang, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
                   HStack(alignment: center, spacing: 12, height: 40) {
-                    ZStack(width: 178, height: 40, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      if lang == 0 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
-                      }
-                      if lang != 0 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
-                      }
-                      Text("Português", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
-                      MouseArea(width: 178, height: 40, onClick: {
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      Button(" ", radius: 20, width: 178, height: 40, fillColor: bt0, onClick: {
                         lang = 0
                         t_chats = "Conversas"
                         t_add = "Adicione uma conta no trilho."
@@ -457,6 +544,12 @@ view MessageApp() {
                         t_wa_hint = "No celular, abra WhatsApp > Aparelhos conectados > Conectar aparelho."
                         t_tg_hint = "No celular, abra Telegram > Configurações > Dispositivos > Conectar dispositivo."
                         t_connect = "Conectar"
+                        t_syncing = "Sincronizando conversas"
+                        t_use_phone = "Conectar com número de telefone"
+                        t_use_qr = "Usar QR code"
+                        t_phone_title = "Conectar com número"
+                        t_phone_hint = "Digite o número do WhatsApp com o código do país e o DDD. Depois digite o código no celular."
+                        t_get_code = "Gerar código"
                         t_send = "Enviar"
                         t_settings = "Configurações"
                         t_theme = "Tema"
@@ -468,21 +561,24 @@ view MessageApp() {
                         t_th1 = "Meia-noite"
                         t_th2 = "Oceano"
                         t_th3 = "Pôr do sol"
+                        t_th4 = "Automático"
                         t_wall = "Papel de parede"
                         t_blur = "Desfoque"
                         t_apply = "Aplicar"
                         t_remove = "Remover"
+                        t_browse = "Procurar"
+                        t_wall_hint = "Arraste uma imagem para o campo ou use Procurar. A prévia mostra como fica antes de aplicar."
+                        t_tg_key = "Chave do Telegram"
+                        t_save = "Salvar"
+                        t_tg_key_hint = "Só uma vez: my.telegram.org > API development tools. Fica salva neste computador."
                       })
+                      if lang == 0 {
+                        Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
+                      }
+                      Text("Português", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
                     }
-                    ZStack(width: 178, height: 40, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      if lang == 1 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
-                      }
-                      if lang != 1 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
-                      }
-                      Text("English", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
-                      MouseArea(width: 178, height: 40, onClick: {
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      Button(" ", radius: 20, width: 178, height: 40, fillColor: bt0, onClick: {
                         lang = 1
                         t_chats = "Chats"
                         t_add = "Add an account from the rail."
@@ -496,6 +592,12 @@ view MessageApp() {
                         t_wa_hint = "On your phone, open WhatsApp > Linked devices > Link a device."
                         t_tg_hint = "On your phone, open Telegram > Settings > Devices > Link Desktop Device."
                         t_connect = "Connect"
+                        t_syncing = "Syncing chats"
+                        t_use_phone = "Link with phone number"
+                        t_use_qr = "Use QR code"
+                        t_phone_title = "Link with phone number"
+                        t_phone_hint = "Type your WhatsApp number with country and area code, then enter the code on your phone."
+                        t_get_code = "Get code"
                         t_send = "Send"
                         t_settings = "Settings"
                         t_theme = "Theme"
@@ -507,21 +609,24 @@ view MessageApp() {
                         t_th1 = "Midnight"
                         t_th2 = "Ocean"
                         t_th3 = "Sunset"
+                        t_th4 = "Automatic"
                         t_wall = "Wallpaper"
                         t_blur = "Blur"
                         t_apply = "Apply"
                         t_remove = "Remove"
+                        t_browse = "Browse"
+                        t_wall_hint = "Drop an image on the field or use Browse. The preview shows it before you apply."
+                        t_tg_key = "Telegram key"
+                        t_save = "Save"
+                        t_tg_key_hint = "Once only: my.telegram.org > API development tools. Saved on this computer."
                       })
+                      if lang == 1 {
+                        Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
+                      }
+                      Text("English", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
                     }
-                    ZStack(width: 178, height: 40, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
-                      if lang == 2 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
-                      }
-                      if lang != 2 {
-                        Rectangle(width: 178, height: 40, radius: 20, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
-                      }
-                      Text("Español", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
-                      MouseArea(width: 178, height: 40, onClick: {
+                    ZStack(width: 178, height: 40, alignment: center) {
+                      Button(" ", radius: 20, width: 178, height: 40, fillColor: bt0, onClick: {
                         lang = 2
                         t_chats = "Chats"
                         t_add = "Agrega una cuenta desde el riel."
@@ -535,6 +640,12 @@ view MessageApp() {
                         t_wa_hint = "En tu teléfono, abre WhatsApp > Dispositivos vinculados > Vincular."
                         t_tg_hint = "En tu teléfono, abre Telegram > Ajustes > Dispositivos > Vincular dispositivo."
                         t_connect = "Conectar"
+                        t_syncing = "Sincronizando chats"
+                        t_use_phone = "Vincular con número de teléfono"
+                        t_use_qr = "Usar código QR"
+                        t_phone_title = "Vincular con número"
+                        t_phone_hint = "Escribe tu número de WhatsApp con código de país y de área. Luego ingresa el código en el teléfono."
+                        t_get_code = "Obtener código"
                         t_send = "Enviar"
                         t_settings = "Ajustes"
                         t_theme = "Tema"
@@ -546,25 +657,144 @@ view MessageApp() {
                         t_th1 = "Medianoche"
                         t_th2 = "Océano"
                         t_th3 = "Atardecer"
+                        t_th4 = "Automático"
                         t_wall = "Fondo de pantalla"
                         t_blur = "Desenfoque"
                         t_apply = "Aplicar"
                         t_remove = "Quitar"
+                        t_browse = "Buscar"
+                        t_wall_hint = "Arrastra una imagen al campo o usa Buscar. La vista previa la muestra antes de aplicar."
+                        t_tg_key = "Clave de Telegram"
+                        t_save = "Guardar"
+                        t_tg_key_hint = "Solo una vez: my.telegram.org > API development tools. Se guarda en este equipo."
                       })
+                      if lang == 2 {
+                        Rectangle(width: 178, height: 40, radius: 20, borderWidth: 2, borderColor: acc)
+                      }
+                      Text("Español", size: 13, weight: bold, color: #F4F7FA, width: 178, height: 40, align: center, vAlign: center)
                     }
                   }
                 }
               }
 
-              ZStack(width: 600, height: 76, alignment: topLeft) {
-                Rectangle(width: 600, height: 76, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
-                HStack(alignment: center, spacing: 12, padding: 16, width: 600, height: 76) {
-                  VStack(alignment: stretch, spacing: 4, width: 460) {
-                    Text(t_notify, size: 14, weight: bold, color: #F4F7FA, width: 460, height: 20)
-                    Text(t_notify_hint, size: 12, color: sub, width: 460, height: 18)
+              ZStack(width: 600, height: 176, alignment: topLeft) {
+                Rectangle(width: 600, height: 176, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                VStack(alignment: stretch, spacing: 10, padding: 16, width: 600, height: 176) {
+                  HStack(alignment: center, spacing: 12, height: 40) {
+                    VStack(alignment: stretch, spacing: 4, width: 460) {
+                      Text(t_notify, size: 14, weight: bold, color: #F4F7FA, width: 460, height: 20)
+                      Text(t_notify_hint, size: 12, color: sub, width: 460, height: 18)
+                    }
+                    Spacer()
+                    Switch(value: notify, onColor: acc)
                   }
-                  Spacer()
-                  Switch(value: notify, onColor: acc)
+                  Rectangle(width: 568, height: 1, fill: dv)
+                  HStack(alignment: center, spacing: 10, height: 34) {
+                    Image("assets/icons/whatsapp.png", width: 20, height: 20, fillMode: fit)
+                    Text("WhatsApp", size: 13, color: #F4F7FA, width: 200, height: 20, vAlign: center)
+                    Spacer()
+                    Switch(value: notify_wa, onColor: #2C9A6C)
+                  }
+                  HStack(alignment: center, spacing: 10, height: 34) {
+                    Image("assets/icons/telegram.png", width: 20, height: 20, fillMode: fit)
+                    Text("Telegram", size: 13, color: #F4F7FA, width: 200, height: 20, vAlign: center)
+                    Spacer()
+                    Switch(value: notify_tg, onColor: #2F8AD0)
+                  }
+                }
+              }
+
+              ZStack(width: 600, height: 214, alignment: topLeft) {
+                Rectangle(width: 600, height: 214, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                VStack(alignment: stretch, spacing: 10, padding: 16, width: 600, height: 214) {
+                  HStack(alignment: center, spacing: 10, height: 20) {
+                    Text(t_wall, size: 14, weight: bold, color: #F4F7FA, width: 200, height: 20)
+                    Spacer()
+                    if wall_step == 3 {
+                      Text(wall_msg, size: 12, color: #FF8A80, width: 340, height: 20, align: right)
+                    }
+                  }
+                  HStack(alignment: topLeft, spacing: 16, height: 150) {
+                    VStack(alignment: stretch, spacing: 10, width: 312) {
+                      TextField(value: wall_src, placeholder: "Arraste uma foto aqui ou clique em Procurar", onChange: { |v| wall_src = v }, onSubmit: { go_wall += 1 }, width: 312, height: 36)
+                      HStack(alignment: center, spacing: 8, height: 36) {
+                        ZStack(width: 104, height: 36, alignment: center) {
+                          Button(" ", radius: 18, width: 104, height: 36, fillColor: bt0, pickFile: "wall_src", pickFilter: "Imagens|*.png;*.jpg;*.jpeg;*.webp;*.bmp", onClick: { go_wall += 1 })
+                          Text(t_browse, size: 12, weight: bold, color: #F4F7FA, width: 104, height: 36, align: center, vAlign: center)
+                        }
+                        ZStack(width: 96, height: 36, alignment: center) {
+                          Button(" ", radius: 18, width: 96, height: 36, fillColor: acc, onClick: { go_wall += 1; wall_show = 1 })
+                          Text(t_apply, size: 12, weight: bold, color: #F4F7FA, width: 96, height: 36, align: center, vAlign: center)
+                        }
+                        ZStack(width: 96, height: 36, alignment: center) {
+                          Button(" ", radius: 18, width: 96, height: 36, fillColor: bt0, onClick: { wall_show = 0 })
+                          Text(t_remove, size: 12, weight: bold, color: #F4F7FA, width: 96, height: 36, align: center, vAlign: center)
+                        }
+                      }
+                      HStack(alignment: center, spacing: 8, height: 28) {
+                        Text(t_blur, size: 12, color: sub, width: 70, height: 28, vAlign: center)
+                        Slider(bind: wall_blur, min: 0, max: 30, width: 200, fillColor: acc)
+                        Text("${wall_blur}", size: 12, color: sub, width: 26, height: 28, align: right, vAlign: center)
+                      }
+                      Text(t_wall_hint, size: 11, color: sub, width: 312, height: 32, wrap: word)
+                    }
+                    ZStack(width: 240, height: 150, alignment: topLeft, clipRadius: 12) {
+                      Rectangle(width: 240, height: 150, radius: 12, gradientFrom: bg0, gradientTo: bg1, gradientDir: diagonal)
+                      if wall_step == 1 || wall_step == 2 {
+                        Image(wall_path, width: 240, height: 150, fillMode: cover, blur: wall_blur)
+                        Rectangle(width: 240, height: 150, fill: #00000040)
+                      }
+                      HStack(alignment: topLeft, spacing: 4, padding: 6, width: 240, height: 150) {
+                        VStack(alignment: center, spacing: 4, width: 16, height: 138) {
+                          Rectangle(width: 16, height: 16, radius: 5, fill: pn0)
+                          Spacer()
+                          Rectangle(width: 16, height: 16, radius: 5, fill: #2C9A6CD0)
+                          Rectangle(width: 16, height: 16, radius: 5, fill: #2F8AD0D0)
+                          Rectangle(width: 16, height: 16, radius: 5, fill: pn0)
+                        }
+                        VStack(alignment: stretch, spacing: 4, padding: 5, width: 60, height: 138) {
+                          Rectangle(width: 50, height: 6, radius: 3, fill: #F4F7FA90)
+                          Rectangle(width: 50, height: 14, radius: 4, fill: cd0)
+                          Rectangle(width: 50, height: 14, radius: 4, fill: cd0)
+                          Spacer()
+                        }
+                        ZStack(width: 142, height: 138, alignment: topLeft) {
+                          Rectangle(width: 142, height: 138, radius: 6, gradientFrom: pn0, gradientTo: pn1, gradientDir: vertical, borderWidth: 1, borderColor: pnb)
+                          VStack(alignment: stretch, spacing: 5, padding: 7, width: 142, height: 138) {
+                            HStack(alignment: center, spacing: 4, height: 10) {
+                              Rectangle(width: 10, height: 10, radius: 5, fill: #2C9A6C)
+                              Rectangle(width: 44, height: 5, radius: 2, fill: #F4F7FAA0)
+                            }
+                            Rectangle(width: 128, height: 1, fill: dv)
+                            HStack(alignment: center, height: 14) {
+                              Rectangle(width: 70, height: 14, radius: 6, fill: cd0)
+                              Spacer()
+                            }
+                            HStack(alignment: center, height: 14) {
+                              Spacer()
+                              Rectangle(width: 58, height: 14, radius: 6, fill: #2C9A6CE0)
+                            }
+                            HStack(alignment: center, height: 20) {
+                              Rectangle(width: 84, height: 20, radius: 6, fill: cd0)
+                              Spacer()
+                            }
+                            HStack(alignment: center, height: 14) {
+                              Spacer()
+                              Rectangle(width: 46, height: 14, radius: 6, fill: #2C9A6CE0)
+                            }
+                            Spacer()
+                            Rectangle(width: 128, height: 14, radius: 7, fill: #FFFFFF1A, borderWidth: 1, borderColor: #FFFFFF26)
+                          }
+                        }
+                      }
+                      if wall_step == 2 {
+                        ZStack(width: 240, height: 150, alignment: center) {
+                          Rectangle(width: 40, height: 40, radius: 20, fill: #F4F7FAF2)
+                          Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                        }
+                      }
+                    }
+                  }
                 }
               }
 
@@ -572,38 +802,24 @@ view MessageApp() {
                 Rectangle(width: 600, height: 128, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
                 VStack(alignment: stretch, spacing: 10, padding: 16, width: 600, height: 128) {
                   HStack(alignment: center, spacing: 10, height: 20) {
-                    Text(t_wall, size: 14, weight: bold, color: #F4F7FA, width: 200, height: 20)
-                    Spacer()
-                    if wall_step == 2 {
-                      Text("…", size: 12, color: sub, width: 260, height: 20, align: right)
-                    }
-                    if wall_step == 3 {
-                      Text(wall_msg, size: 12, color: #FF8A80, width: 340, height: 20, align: right)
-                    }
+                    Image("assets/icons/telegram.png", width: 18, height: 18, fillMode: fit)
+                    Text(t_tg_key, size: 14, weight: bold, color: #F4F7FA, width: 300, height: 20)
                   }
                   HStack(alignment: center, spacing: 10, height: 36) {
-                    TextField(value: wall_src, placeholder: "C:\\Users\\voce\\Pictures\\foto.jpg", onChange: { |v| wall_src = v }, width: 336, height: 36)
-                    ZStack(width: 100, height: 36, alignment: center, radius: 18, hoverBackground: #FFFFFF1C, hoverScale: 1.05, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 100, height: 36, radius: 18, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
-                      Text(t_apply, size: 12, weight: bold, color: #F4F7FA, width: 100, height: 36, align: center, vAlign: center)
-                      MouseArea(width: 100, height: 36, onClick: { go_wall += 1 })
-                    }
-                    ZStack(width: 100, height: 36, alignment: center, radius: 18, hoverBackground: #FFFFFF1C, hoverScale: 1.05, transition: 140, transitionEase: 2) {
-                      Rectangle(width: 100, height: 36, radius: 18, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
-                      Text(t_remove, size: 12, weight: bold, color: #F4F7FA, width: 100, height: 36, align: center, vAlign: center)
-                      MouseArea(width: 100, height: 36, onClick: { wall_show = 0 })
+                    TextField(value: tg_api_id, placeholder: "api_id", onChange: { |v| tg_api_id = v }, width: 120, height: 36)
+                    TextField(value: tg_api_hash, placeholder: "api_hash", onChange: { |v| tg_api_hash = v }, width: 324, height: 36)
+                    ZStack(width: 104, height: 36, alignment: center) {
+                      Button(" ", radius: 18, width: 104, height: 36, fillColor: #2F8AD0, onClick: { go_tg += 1; account = 2; page = 0 })
+                      Text(t_save, size: 12, weight: bold, color: #F4F7FA, width: 104, height: 36, align: center, vAlign: center)
                     }
                   }
-                  HStack(alignment: center, spacing: 10, height: 28) {
-                    Text(t_blur, size: 12, color: sub, width: 110, height: 28, vAlign: center)
-                    Slider(bind: wall_blur, min: 0, max: 30, width: 380, fillColor: acc)
-                    Text("${wall_blur}", size: 12, color: sub, width: 40, height: 28, align: right, vAlign: center)
-                  }
+                  Text(t_tg_key_hint, size: 11, color: sub, width: 568, height: 18)
                 }
               }
 
-              Spacer()
               Text("MessageUI 0.2", size: 11, color: sub, width: 600, height: 16, align: center)
+              }
+              }
             }
           }
         }

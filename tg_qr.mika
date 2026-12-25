@@ -1,6 +1,7 @@
 // Telegram QR login over MTProto 2.0 (TCP intermediate transport), native AOT.
 // Run: mikasa run --services tg_qr.mika  (started by mui-native from messageui.sidecar)
-// Credentials: <MUI_DATA>/telegram.env with TELEGRAM_API_ID=... and TELEGRAM_API_HASH=...
+// Credentials: Settings (MUI_TG_API_ID / MUI_TG_API_HASH), then <MUI_DATA>/telegram.env,
+// then the environment. Telegram blocks the shared public keys (API_ID_PUBLISHED_FLOOD).
 // (or the same environment variables). They never leave this machine except to Telegram.
 // Reports with SET lines: tg_step 1 connecting, 2 QR on screen, 3 linked, 4 failed,
 // 5 missing credentials; tg_qr (png path), tg_state (pill), tg_status (hint).
@@ -1036,11 +1037,25 @@ func main() {
             api_hash = part(&file_hash, 0, file_hash.len())
         }
     }
+    // Keys typed in Settings win, and are saved so the next launch keeps them.
+    ui_id = env_bytes("MUI_TG_API_ID")
+    ui_hash = env_bytes("MUI_TG_API_HASH")
+    if parse_int(&ui_id) > 0 && ui_hash.len() == 32 {
+        id_bytes = part(&ui_id, 0, ui_id.len())
+        api_hash = part(&ui_hash, 0, ui_hash.len())
+        mut saved = text_bytes("TELEGRAM_API_ID=")
+        append(&mut saved, &ui_id)
+        hash_line = text_bytes("\nTELEGRAM_API_HASH=")
+        append(&mut saved, &hash_line)
+        append(&mut saved, &ui_hash)
+        saved.push(10)
+        _w = Fs::writeText(env_path, as_text(&saved))
+    }
     api_id = parse_int(&id_bytes)
     if api_id == 0 || api_hash.len() == 0 {
         say("tg_step", "5")
-        say("tg_state", "Sem credenciais")
-        println("SET tg_status Crie " + env_path + " com TELEGRAM_API_ID e TELEGRAM_API_HASH (my.telegram.org).")
+        say("tg_state", "Falta a chave")
+        say("tg_status", "Cole seu api_id e api_hash em Configurações > Telegram (uma vez só).")
         return
     }
     report("1", "Conectando…", "Conectando ao Telegram…")
