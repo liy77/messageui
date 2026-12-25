@@ -31,11 +31,18 @@ view MessageApp() {
   mut theme = signal(0)
   mut lang = signal(0)
   mut notify = signal(1)
+  mut wall_src = signal("")
+  mut wall_blur = signal(0)
+  mut go_wall = signal(0)
+  mut wall_step = signal(0)
+  mut wall_show = signal(0)
+  mut wall_path = signal("")
+  mut wall_msg = signal("")
 
   mut bg0 = signal("#16233A")
   mut bg1 = signal("#090E17")
-  mut pn0 = signal("#1B283A")
-  mut pn1 = signal("#121A26")
+  mut pn0 = signal("#1B283ABF")
+  mut pn1 = signal("#121A26BF")
   mut pnb = signal("#2C3D52")
   mut cd0 = signal("#22334A")
   mut cd1 = signal("#19263A")
@@ -70,9 +77,17 @@ view MessageApp() {
   mut t_th1 = signal("Meia-noite")
   mut t_th2 = signal("Oceano")
   mut t_th3 = signal("Pôr do sol")
+  mut t_wall = signal("Papel de parede")
+  mut t_blur = signal("Desfoque")
+  mut t_apply = signal("Aplicar")
+  mut t_remove = signal("Remover")
 
   ZStack(width: Window.width, height: Window.height, alignment: topLeft) {
     Rectangle(width: Window.width, height: Window.height, gradientFrom: bg0, gradientTo: bg1, gradientDir: diagonal)
+    if wall_show == 1 {
+      Image(wall_path, width: Window.width, height: Window.height, fillMode: cover)
+      Rectangle(width: Window.width, height: Window.height, fill: #00000040)
+    }
 
     VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 8, spacing: 8) {
       HStack(alignment: center, spacing: 8, height: 30) {
@@ -281,7 +296,7 @@ view MessageApp() {
         if page == 1 {
           ZStack(width: Window.width - 98, height: Window.height - 54, alignment: topLeft) {
             Rectangle(width: Window.width - 98, height: Window.height - 54, radius: 20, gradientFrom: pn0, gradientTo: pn1, gradientDir: vertical, borderWidth: 1, borderColor: pnb)
-            VStack(alignment: center, spacing: 14, padding: 16, width: Window.width - 98, height: Window.height - 54) {
+            VStack(alignment: center, spacing: 10, padding: 16, width: Window.width - 98, height: Window.height - 54) {
               HStack(alignment: center, spacing: 10, width: 600, height: 40) {
                 Image("assets/icons/cog.png", width: 24, height: 24, fillMode: fit, hoverRotate: 90, hoverReach: 8, transition: 620)
                 Text(t_settings, size: 20, weight: bold, color: #F4F7FA, width: 300, height: 28, vAlign: center)
@@ -308,8 +323,8 @@ view MessageApp() {
                         theme = 0
                         bg0 = "#16233A"
                         bg1 = "#090E17"
-                        pn0 = "#1B283A"
-                        pn1 = "#121A26"
+                        pn0 = "#1B283ABF"
+                        pn1 = "#121A26BF"
                         pnb = "#2C3D52"
                         cd0 = "#22334A"
                         cd1 = "#19263A"
@@ -332,8 +347,8 @@ view MessageApp() {
                         theme = 1
                         bg0 = "#241447"
                         bg1 = "#08050F"
-                        pn0 = "#23193F"
-                        pn1 = "#140E26"
+                        pn0 = "#23193FBF"
+                        pn1 = "#140E26BF"
                         pnb = "#3B2C66"
                         cd0 = "#2D2153"
                         cd1 = "#1F1740"
@@ -356,8 +371,8 @@ view MessageApp() {
                         theme = 2
                         bg0 = "#08465A"
                         bg1 = "#021219"
-                        pn0 = "#0D3C4B"
-                        pn1 = "#072430"
+                        pn0 = "#0D3C4BBF"
+                        pn1 = "#072430BF"
                         pnb = "#1D5A6D"
                         cd0 = "#10495B"
                         cd1 = "#0A3442"
@@ -380,8 +395,8 @@ view MessageApp() {
                         theme = 3
                         bg0 = "#4A1832"
                         bg1 = "#12070D"
-                        pn0 = "#3D1A30"
-                        pn1 = "#23101C"
+                        pn0 = "#3D1A30BF"
+                        pn1 = "#23101CBF"
                         pnb = "#63304F"
                         cd0 = "#4A2139"
                         cd1 = "#33172A"
@@ -436,6 +451,10 @@ view MessageApp() {
                         t_th1 = "Meia-noite"
                         t_th2 = "Oceano"
                         t_th3 = "Pôr do sol"
+                        t_wall = "Papel de parede"
+                        t_blur = "Desfoque"
+                        t_apply = "Aplicar"
+                        t_remove = "Remover"
                       })
                     }
                     ZStack(width: 178, height: 40, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
@@ -471,6 +490,10 @@ view MessageApp() {
                         t_th1 = "Midnight"
                         t_th2 = "Ocean"
                         t_th3 = "Sunset"
+                        t_wall = "Wallpaper"
+                        t_blur = "Blur"
+                        t_apply = "Apply"
+                        t_remove = "Remove"
                       })
                     }
                     ZStack(width: 178, height: 40, alignment: center, hoverScale: 1.04, transition: 140, transitionEase: 2) {
@@ -506,6 +529,10 @@ view MessageApp() {
                         t_th1 = "Medianoche"
                         t_th2 = "Océano"
                         t_th3 = "Atardecer"
+                        t_wall = "Fondo de pantalla"
+                        t_blur = "Desenfoque"
+                        t_apply = "Aplicar"
+                        t_remove = "Quitar"
                       })
                     }
                   }
@@ -521,6 +548,40 @@ view MessageApp() {
                   }
                   Spacer()
                   Switch(value: notify, onColor: acc)
+                }
+              }
+
+              ZStack(width: 600, height: 128, alignment: topLeft) {
+                Rectangle(width: 600, height: 128, radius: 18, gradientFrom: cd0, gradientTo: cd1, gradientDir: vertical, borderWidth: 1, borderColor: cdb)
+                VStack(alignment: stretch, spacing: 10, padding: 16, width: 600, height: 128) {
+                  HStack(alignment: center, spacing: 10, height: 20) {
+                    Text(t_wall, size: 14, weight: bold, color: #F4F7FA, width: 200, height: 20)
+                    Spacer()
+                    if wall_step == 2 {
+                      Text("…", size: 12, color: sub, width: 260, height: 20, align: right)
+                    }
+                    if wall_step == 3 {
+                      Text(wall_msg, size: 12, color: #FF8A80, width: 340, height: 20, align: right)
+                    }
+                  }
+                  HStack(alignment: center, spacing: 10, height: 36) {
+                    TextField(value: wall_src, placeholder: "C:\\Users\\voce\\Pictures\\foto.jpg", onChange: { |v| wall_src = v }, width: 336, height: 36)
+                    ZStack(width: 100, height: 36, alignment: center, radius: 18, hoverBackground: #FFFFFF1C, hoverScale: 1.05, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 100, height: 36, radius: 18, gradientFrom: acc, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: acc)
+                      Text(t_apply, size: 12, weight: bold, color: #F4F7FA, width: 100, height: 36, align: center, vAlign: center)
+                      MouseArea(width: 100, height: 36, onClick: { go_wall += 1 })
+                    }
+                    ZStack(width: 100, height: 36, alignment: center, radius: 18, hoverBackground: #FFFFFF1C, hoverScale: 1.05, transition: 140, transitionEase: 2) {
+                      Rectangle(width: 100, height: 36, radius: 18, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical, borderWidth: 1, borderColor: btb)
+                      Text(t_remove, size: 12, weight: bold, color: #F4F7FA, width: 100, height: 36, align: center, vAlign: center)
+                      MouseArea(width: 100, height: 36, onClick: { wall_show = 0 })
+                    }
+                  }
+                  HStack(alignment: center, spacing: 10, height: 28) {
+                    Text(t_blur, size: 12, color: sub, width: 110, height: 28, vAlign: center)
+                    Slider(bind: wall_blur, min: 0, max: 30, width: 380, fillColor: acc)
+                    Text("${wall_blur}", size: 12, color: sub, width: 40, height: 28, align: right, vAlign: center)
+                  }
                 }
               }
 
