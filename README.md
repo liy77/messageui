@@ -27,6 +27,12 @@ O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `
 
   As variáveis de ambiente com o mesmo nome também servem. `.data/` não entra no git; a chave da sessão fica em `.data/tg-session.txt`. Contas com verificação em duas etapas ainda não entram por aqui.
 - Cada conta troca a lista, a conversa e o estado da conexão.
+- Conversa aberta (`sel`, um job curto do `wa_qr.mika` que só lê o histórico salvo):
+  - as 30 mensagens mais recentes, com resposta citada (`contextInfo.quotedMessage`) acima do texto;
+  - fotos baixadas e decifradas (HKDF `WhatsApp Image Keys`) depois do texto, guardadas em `.data/wa-img-<id>.png`;
+  - visualização única aparece marcada, sem abrir a mídia (o WhatsApp não manda essas mídias para aparelhos conectados);
+  - em grupos onde só administradores enviam (`<announcement/>`), o campo de mensagem fica desativado.
+- Perfil no topo do trilho: foto, nome e número da conta, atalho para configurações e troca entre duas contas do WhatsApp. A conta 2 guarda sessão, histórico e fotos em `.data/wa1/`.
 
 Sessões ficam em `~/.local/share/messageui`, ou em `MESSAGEUI_DATA`. Esses arquivos não entram no git.
 

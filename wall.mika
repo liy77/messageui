@@ -177,6 +177,8 @@ func void say_palette(img: Image) {
     say_mix("bt1", r0, g0, b0, 0, 78, false)
     say_mix("btb", r0, g0, b0, 0, 50, false)
     say_mix("acc", ar, ag, ab, 0, 0, false)
+    say_mix("bme", ar, ag, ab, 0, 0, true)
+    say_mix("bth", r0, g0, b0, 0, 74, true)
     say_mix("sub", r0, g0, b0, 255, 62, false)
     say_mix("dv", r0, g0, b0, 0, 72, false)
 }

@@ -7,7 +7,7 @@ import { Crypto, Binary } from @data
 import { WebSocket } from @ws
 import { Fs, File, env_get_into } from @io
 import { HttpRequest } from @http
-import { qr_png } from qr
+import { qr_png, photo_png } from qr
 
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
@@ -502,6 +502,18 @@ func bool ends_with(v: &Vec<int>, tail: &Vec<int>) {
     return true
 }
 
+// Lowercase snake_case like "all_member_add": a protocol value, not user text.
+func bool mode_token(v: &Vec<int>) {
+    if v.len() == 0 { return true }
+    mut i = 0
+    while i < v.len() {
+        c = v[i]
+        if !(c >= 97 && c <= 122 || c == 95) { return false }
+        i = i + 1
+    }
+    return true
+}
+
 func Vec<int> download(url: &str) {
     mut out = []
     req = HttpRequest::get(url)
@@ -869,9 +881,10 @@ func Vec<int> push_name(hs: &Vec<int>, jid: &Vec<int>) {
     return none
 }
 
-// The newest chats of a HistorySync blob, newest first:
-// [count, then per chat: name length, name, preview length, preview].
-func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int) {
+// The newest chats of a HistorySync blob, newest first, from one tab (Conversation.archived,
+// field 16): [count, then per chat ROW_FIELDS length-prefixed texts: name, last message, jid,
+// info line, unread count].
+func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: int) {
     mut stamps = []
     mut starts = []
     mut ends = []
@@ -883,7 +896,9 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int) {
             conv = part(hs, f[2], f[3])
             id = pb_find(&conv, 1)
             w_status = text_bytes("status@broadcast")
-            if same(&id, &w_status) == 0 {
+            mut arch = pb_find_var(&conv, 16)
+            if arch < 0 { arch = 0 }
+            if same(&id, &w_status) == 0 && arch == archived {
                 mut ts = pb_find_var(&conv, 12)
                 if ts < 0 { ts = pb_find_var(&conv, 5) }
                 stamps.push(ts)
@@ -938,43 +953,529 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int) {
             }
             mp = g[4]
         }
-        shown_name = clean_text(&name, 30)
-        shown_prev = clean_text(&preview, 38)
-        out.push(shown_name.len())
-        append(&mut out, &shown_name)
-        out.push(shown_prev.len())
-        append(&mut out, &shown_prev)
+        shown_name = clean_text(&name, 24)
+        shown_prev = clean_text(&preview, 27)
+        w_group = text_bytes("@g.us")
+        w_grp_info = text_bytes("Grupo")
+        w_contact_info = text_bytes("Contato")
+        pn_label = jid_label(&pn)
+        id_label = jid_label(&id)
+        is_group = ends_with(&id, &w_group)
+        pn_phone = pn.len() > 0 && !ends_with(&pn, &w_lid)
+        id_phone = !ends_with(&id, &w_lid)
+        mut subtitle = []
+        if is_group { append(&mut subtitle, &w_grp_info) }
+        if !is_group && pn_phone { append(&mut subtitle, &pn_label) }
+        if !is_group && !pn_phone && id_phone { append(&mut subtitle, &id_label) }
+        if subtitle.len() == 0 { append(&mut subtitle, &w_contact_info) }
+        mut unread = []
+        uc = pb_find_var(&conv, 6)
+        if uc > 0 { num(&mut unread, uc) }
+        row_field(&mut out, &shown_name)
+        row_field(&mut out, &shown_prev)
+        row_field(&mut out, &id)
+        row_field(&mut out, &subtitle)
+        row_field(&mut out, &unread)
         taken = taken + 1
     }
     out[0] = taken
     return out
 }
 
-// Publishes history_rows output as wa_n plus wc<k> (name) and wm<k> (last message).
-func void show_rows(rows: &Vec<int>, max: int) {
+// Message wrappers (ephemeral 40, view-once 37/55/59, document with caption 53) hold the real Message in field 1.
+func Vec<int> inner_message(m: &Vec<int>) {
+    mut cur = part(m, 0, m.len())
+    mut depth = 0
+    while depth < 4 {
+        mut found = false
+        wraps = [40, 37, 55, 59, 53]
+        mut wi = 0
+        while wi < wraps.len() && !found {
+            wrap_box = pb_find(&cur, wraps[wi])
+            if wrap_box.len() > 0 {
+                inner_msg = pb_find(&wrap_box, 1)
+                if inner_msg.len() > 0 {
+                    cur.truncate(0)
+                    append(&mut cur, &inner_msg)
+                    found = true
+                }
+            }
+            wi = wi + 1
+        }
+        if !found { break }
+        depth = depth + 1
+    }
+    return cur
+}
+
+func bool view_once(m: &Vec<int>) {
+    mut cur = part(m, 0, m.len())
+    eph = pb_find(m, 40)
+    if eph.len() > 0 {
+        eph_inner = pb_find(&eph, 1)
+        cur.truncate(0)
+        append(&mut cur, &eph_inner)
+    }
+    v1 = pb_find(&cur, 37)
+    v2 = pb_find(&cur, 55)
+    v3 = pb_find(&cur, 59)
+    if v1.len() > 0 || v2.len() > 0 || v3.len() > 0 { return true }
+    vo_img = pb_find(&cur, 3)
+    if vo_img.len() > 0 && pb_find_var(&vo_img, 25) == 1 { return true }
+    vo_vid = pb_find(&cur, 9)
+    if vo_vid.len() > 0 && pb_find_var(&vo_vid, 20) == 1 { return true }
+    return false
+}
+
+// Preview of the message this one replies to (contextInfo 17 → quotedMessage 3).
+func Vec<int> quoted_text(m: &Vec<int>) {
+    kinds = [6, 3, 9, 8, 26, 7]
+    mut ki = 0
+    while ki < kinds.len() {
+        sub = pb_find(m, kinds[ki])
+        if sub.len() > 0 {
+            ctx = pb_find(&sub, 17)
+            quoted = pb_find(&ctx, 3)
+            if quoted.len() > 0 {
+                qinner = inner_message(&quoted)
+                return message_preview(&qinner)
+            }
+        }
+        ki = ki + 1
+    }
+    mut none = []
+    return none
+}
+
+// Value of `key` in the sidecar's saved-signal file (key=value lines, backslashes doubled).
+func Vec<int> saved_get(saved: &Vec<int>, key: &Vec<int>) {
+    mut out = []
+    mut pos = 0
+    while pos < saved.len() {
+        mut end = pos
+        while end < saved.len() && saved[end] != 10 { end = end + 1 }
+        mut hit = end - pos > key.len() && saved[pos + key.len()] == 61
+        mut i = 0
+        while hit && i < key.len() {
+            if saved[pos + i] != key[i] { hit = false }
+            i = i + 1
+        }
+        if hit {
+            mut c = pos + key.len() + 1
+            while c < end {
+                if saved[c] == 13 { break }
+                if saved[c] == 92 && c + 1 < end && saved[c + 1] == 92 { c = c + 1 }
+                out.push(saved[c])
+                c = c + 1
+            }
+            return out
+        }
+        pos = end + 1
+    }
+    return out
+}
+
+// The newest `max` messages of chat `jid`, oldest first: [count, then per message fromMe, timestamp,
+// then length-prefixed text, quoted text and thumbnail path].
+func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>) {
+    mut out = [0]
+    if jid.len() == 0 { return out }
+    mut conv = []
+    mut pos = 0
+    while pos < hs.len() {
+        f = pb_next(hs, pos, hs.len())
+        if f.len() == 0 { break }
+        if f[0] == 2 && f[1] == 2 {
+            cand = part(hs, f[2], f[3])
+            cid = pb_find(&cand, 1)
+            if same(&cid, jid) == 1 {
+                append(&mut conv, &cand)
+                break
+            }
+        }
+        pos = f[4]
+    }
+    mut stamps = []
+    mut starts = []
+    mut ends = []
+    mut mp = 0
+    while mp < conv.len() {
+        g = pb_next(&conv, mp, conv.len())
+        if g.len() == 0 { break }
+        if g[0] == 2 && g[1] == 2 {
+            hmsg = part(&conv, g[2], g[3])
+            winfo = pb_find(&hmsg, 1)
+            stamps.push(pb_find_var(&winfo, 3))
+            starts.push(g[2])
+            ends.push(g[3])
+        }
+        mp = g[4]
+    }
+    // Pick the newest `max`, then emit them oldest first.
+    mut picked = []
+    while picked.len() < max {
+        mut best = -1
+        mut k = 0
+        while k < stamps.len() {
+            if stamps[k] > -2 && (best < 0 || stamps[k] > stamps[best]) { best = k }
+            k = k + 1
+        }
+        if best < 0 { break }
+        stamps[best] = -2
+        picked.push(best)
+    }
+    mut j = picked.len() - 1
+    while j >= 0 {
+        hmsg = part(&conv, starts[picked[j]], ends[picked[j]])
+        winfo = pb_find(&hmsg, 1)
+        wkey = pb_find(&winfo, 1)
+        mut mine = pb_find_var(&wkey, 2)
+        if mine < 0 { mine = 0 }
+        raw_body = pb_find(&winfo, 2)
+        once = view_once(&raw_body)
+        body = inner_message(&raw_body)
+        mut text = message_preview(&body)
+        photo = pb_find(&body, 3)
+        photo_key = pb_find(&photo, 8)
+        photo_dp = pb_find(&photo, 11)
+        mut thumb_path = []
+        mut fetch_key = []
+        mut fetch_dp = []
+        if photo_key.len() == 32 && photo_dp.len() > 0 && !once {
+            mid = pb_find(&wkey, 3)
+            mut tp = part(dir, 0, dir.len())
+            tb_tp = text_bytes("/wa-img-")
+            append(&mut tp, &tb_tp)
+            safe_id = hex(&mid)
+            append(&mut tp, &safe_id)
+            tb_png = text_bytes(".png")
+            append(&mut tp, &tb_png)
+            append(&mut thumb_path, &tp)
+            if !Fs::exists(as_text(&tp)) {
+                append(&mut fetch_key, &photo_key)
+                append(&mut fetch_dp, &photo_dp)
+            }
+            // A bare photo shows no label under the picture; captions stay.
+            w_foto = text_bytes("Foto")
+            if same(&text, &w_foto) == 1 { text.truncate(0) }
+        }
+        w_video = text_bytes("Vídeo")
+        if same(&text, &w_video) == 1 { text = text_bytes("▶ Vídeo") }        if once {
+            text = text_bytes("🔒 Visualização única — abra no celular")
+        }
+        quote_raw = quoted_text(&body)
+        if text.len() > 0 || thumb_path.len() > 0 {
+            shown = clean_text(&text, 700)
+            quote = clean_text(&quote_raw, 90)
+            out.push(mine)
+            out.push(pb_find_var(&winfo, 3))
+            row_field(&mut out, &shown)
+            row_field(&mut out, &quote)
+            row_field(&mut out, &thumb_path)
+            row_field(&mut out, &fetch_key)
+            row_field(&mut out, &fetch_dp)
+            out[0] = out[0] + 1
+        }
+        j = j - 1
+    }
+    return out
+}
+
+// MUI_SIGNAL=sel: prints the selected chat's messages as mt<k>/mo<k> and m_n, then exits.
+func void show_chat(dir: &Vec<int>) {
+    sel_v = env_bytes("MUI_SEL")
+    sel = parse_int(&sel_v)
+    mut tab = 0
+    if sel > 100 { tab = 1 }
+    k = sel - tab * 100
+    hist = saved_history(dir)
+    mut names_path = part(dir, 0, dir.len())
+    tb_nf = text_bytes("/wa-names.txt")
+    append(&mut names_path, &tb_nf)
+    mut names = []
+    if Fs::exists(as_text(&names_path)) { names = read_file(as_text(&names_path)) }
+    rows = history_rows(&hist, &names, 30, tab)
+    jid = row_get(&rows, k, 2)
+    // Header and sidebar read these, so the UI needs one block instead of one per chat.
+    sel_name = row_get(&rows, k, 0)
+    say("sn", as_text(&sel_name))
+    sel_ini = initials(&sel_name)
+    sel_pic = pic_path(dir, &jid)
+    if Fs::exists(as_text(&sel_pic)) {
+        say("sp", as_text(&sel_pic))
+        say("sl", "")
+    } else {
+        say("sp", "")
+        say("sl", as_text(&sel_ini))
+    }
+    mut saved_path = base_dir()
+    tb_sv = text_bytes("/messageui.saved")
+    append(&mut saved_path, &tb_sv)
+    mut saved = []
+    if Fs::exists(as_text(&saved_path)) { saved = read_file(as_text(&saved_path)) }
+    mut info_key = []
+    if tab == 1 { info_key.push(97) } else { info_key.push(119) }
+    info_key.push(105)
+    num(&mut info_key, k)
+    mut sel_info = saved_get(&saved, &info_key)
+    if sel_info.len() == 0 { sel_info = row_get(&rows, k, 3) }
+    say("si", as_text(&sel_info))
+    info_key[1] = 100
+    sel_desc = saved_get(&saved, &info_key)
+    say("sd", as_text(&sel_desc))
+    mut ro_file = part(dir, 0, dir.len())
+    tb_rof = text_bytes("/wa-ro.txt")
+    append(&mut ro_file, &tb_rof)
+    mut read_only = false
+    if Fs::exists(as_text(&ro_file)) {
+        ro_all = read_file(as_text(&ro_file))
+        mut rp = 0
+        while rp < ro_all.len() {
+            mut re = rp
+            while re < ro_all.len() && ro_all[re] != 10 { re = re + 1 }
+            ro_line = part(&ro_all, rp, re)
+            if same(&ro_line, &jid) == 1 { read_only = true }
+            rp = re + 1
+        }
+    }
+    if read_only {
+        say("sro", "1")
+        say("can_send", "0")
+        say("draft_ph", "Somente administradores podem enviar mensagens")
+    } else {
+        say("sro", "0")
+        say("can_send", "1")
+        say("draft_ph", "Mensagem")
+    }    lines = chat_lines(&hist, &jid, 30, dir)
+    mut pend = []
     mut at = 1
+    mut n = 1
+    while n <= lines[0] {
+        mut on = text_bytes("mo")
+        num(&mut on, n)
+        mut ov = []
+        num(&mut ov, lines[at])
+        say(as_text(&on), as_text(&ov))
+        // Brasília time (UTC-3), HH:MM.
+        mut day_s = (lines[at + 1] - 10800) % 86400
+        if day_s < 0 { day_s = day_s + 86400 }
+        hh = day_s / 3600
+        mm = (day_s % 3600) / 60
+        mut hv = []
+        if hh < 10 { hv.push(48) }
+        num(&mut hv, hh)
+        hv.push(58)
+        if mm < 10 { hv.push(48) }
+        num(&mut hv, mm)
+        mut hn = text_bytes("mh")
+        num(&mut hn, n)
+        say(as_text(&hn), as_text(&hv))
+        tl = lines[at + 2]
+        tv = part(&lines, at + 3, at + 3 + tl)
+        mut tn = text_bytes("mt")
+        num(&mut tn, n)
+        say(as_text(&tn), as_text(&tv))
+        // Bubble width from the character count (UTF-8 lead bytes), room for the time included.
+        mut chars = 0
+        mut ci = 0
+        while ci < tv.len() {
+            if tv[ci] < 128 || tv[ci] >= 192 { chars = chars + 1 }
+            ci = ci + 1
+        }
+        // Text wraps at 440 px (about 7.5 px per character); each line adds 17 px to the bubble.
+        mut tw = chars * 15 / 2
+        mut lines_n = 1
+        if tw > 440 {
+            lines_n = (tw + 439) / 440
+            tw = 440
+        }
+        mut bw = tw + 84
+        if bw < 110 { bw = 110 }
+        mut text_h = lines_n * 17
+        if chars == 0 { text_h = 14 }
+        mut bh = text_h + 14
+        at_q = at + 3 + tl
+        ql = lines[at_q]
+        qv = part(&lines, at_q + 1, at_q + 1 + ql)
+        at_i = at_q + 1 + ql
+        il = lines[at_i]
+        iv = part(&lines, at_i + 1, at_i + 1 + il)
+        if ql > 0 {
+            bh = bh + 42
+            if bw < 240 { bw = 240 }
+        }
+        if il > 0 {
+            bh = bh + 168
+            if bw < 280 { bw = 280 }
+        }
+        mut qn = text_bytes("mq")
+        num(&mut qn, n)
+        say(as_text(&qn), as_text(&qv))
+        mut in_ = text_bytes("mi")
+        num(&mut in_, n)
+        at_k = at_i + 1 + il
+        if lines[at_k] == 32 {
+            pend.push(n)
+            pend.push(at_i)
+            say(as_text(&in_), "")
+        } else {
+            say(as_text(&in_), as_text(&iv))
+        }
+        mut xn = text_bytes("mx")
+        num(&mut xn, n)
+        mut xv = []
+        num(&mut xv, text_h)
+        say(as_text(&xn), as_text(&xv))
+        mut gn = text_bytes("mg")
+        num(&mut gn, n)
+        mut gv = []
+        num(&mut gv, bh)
+        say(as_text(&gn), as_text(&gv))
+        mut wn = text_bytes("mw")
+        num(&mut wn, n)
+        mut wv = []
+        num(&mut wv, bw)
+        say(as_text(&wn), as_text(&wv))
+        at_d = at_k + 1 + lines[at_k]
+        at = at_d + 1 + lines[at_d]
+        n = n + 1
+    }
+    mut cnt = []
+    num(&mut cnt, lines[0])
+    say("m_n", as_text(&cnt))
+    // Photos arrive after the text, newest first, so the bottom of the chat fills in first.
+    w_img_info = text_bytes("WhatsApp Image Keys")
+    mut pq = pend.len() - 2
+    while pq >= 0 {
+        slot = pend[pq]
+        pi = pend[pq + 1]
+        png_p = part(&lines, pi + 1, pi + 1 + lines[pi])
+        ak = pi + 1 + lines[pi]
+        fk = part(&lines, ak + 1, ak + 33)
+        ad = ak + 33
+        fd = part(&lines, ad + 1, ad + 1 + lines[ad])
+        plain = media_open(&fk, &fd, &w_img_info)
+        if plain.len() > 0 {
+            mut jp = part(&png_p, 0, png_p.len() - 4)
+            tb_jp = text_bytes(".jpg")
+            append(&mut jp, &tb_jp)
+            pbuf = buf(&plain)
+            _pw2 = Fs::writeBytes(as_text(&jp), pbuf)
+            pbuf.free()
+            _pc2 = photo_png(as_text(&jp), as_text(&png_p))
+            _pr2 = Fs::removeFile(as_text(&jp))
+            if Fs::exists(as_text(&png_p)) {
+                mut pin = text_bytes("mi")
+                num(&mut pin, slot)
+                say(as_text(&pin), as_text(&png_p))
+            }
+        }
+        pq = pq - 2
+    }
+}
+
+func void row_field(out: &mut Vec<int>, v: &Vec<int>) {
+    out.push(v.len())
+    append(out, v)
+}
+
+// Field `f` (0 name, 1 last message, 2 jid, 3 info, 4 unread) of row k (1-based), or empty.
+func Vec<int> row_get(rows: &Vec<int>, k: int, f: int) {
+    mut none = []
+    if k < 1 || k > rows[0] { return none }
+    mut at = 1
+    mut i = 0
+    while i < (k - 1) * 5 + f {
+        at = at + 1 + rows[at]
+        i = i + 1
+    }
+    return part(rows, at + 1, at + 1 + rows[at])
+}
+
+// Cached profile photo for a jid: <dir>/wa-pic-<user>.jpg.
+func Vec<int> pic_path(dir: &Vec<int>, jid: &Vec<int>) {
+    mut p = part(dir, 0, dir.len())
+    tb = text_bytes("/wa-pic-")
+    append(&mut p, &tb)
+    mut i = 0
+    while i < jid.len() && jid[i] != 64 {
+        p.push(jid[i])
+        i = i + 1
+    }
+    // mui-native's Image decodes PNG only, so photos are stored converted.
+    tb_j = text_bytes(".png")
+    append(&mut p, &tb_j)
+    return p
+}
+
+// Avatar letters for a chat without a photo: the first letter of the first two words ("livia liv" → "LL").
+func Vec<int> initials(name: &Vec<int>) {
+    mut out = []
+    mut words = 0
+    mut i = 0
+    mut at_start = true
+    while i < name.len() && words < 2 {
+        c = name[i]
+        if c == 32 {
+            at_start = true
+            i = i + 1
+        } else {
+            mut n = 1
+            if c >= 240 { n = 4 } else { if c >= 224 { n = 3 } else { if c >= 192 { n = 2 } } }
+            letter = c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122 || c >= 192 && c < 224
+            if at_start && letter {
+                if c >= 97 && c <= 122 { out.push(c - 32) } else {
+                    mut j = 0
+                    while j < n && i + j < name.len() {
+                        out.push(name[i + j])
+                        j = j + 1
+                    }
+                }
+                words = words + 1
+            }
+            at_start = false
+            i = i + n
+        }
+    }
+    if out.len() == 0 { out.push(35) }
+    return out
+}
+
+func void say_row(tab: int, field: int, k: int, v: &Vec<int>) {
+    mut name = []
+    if tab == 1 { name.push(97) } else { name.push(119) }
+    name.push(field)
+    num(&mut name, k)
+    say(as_text(&name), as_text(v))
+}
+
+// Publishes one tab: wc/wm/wi/wu/wp<k> and wa_n (chats), or ac/am/ai/au/ap<k> and wa_an (archived).
+func void show_rows(rows: &Vec<int>, max: int, tab: int, dir: &Vec<int>) {
     mut k = 1
     while k <= max {
-        mut name = []
-        mut prev = []
-        if k <= rows[0] {
-            nl = rows[at]
-            name = part(rows, at + 1, at + 1 + nl)
-            pl = rows[at + 1 + nl]
-            prev = part(rows, at + 2 + nl, at + 2 + nl + pl)
-            at = at + 2 + nl + pl
-        }
-        mut wc = text_bytes("wc")
-        num(&mut wc, k)
-        say(as_text(&wc), as_text(&name))
-        mut wm = text_bytes("wm")
-        num(&mut wm, k)
-        say(as_text(&wm), as_text(&prev))
+        name = row_get(rows, k, 0)
+        say_row(tab, 99, k, &name)
+        prev = row_get(rows, k, 1)
+        say_row(tab, 109, k, &prev)
+        info = row_get(rows, k, 3)
+        say_row(tab, 105, k, &info)
+        mut unread = row_get(rows, k, 4)
+        if unread.len() == 0 { unread.push(48) }
+        say_row(tab, 117, k, &unread)
+        jid = row_get(rows, k, 2)
+        pp = pic_path(dir, &jid)
+        mut photo = []
+        if jid.len() > 0 && Fs::exists(as_text(&pp)) { append(&mut photo, &pp) }
+        // Labels draw above images, so letters only go on chats without a photo.
+        mut ini = []
+        if photo.len() == 0 { ini = initials(&name) }
+        say_row(tab, 108, k, &ini)
+        say_row(tab, 112, k, &photo)
         k = k + 1
     }
     mut count = []
     num(&mut count, rows[0])
-    say("wa_n", as_text(&count))
+    if tab == 1 { say("wa_an", as_text(&count)) } else { say("wa_n", as_text(&count)) }
 }
 
 // Noise state: hash[0..32] salt[32..64] enc[64..96] dec[96..128].
@@ -1163,7 +1664,8 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
 // 14 error code, 16 urn:xmpp:ping iq, 17 iq t attribute, 20 enc payload, 21 enc type token,
 // 22 message id, 23 message from, 24 message participant, 25/26 from/participant as
 // encoded on the wire (echoed back in receipts and acks), 30 binary content two or more
-// levels deep (app-state snapshot / patch).
+// levels deep (app-state snapshot / patch, group description), 31 an https:// attribute
+// value (profile photo url), 32 a participant node two or more levels deep.
 
 func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     out.push(kind)
@@ -1355,6 +1857,16 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
     if tag == 76 { record_text(out, 6, &s) }
     if tag == 1572 || tag == 5004 { record_text(out, 7, &s) }
     if tag == 157 { record_text(out, 8, &s) }
+    if tag == 5 && depth >= 2 {
+        mut member_mark = []
+        record(out, 32, &member_mark)
+    }
+    if depth == 2 && tag != 5 {
+        mut tag_mark = []
+        tag_mark.push(tag / 256 % 256)
+        tag_mark.push(tag % 256)
+        record(out, 33, &tag_mark)
+    }
     attrs = (size - 1) / 2
     mut i = 0
     while i < attrs {
@@ -1362,6 +1874,9 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         key = tag_code(&s)
         value_at = s[0]
         read_string(d, &mut s)
+        if s[1] == 3 && s.len() > 11 && s[3] == 104 && s[4] == 116 && s[5] == 116 && s[6] == 112 && s[7] == 115 && s[8] == 58 {
+            record_text(out, 31, &s)
+        }
         if key == 6 && tag == 19 && depth == 0 {
             raw_from = part(d, value_at, s[0])
             record(out, 25, &raw_from)
@@ -1558,6 +2073,140 @@ func Vec<int> message_receipt(id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec
     return out
 }
 
+// A JID as JID_PAIR: user, then the server (token 3 for s.whatsapp.net).
+func void enc_jid(out: &mut Vec<int>, jid: &Vec<int>) {
+    mut at = 0
+    while at < jid.len() && jid[at] != 64 { at = at + 1 }
+    user = part(jid, 0, at)
+    server = part(jid, at + 1, jid.len())
+    out.push(250)
+    enc_raw(out, &user)
+    w_sw = text_bytes("s.whatsapp.net")
+    if same(&server, &w_sw) == 1 { out.push(3) } else { enc_raw(out, &server) }
+}
+
+// <iq id xmlns="w:profile:picture" type="get" to="s.whatsapp.net" target=JID>
+//   <picture query="url" type="preview"/></iq>
+func Vec<int> pic_iq(id: &Vec<int>, jid: &Vec<int>) {
+    mut out = [0, 248, 12, 25, 8]
+    enc_raw(&mut out, id)
+    out.push(22)
+    w_ns = text_bytes("w:profile:picture")
+    enc_raw(&mut out, &w_ns)
+    out.push(4)
+    w_get = text_bytes("get")
+    enc_raw(&mut out, &w_get)
+    out.push(17)
+    out.push(3)
+    w_target = text_bytes("target")
+    enc_raw(&mut out, &w_target)
+    enc_jid(&mut out, jid)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(5)
+    w_pic = text_bytes("picture")
+    enc_raw(&mut out, &w_pic)
+    w_query = text_bytes("query")
+    enc_raw(&mut out, &w_query)
+    w_url = text_bytes("url")
+    enc_raw(&mut out, &w_url)
+    out.push(4)
+    w_prev = text_bytes("preview")
+    enc_raw(&mut out, &w_prev)
+    return out
+}
+
+// <iq id xmlns="w:g2" type="get" to=GROUP><query request="interactive"/></iq>
+func Vec<int> group_iq(id: &Vec<int>, jid: &Vec<int>) {
+    mut out = [0, 248, 10, 25, 8]
+    enc_raw(&mut out, id)
+    out.push(22)
+    w_ns = text_bytes("w:g2")
+    enc_raw(&mut out, &w_ns)
+    out.push(4)
+    w_get = text_bytes("get")
+    enc_raw(&mut out, &w_get)
+    out.push(17)
+    enc_jid(&mut out, jid)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(3)
+    w_query = text_bytes("query")
+    enc_raw(&mut out, &w_query)
+    w_req = text_bytes("request")
+    enc_raw(&mut out, &w_req)
+    w_inter = text_bytes("interactive")
+    enc_raw(&mut out, &w_inter)
+    return out
+}
+
+// "mui-pic-T-K" / "mui-grp-T-K" ids: [tab, row] or empty when `id` lacks the prefix.
+func Vec<int> extra_id(id: &Vec<int>, head: &Vec<int>) {
+    mut none = []
+    if !starts_with(id, head) || id.len() < head.len() + 3 { return none }
+    mut out = []
+    out.push(id[head.len()] - 48)
+    tail = part(id, head.len() + 2, id.len())
+    out.push(parse_int(&tail))
+    return out
+}
+
+func Vec<int> extra_name(prefix: &str, tab: int, k: int) {
+    mut id = text_bytes(prefix)
+    num(&mut id, tab)
+    id.push(45)
+    num(&mut id, k)
+    return id
+}
+
+// Photo (when not cached) and group-info requests for one tab's rows, each node
+// length-prefixed (two bytes).
+func Vec<int> extra_iqs(rows: &Vec<int>, tab: int, dir: &Vec<int>) {
+    mut out = []
+    w_group = text_bytes("@g.us")
+    mut k = 1
+    while k <= rows[0] {
+        jid = row_get(rows, k, 2)
+        pp = pic_path(dir, &jid)
+        if !Fs::exists(as_text(&pp)) {
+            pid = extra_name("mui-pic-", tab, k)
+            node = pic_iq(&pid, &jid)
+            out.push(node.len() / 256)
+            out.push(node.len() % 256)
+            append(&mut out, &node)
+        }
+        if ends_with(&jid, &w_group) {
+            gid = extra_name("mui-grp-", tab, k)
+            gnode = group_iq(&gid, &jid)
+            out.push(gnode.len() / 256)
+            out.push(gnode.len() % 256)
+            append(&mut out, &gnode)
+        }
+        k = k + 1
+    }
+    return out
+}
+
+// The saved bootstrap history (inflated), or empty.
+func Vec<int> saved_history(dir: &Vec<int>) {
+    mut none = []
+    mut sp = part(dir, 0, dir.len())
+    tb_sp = text_bytes("/wa-hist-0-1.z")
+    append(&mut sp, &tb_sp)
+    if !Fs::exists(as_text(&sp)) { return none }
+    spk = read_file(as_text(&sp))
+    return inflate_all(&spk)
+}
+
+// Rows of one tab, published to the UI.
+func Vec<int> publish_tab(hist: &Vec<int>, names: &Vec<int>, tab: int, dir: &Vec<int>) {
+    rows = history_rows(hist, names, 30, tab)
+    show_rows(&rows, 30, tab, dir)
+    return rows
+}
+
 // <receipt id=ID type="hist_sync" to=USER@s.whatsapp.net/>: this history chunk is stored.
 func Vec<int> hist_receipt(id: &Vec<int>, user: &Vec<int>) {
     mut out = [0, 248, 7, 7, 8]
@@ -1621,7 +2270,7 @@ func Vec<int> code_key(code: &Vec<int>, salt: &Vec<int>) {
 }
 
 // mui-native passes the UI's .data folder as MUI_DATA; MESSAGEUI_DATA overrides it by hand.
-func Vec<int> data_dir() {
+func Vec<int> base_dir() {
     b = Buffer::alloc(1024)
     mut out = text_bytes(".data")
     n = env_get_into("MESSAGEUI_DATA", b)
@@ -1632,6 +2281,19 @@ func Vec<int> data_dir() {
         if m > 0 { out = vec_of(b.slice(0, m)) }
     }
     b.free()
+    return out
+}
+
+// Each WhatsApp account keeps its session, history and photos apart: slot 0 in the data folder, slot N in wa<N>.
+func Vec<int> data_dir() {
+    mut out = base_dir()
+    slot_v = env_bytes("MUI_WA_SLOT")
+    slot = parse_int(&slot_v)
+    if slot > 0 {
+        tb_slot = text_bytes("/wa")
+        append(&mut out, &tb_slot)
+        num(&mut out, slot)
+    }
     return out
 }
 
@@ -1674,7 +2336,8 @@ func Vec<int> receive_next(ws: WebSocket) {
         mut n = ws.receivePart(piece)
         out.push(0)
         while n > 0 {
-            got = vec_of(piece.slice(0, n))
+            whole = piece.toBytes()
+            got = part(&whole, 0, n)
             append(&mut out, &got)
             total = total + n
             n = ws.receivePart(piece)
@@ -1685,7 +2348,9 @@ func Vec<int> receive_next(ws: WebSocket) {
     }
     out.push(msg.status)
     if msg.status > 0 {
-        got = vec_of(rx.slice(0, msg.status))
+        // Copy to a Vec, not a pool slice: rx plus a ~256 KiB slice would fill the 512 KiB pool.
+        whole = rx.toBytes()
+        got = part(&whole, 0, msg.status)
         append(&mut out, &got)
     }
     rx.free()
@@ -1798,22 +2463,26 @@ func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int
                         append(&mut np, &tb_np)
                         mut names = []
                         if Fs::exists(as_text(&np)) { names = read_file(as_text(&np)) }
-                        rows = history_rows(&hist, &names, 12)
-                        mut ra = 1
-                        mut rk = 0
-                        while rk < rows[0] {
-                            nl = rows[ra]
-                            rname = part(&rows, ra + 1, ra + 1 + nl)
-                            pl = rows[ra + 1 + nl]
-                            rprev = part(&rows, ra + 2 + nl, ra + 2 + nl + pl)
-                            mut rl = text_bytes("  chat: ")
-                            append(&mut rl, &rname)
-                            tb_sep = text_bytes(" | ")
-                            append(&mut rl, &tb_sep)
-                            append(&mut rl, &rprev)
-                            println(as_text(&rl))
-                            ra = ra + 2 + nl + pl
-                            rk = rk + 1
+                        mut tab = 0
+                        while tab < 2 {
+                            rows = history_rows(&hist, &names, 6, tab)
+                            mut rk = 1
+                            while rk <= rows[0] {
+                                mut rl = text_bytes("  chat")
+                                num(&mut rl, tab)
+                                rl.push(32)
+                                mut rf = 0
+                                while rf < 5 {
+                                    fv = row_get(&rows, rk, rf)
+                                    append(&mut rl, &fv)
+                                    tb_sep = text_bytes(" | ")
+                                    append(&mut rl, &tb_sep)
+                                    rf = rf + 1
+                                }
+                                println(as_text(&rl))
+                                rk = rk + 1
+                            }
+                            tab = tab + 1
                         }
                     }
                 }
@@ -1872,6 +2541,13 @@ func main() {
     if same(&phase_v, &linked_word) == 1 && user_num > 0 && np_saved.len() == 32 && ip_saved.len() == 32 && sk_saved.len() == 32 {
         linked = true
     }
+    // The sel job only reads the saved history: it must not touch the connection state.
+    sig_v = env_bytes("MUI_SIGNAL")
+    w_sel = text_bytes("sel")
+    if same(&sig_v, &w_sel) == 1 {
+        show_chat(&dir)
+        return
+    }
     // Phone-number linking (wa_mode 1): an 8-character code typed on the phone replaces the QR.
     mode_v = env_bytes("MUI_WA_MODE")
     phone_raw = env_bytes("MUI_WA_PHONE")
@@ -1916,6 +2592,16 @@ func main() {
     append(&mut m0, &tb_us)
     append(&mut m0, &user_v)
     dlog(&mut dbg, &log_path, &m0)
+    if linked { say("wa_linked", "1") } else { say("wa_linked", "0") }
+    sig_kind = env_bytes("MUI_SIGNAL")
+    w_sel_kind = text_bytes("sel")
+    if !linked && same(&sig_kind, &w_sel_kind) == 0 {
+        say("wa_n", "0")
+        say("wa_an", "0")
+        say("me_n", "Nova conta")
+        say("me_id", "Leia o QR para entrar")
+        say("me_p", "")
+    }
     say("wa_step", "1")
     say("wa_state", "Conectando…")
     if linked {
@@ -1938,6 +2624,8 @@ func main() {
     arg4 = buf(&ident_priv)
     arg5 = buf(&signed)
     skey_sig = vec_of(Crypto::xeddsaSign(arg4, arg5))
+    arg4.free()
+    arg5.free()
     rid = random_bytes(2)
     mut regid = (rid[0] * 256 + rid[1]) % 16384
     if rid_v.len() > 0 { regid = parse_int(&rid_v) }
@@ -2009,6 +2697,12 @@ func main() {
     mut names = []
     if Fs::exists(as_text(&names_path)) { names = read_file(as_text(&names_path)) }
     mut app_sent = false
+    mut rows0 = []
+    rows0.push(0)
+    mut rows1 = []
+    rows1.push(0)
+    mut want_extras = false
+    mut ro_text = []
     app_iq_id = text_bytes("mui-app-state-1")
     mut sync = 0
     mut quiet = 0
@@ -2115,17 +2809,11 @@ func main() {
                 }
                 mut body = part(&plain, 1, plain.len())
                 if (plain[0] / 2) % 2 == 1 {
-                    // The managed Buffer pool is 512 KiB in total, shared with `packed`.
-                    packed = buf(&body)
-                    mut out_cap = 507904 - body.len()
-                    if out_cap < 4096 { out_cap = 4096 }
-                    out_buf = Buffer::alloc(out_cap)
-                    n = Binary::zlibDecompressInto(packed, out_buf)
-                    packed.free()
-                    if n > 0 {
-                        body = vec_of(out_buf.slice(0, n))
+                    inflated = inflate_all(&body)
+                    if inflated.len() > 0 {
+                        body.truncate(0)
+                        append(&mut body, &inflated)
                     }
-                    out_buf.free()
                 }
                 mut recs = [0]
                 read_node(&body, &mut recs, 0)
@@ -2151,6 +2839,9 @@ func main() {
                 mut from_raw = []
                 mut part_raw = []
                 mut app_blobs = []
+                mut pic_url = []
+                mut members = 0
+                mut grp_tags = []
                 got = 1
                 mut at = 1
                 while at < recs.len() {
@@ -2183,6 +2874,11 @@ func main() {
                     if kind == 23 { msg_from = part(&data, 0, data.len()) }
                     if kind == 25 { from_raw = part(&data, 0, data.len()) }
                     if kind == 26 { part_raw = part(&data, 0, data.len()) }
+                    if kind == 31 && pic_url.len() == 0 { pic_url = part(&data, 0, data.len()) }
+                    if kind == 32 { members = members + 1 }
+                    if kind == 33 {
+                        grp_tags.push(data[0] * 256 + data[1])
+                    }
                     if kind == 30 {
                         app_blobs.push(data.len())
                         append(&mut app_blobs, &data)
@@ -2488,6 +3184,38 @@ func main() {
                     say("wa_state", "Conectado")
                     say("wa_status", "Sincronizando conversas...")
                     say("wa_sync", "10")
+                    // The phone sends the history once; later logins read the saved copy.
+                    login_hist = saved_history(&dir)
+                    mut me_jid = part(&user_v, 0, user_v.len())
+                    tb_mes = text_bytes("@s.whatsapp.net")
+                    append(&mut me_jid, &tb_mes)
+                    me_label = jid_label(&me_jid)
+                    mut me_name = push_name(&login_hist, &me_jid)
+                    if me_name.len() == 0 { me_name = text_bytes("Meu WhatsApp") }
+                    say("me_n", as_text(&me_name))
+                    say("me_id", as_text(&me_label))
+                    me_pic = pic_path(&dir, &me_jid)
+                    if Fs::exists(as_text(&me_pic)) {
+                        say("me_p", as_text(&me_pic))
+                    } else {
+                        me_iq_id = text_bytes("mui-me")
+                        me_node = pic_iq(&me_iq_id, &me_jid)
+                        me_sealed = seal(&enc_key, write_n, &none, &me_node)
+                        write_n = write_n + 1
+                        me_frame = frame(&me_sealed, 0)
+                        _ms = send(ws, &me_frame)
+                    }                    if login_hist.len() > 0 {
+                        lr0 = publish_tab(&login_hist, &names, 0, &dir)
+                        rows0.truncate(0)
+                        append(&mut rows0, &lr0)
+                        lr1 = publish_tab(&login_hist, &names, 1, &dir)
+                        rows1.truncate(0)
+                        append(&mut rows1, &lr1)
+                        sync = 100
+                        say("wa_sync", "100")
+                        say("wa_status", "WhatsApp conectado.")
+                        want_extras = true
+                    }
                 }
                 // The phone's history sync: the first chunk carries the chats inline (zlib).
                 if logged_in && enc_t == 83 && enc_payload.len() > 0 {
@@ -2508,7 +3236,15 @@ func main() {
                         mut chunk = pb_find_var(&hs_note, 7)
                         if chunk < 0 { chunk = 0 }
                         mut packed = pb_find(&hs_note, 11)
-                        if packed.len() == 0 { packed = history_packed(&hs_note) }
+                        file_len = pb_find_var(&hs_note, 2)
+                        mut hn = text_bytes("history note type=")
+                        num(&mut hn, sync_type)
+                        tb_hn = text_bytes(" len=")
+                        append(&mut hn, &tb_hn)
+                        num(&mut hn, file_len)
+                        dlog(&mut dbg, &log_path, &hn)
+                        // The Buffer pool is 512 KiB: only the bootstrap chunk is fetched, and only when it fits.
+                        if packed.len() == 0 && sync_type == 0 && file_len < 400000 { packed = history_packed(&hs_note) }
                         if packed.len() > 0 {
                             mut hp = part(&dir, 0, dir.len())
                             tb_hp = text_bytes("/wa-hist-")
@@ -2525,8 +3261,13 @@ func main() {
                         if sync_type == 0 && packed.len() > 0 {
                             say("wa_status", "Carregando conversas...")
                             hist = inflate_all(&packed)
-                            rows = history_rows(&hist, &names, 10)
-                            show_rows(&rows, 10)
+                            br0 = publish_tab(&hist, &names, 0, &dir)
+                            rows0.truncate(0)
+                            append(&mut rows0, &br0)
+                            br1 = publish_tab(&hist, &names, 1, &dir)
+                            rows1.truncate(0)
+                            append(&mut rows1, &br1)
+                            want_extras = true
                             sync = 100
                             say("wa_sync", "100")
                             say("wa_status", "WhatsApp conectado.")
@@ -2566,26 +3307,10 @@ func main() {
                         bl = app_blobs[bi]
                         blob = part(&app_blobs, bi + 1, bi + 1 + bl)
                         bi = bi + 1 + bl
-                        mut bd = text_bytes("app-state blob len=")
-                        num(&mut bd, blob.len())
-                        tb_bh = text_bytes(" fields: ")
-                        append(&mut bd, &tb_bh)
-                        bds = pb_summary(&blob)
-                        bdc = part(&bds, 0, 200)
-                        append(&mut bd, &bdc)
-                        dlog(&mut dbg, &log_path, &bd)
                         if blob.len() > 34 && blob[0] == 10 && blob[1] == 32 {
                             smk = pb_find(&blob, 1)
                             spath = pb_find(&blob, 2)
                             snap = media_open(&smk, &spath, &w_ask)
-                            mut sd = text_bytes("app-state snapshot=")
-                            num(&mut sd, snap.len())
-                            tb_sf = text_bytes(" fields: ")
-                            append(&mut sd, &tb_sf)
-                            sds = pb_summary(&snap)
-                            sdc = part(&sds, 0, 200)
-                            append(&mut sd, &sdc)
-                            dlog(&mut dbg, &log_path, &sd)
                             app_names(&snap, 2, false, &app_keys, &mut fresh)
                         } else {
                             app_names(&blob, 2, true, &app_keys, &mut fresh)
@@ -2604,16 +3329,124 @@ func main() {
                     if fresh.len() > 0 {
                         names = fresh
                         _nw = Fs::writeText(as_text(&names_path), as_text(&names))
-                        mut sp = part(&dir, 0, dir.len())
-                        tb_sp = text_bytes("/wa-hist-0-1.z")
-                        append(&mut sp, &tb_sp)
-                        if Fs::exists(as_text(&sp)) {
-                            spk = read_file(as_text(&sp))
-                            shist = inflate_all(&spk)
-                            srows = history_rows(&shist, &names, 10)
-                            show_rows(&srows, 10)
+                        names_hist = saved_history(&dir)
+                        if names_hist.len() > 0 {
+                            nr0 = publish_tab(&names_hist, &names, 0, &dir)
+                            rows0.truncate(0)
+                            append(&mut rows0, &nr0)
+                            nr1 = publish_tab(&names_hist, &names, 1, &dir)
+                            rows1.truncate(0)
+                            append(&mut rows1, &nr1)
                         }
                     }
+                }
+                // Photos and group details for the listed chats.
+                if logged_in && want_extras {
+                    want_extras = false
+                    mut list = extra_iqs(&rows0, 0, &dir)
+                    more = extra_iqs(&rows1, 1, &dir)
+                    append(&mut list, &more)
+                    mut li = 0
+                    while li + 2 <= list.len() {
+                        ln = list[li] * 256 + list[li + 1]
+                        node = part(&list, li + 2, li + 2 + ln)
+                        li = li + 2 + ln
+                        x_sealed = seal(&enc_key, write_n, &none, &node)
+                        write_n = write_n + 1
+                        x_frame = frame(&x_sealed, 0)
+                        _xs = send(ws, &x_frame)
+                    }
+                }
+                w_me = text_bytes("mui-me")
+                if same(&iq_id, &w_me) == 1 && pic_url.len() > 0 {
+                    mut my_jid = part(&user_v, 0, user_v.len())
+                    tb_myj = text_bytes("@s.whatsapp.net")
+                    append(&mut my_jid, &tb_myj)
+                    my_photo = download(as_text(&pic_url))
+                    if my_photo.len() > 0 {
+                        my_png = pic_path(&dir, &my_jid)
+                        mut my_jpg = part(&my_png, 0, my_png.len() - 4)
+                        tb_myjpg = text_bytes(".jpg")
+                        append(&mut my_jpg, &tb_myjpg)
+                        mb = buf(&my_photo)
+                        _mw = Fs::writeBytes(as_text(&my_jpg), mb)
+                        mb.free()
+                        _mc = photo_png(as_text(&my_jpg), as_text(&my_png))
+                        _mr = Fs::removeFile(as_text(&my_jpg))
+                        if Fs::exists(as_text(&my_png)) { say("me_p", as_text(&my_png)) }
+                    }
+                }
+                w_mp = text_bytes("mui-pic-")                pic_row = extra_id(&iq_id, &w_mp)
+                if pic_row.len() == 2 && pic_url.len() > 0 {
+                    pj0 = row_get(&rows0, pic_row[1], 2)
+                    pj1 = row_get(&rows1, pic_row[1], 2)
+                    mut pjid = []
+                    if pic_row[0] == 1 { append(&mut pjid, &pj1) } else { append(&mut pjid, &pj0) }
+                    photo = download(as_text(&pic_url))
+                    mut pl = text_bytes("photo bytes=")
+                    num(&mut pl, photo.len())
+                    dlog(&mut dbg, &log_path, &pl)
+                    if pjid.len() > 0 && photo.len() > 0 {
+                        pp = pic_path(&dir, &pjid)
+                        mut pjpg = part(&pp, 0, pp.len() - 4)
+                        tb_pj = text_bytes(".jpg")
+                        append(&mut pjpg, &tb_pj)
+                        pb = buf(&photo)
+                        _pw = Fs::writeBytes(as_text(&pjpg), pb)
+                        pb.free()
+                        pic_status = photo_png(as_text(&pjpg), as_text(&pp))
+                        _rj = Fs::removeFile(as_text(&pjpg))
+                        if pic_status == 0 {
+                            mut no_ini = []
+                            say_row(pic_row[0], 108, pic_row[1], &no_ini)
+                            say_row(pic_row[0], 112, pic_row[1], &pp)
+                        }
+                    }
+                }
+                w_mg = text_bytes("mui-grp-")
+                grp_row = extra_id(&iq_id, &w_mg)
+                if grp_row.len() == 2 && members > 0 {
+                    mut ginfo = text_bytes("Grupo · ")
+                    num(&mut ginfo, members)
+                    tb_gm = text_bytes(" participantes")
+                    append(&mut ginfo, &tb_gm)
+                    say_row(grp_row[0], 105, grp_row[1], &ginfo)
+                    // <announcement/> (double token 1456): only admins can send.
+                    mut announce = false
+                    mut gti = 0
+                    while gti < grp_tags.len() {
+                        if grp_tags[gti] == 1456 { announce = true }
+                        gti = gti + 1
+                    }
+                    if announce {
+                        gj0 = row_get(&rows0, grp_row[1], 2)
+                        gj1 = row_get(&rows1, grp_row[1], 2)
+                        if grp_row[0] == 1 { append(&mut ro_text, &gj1) } else { append(&mut ro_text, &gj0) }
+                        ro_text.push(10)
+                        mut ro_path = part(&dir, 0, dir.len())
+                        tb_ro = text_bytes("/wa-ro.txt")
+                        append(&mut ro_path, &tb_ro)
+                        _rw = Fs::writeText(as_text(&ro_path), as_text(&ro_text))
+                    }                    mut gdesc = []
+                    // Content blobs also carry mode tokens (member_add_mode → "all_member_add"); the body is the longest real text.
+                    mut gi = 0
+                    mut best_at = -1
+                    mut best_len = 0
+                    while gi < app_blobs.len() {
+                        gl = app_blobs[gi]
+                        gcand = part(&app_blobs, gi + 1, gi + 1 + gl)
+                        if gl > best_len && !mode_token(&gcand) {
+                            best_at = gi
+                            best_len = gl
+                        }
+                        gi = gi + 1 + gl
+                    }
+                    if best_at >= 0 {
+                        graw = part(&app_blobs, best_at + 1, best_at + 1 + best_len)
+                        gclean = clean_text(&graw, 600)
+                        append(&mut gdesc, &gclean)
+                    }
+                    say_row(grp_row[0], 100, grp_row[1], &gdesc)
                 }
                 // Confirm every message so the phone sends the next history chunk.
                 if logged_in && msg_id.len() > 0 && from_raw.len() > 0 {

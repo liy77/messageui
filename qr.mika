@@ -428,3 +428,13 @@ func int qr_png(text: &str, path: &str, scale: int) {
     pixels.free()
     return result
 }
+
+// Profile photos: mui-native's Image decodes PNG only, so WhatsApp's JPEGs are re-encoded.
+// Re-encodes the JPEG at `jpg` as a PNG at `png`; 0 on success.
+func int photo_png(jpg: &str, png: &str) {
+    mut saved = -1
+    photo_img = Image::open(jpg)
+    if photo_img.valid() { saved = photo_img.savePng(png) }
+    _i = photo_img.close()
+    return saved
+}

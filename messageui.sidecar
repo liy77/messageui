@@ -1,6 +1,7 @@
 # signal(inputs): command  (run by mui-native when the signal changes; signal! also runs at launch)
-go_wa!(go_wa, wa_mode, wa_phone): mikasa run --services wa_qr.mika
+go_wa!(go_wa, wa_mode, wa_phone, wa_slot): mikasa run --services wa_qr.mika
 go_tg!(go_tg): mikasa run --services tg_qr.mika
 go_wall(wall_src, wall_path, theme): mikasa run --services wall.mika
 # kept in .data/messageui.saved across restarts
-save: account, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, wa_mode, wa_phone, wa_n, wc*, wm*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, sub, dv, t_*
+save: account, wa_slot, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, wa_mode, wa_phone, wa_n, wa_an, wa_tab, wa_linked, wc*, wm*, wi*, wu*, wp*, wd*, wl*, ac*, am*, ai*, au*, ap*, ad*, al*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, bme, bth, me_n, me_id, me_p, sub, dv, t_*
+sel(sel, wa_slot): mikasa run --services wa_qr.mika
