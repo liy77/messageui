@@ -1,0 +1,1070 @@
+// Telegram QR login over MTProto 2.0 (TCP intermediate transport), native AOT.
+// Run: mikasa run --services tg_qr.mika  (started by mui-native from messageui.sidecar)
+// Credentials: <MUI_DATA>/telegram.env with TELEGRAM_API_ID=... and TELEGRAM_API_HASH=...
+// (or the same environment variables). They never leave this machine except to Telegram.
+// Reports with SET lines: tg_step 1 connecting, 2 QR on screen, 3 linked, 4 failed,
+// 5 missing credentials; tg_qr (png path), tg_state (pill), tg_status (hint).
+
+import { Buffer } from @buffer
+import { Crypto, Binary } from @data
+import { Fs, env_get_into } from @io
+import { TcpSocket } from @tcp
+import { System } from @system
+import { qr_png } from qr
+
+func void say(name: &str, value: &str) {
+    println("SET " + name + " " + value)
+}
+
+func void report(step: &str, state: &str, status: &str) {
+    say("tg_step", step)
+    say("tg_state", state)
+    say("tg_status", status)
+}
+
+// ---- bytes ----
+
+func Vec<int> part(v: &Vec<int>, a: int, b: int) {
+    mut out = []
+    mut i = a
+    while i < b {
+        out.push(v[i])
+        i = i + 1
+    }
+    return out
+}
+
+func void append(dst: &mut Vec<int>, src: &Vec<int>) {
+    mut i = 0
+    while i < src.len() {
+        dst.push(src[i])
+        i = i + 1
+    }
+}
+
+func Vec<int> join(a: &Vec<int>, b: &Vec<int>) {
+    mut out = part(a, 0, a.len())
+    append(&mut out, b)
+    return out
+}
+
+func Vec<int> xor(a: &Vec<int>, b: &Vec<int>) {
+    mut out = []
+    mut i = 0
+    while i < a.len() {
+        out.push(a[i] ^ b[i])
+        i = i + 1
+    }
+    return out
+}
+
+func Vec<int> reversed(v: &Vec<int>) {
+    mut out = []
+    mut i = v.len()
+    while i > 0 {
+        i = i - 1
+        out.push(v[i])
+    }
+    return out
+}
+
+func Vec<int> zeros(n: int) {
+    mut out = []
+    mut i = 0
+    while i < n {
+        out.push(0)
+        i = i + 1
+    }
+    return out
+}
+
+func bool same(a: &Vec<int>, b: &Vec<int>) {
+    if a.len() != b.len() {
+        return false
+    }
+    mut i = 0
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+// a < b for equal-length big-endian numbers
+func bool less_be(a: &Vec<int>, b: &Vec<int>) {
+    mut i = 0
+    while i < a.len() {
+        if a[i] != b[i] {
+            return a[i] < b[i]
+        }
+        i = i + 1
+    }
+    return false
+}
+
+func Vec<int> text_bytes(s: &str) {
+    mut out = []
+    mut i = 0
+    while i < s.byte_len() {
+        out.push(s.byte_at(i))
+        i = i + 1
+    }
+    return out
+}
+
+func str as_text(v: &Vec<int>) {
+    c = part(v, 0, v.len())
+    b = Buffer::fromBytes(c)
+    return b.toString()
+}
+
+func Buffer buf(v: &Vec<int>) {
+    c = part(v, 0, v.len())
+    return Buffer::fromBytes(c)
+}
+
+func Vec<int> from_hex(s: &str) {
+    src = Buffer::from(s)
+    out = Buffer::alloc(s.byte_len() / 2)
+    _n = Binary::hexDecodeInto(src, out)
+    return out.toBytes()
+}
+
+func Vec<int> num_text(n: int) {
+    mut digits = []
+    mut x = n
+    if x == 0 {
+        digits.push(48)
+    }
+    while x > 0 {
+        digits.push(48 + x % 10)
+        x = x / 10
+    }
+    return reversed(&digits)
+}
+
+func int parse_int(v: &Vec<int>) {
+    mut n = 0
+    mut i = 0
+    while i < v.len() {
+        if v[i] >= 48 && v[i] <= 57 {
+            n = n * 10 + v[i] - 48
+        }
+        i = i + 1
+    }
+    return n
+}
+
+// ---- crypto ----
+
+func Vec<int> sha1(v: &Vec<int>) {
+    b = buf(v)
+    d = Crypto::sha1(b)
+    return d.toBytes()
+}
+
+func Vec<int> sha256(v: &Vec<int>) {
+    b = buf(v)
+    d = Crypto::sha256(b)
+    return d.toBytes()
+}
+
+func Vec<int> random_bytes(n: int) {
+    r = Crypto::random(n)
+    return r.toBytes()
+}
+
+func Vec<int> ige_encrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
+    k = buf(key)
+    i = buf(iv)
+    d = buf(data)
+    o = Crypto::aesIgeEncrypt(k, i, d)
+    return o.toBytes()
+}
+
+func Vec<int> ige_decrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
+    k = buf(key)
+    i = buf(iv)
+    d = buf(data)
+    o = Crypto::aesIgeDecrypt(k, i, d)
+    return o.toBytes()
+}
+
+func Vec<int> modpow(base: &Vec<int>, exp: &Vec<int>, m: &Vec<int>) {
+    b = buf(base)
+    e = buf(exp)
+    n = buf(m)
+    o = Crypto::modPow(b, e, n)
+    return o.toBytes()
+}
+
+// ---- TL serialization ----
+
+func void le32(out: &mut Vec<int>, n: int) {
+    mut x = n
+    mut i = 0
+    while i < 4 {
+        b = x & 255
+        out.push(b)
+        x = (x - b) / 256
+        i = i + 1
+    }
+}
+
+func void le64(out: &mut Vec<int>, n: int) {
+    mut x = n
+    mut i = 0
+    while i < 8 {
+        b = x & 255
+        out.push(b)
+        x = (x - b) / 256
+        i = i + 1
+    }
+}
+
+func void tl_bytes(out: &mut Vec<int>, data: &Vec<int>) {
+    n = data.len()
+    mut head = 1
+    if n < 254 {
+        out.push(n)
+    } else {
+        out.push(254)
+        out.push(n & 255)
+        out.push((n / 256) & 255)
+        out.push((n / 65536) & 255)
+        head = 4
+    }
+    mut i = 0
+    while i < n {
+        out.push(data[i])
+        i = i + 1
+    }
+    mut pad = (4 - (head + n) % 4) % 4
+    while pad > 0 {
+        out.push(0)
+        pad = pad - 1
+    }
+}
+
+func int u32_at(d: &Vec<int>, p: int) {
+    if p + 4 > d.len() {
+        return 0
+    }
+    return d[p] + d[p + 1] * 256 + d[p + 2] * 65536 + d[p + 3] * 16777216
+}
+
+func int i32_at(d: &Vec<int>, p: int) {
+    v = u32_at(d, p)
+    if v >= 2147483648 {
+        return v - 4294967296
+    }
+    return v
+}
+
+func int tl_head(d: &Vec<int>, p: int) {
+    if d[p] < 254 {
+        return 1
+    }
+    return 4
+}
+
+func int tl_len(d: &Vec<int>, p: int) {
+    if d[p] < 254 {
+        return d[p]
+    }
+    return d[p + 1] + d[p + 2] * 256 + d[p + 3] * 65536
+}
+
+func int tl_next(d: &Vec<int>, p: int) {
+    total = tl_head(d, p) + tl_len(d, p)
+    return p + total + (4 - total % 4) % 4
+}
+
+func Vec<int> tl_read(d: &Vec<int>, p: int) {
+    if p >= d.len() {
+        return []
+    }
+    h = tl_head(d, p)
+    n = tl_len(d, p)
+    if p + h + n > d.len() {
+        return []
+    }
+    return part(d, p + h, p + h + n)
+}
+
+// ---- pq factorization (Pollard rho, overflow-free for n < 2^63) ----
+
+func int addmod(a: int, b: int, n: int) {
+    if a >= n - b {
+        return a - (n - b)
+    }
+    return a + b
+}
+
+func int mulmod(a: int, b: int, n: int) {
+    mut r = 0
+    mut x = a % n
+    mut y = b
+    while y > 0 {
+        if y % 2 == 1 {
+            r = addmod(r, x, n)
+        }
+        x = addmod(x, x, n)
+        y = y / 2
+    }
+    return r
+}
+
+func int gcd(a: int, b: int) {
+    mut x = a
+    mut y = b
+    while y != 0 {
+        t = x % y
+        x = y
+        y = t
+    }
+    return x
+}
+
+func int factor(n: int) {
+    if n % 2 == 0 {
+        return 2
+    }
+    mut c = 1
+    while c < 64 {
+        mut x = 2
+        mut y = 2
+        mut d = 1
+        while d == 1 {
+            x = addmod(mulmod(x, x, n), c, n)
+            y = addmod(mulmod(y, y, n), c, n)
+            y = addmod(mulmod(y, y, n), c, n)
+            mut diff = x - y
+            if diff < 0 {
+                diff = 0 - diff
+            }
+            d = gcd(diff, n)
+        }
+        if d != n {
+            return d
+        }
+        c = c + 1
+    }
+    return 1
+}
+
+func Vec<int> be_bytes(n: int) {
+    mut out = []
+    mut x = n
+    while x > 0 {
+        out.push(x & 255)
+        x = x / 256
+    }
+    return reversed(&out)
+}
+
+// ---- RSA keys (index 8 is the current production key from core.telegram.org; matched by fingerprint) ----
+
+func str rsa_fp(i: int) {
+    if i == 0 { return "a5b7f709355fc30b" }
+    if i == 1 { return "429552b5a85fae15" }
+    if i == 2 { return "4ff9d73ce198aeae" }
+    if i == 3 { return "987d0535221b185a" }
+    if i == 4 { return "216be86c022bb4c3" }
+    if i == 5 { return "9b721cb11d6a999a" }
+    if i == 6 { return "78eacd706f2a5bb0" }
+    if i == 7 { return "e33360c7b625e071" }
+    if i == 8 { return "85fd64de851d9dd0" }
+    return ""
+}
+
+func str rsa_modulus(i: int) {
+    if i == 0 { return "aeec36c8ffc109cb099624685b97815415657bd76d8c9c3e398103d7ad16c9bba6f525ed0412d7ae2c2de2b44e77d72cbf4b7438709a4e646a05c43427c7f184debf72947519680e651500890c6832796dd11f772c25ff8f576755afe055b0a3752c696eb7d8da0d8be1faf38c9bdd97ce0a77d3916230c4032167100edd0f9e7a3a9b602d04367b689536af0d64b613ccba7962939d3b57682beb6dae5b608130b2e52aca78ba023cf6ce806b1dc49c72cf928a7199d22e3d7ac84e47bc9427d0236945d10dbd15177bab413fbf0edfda09f014c7a7da088dde9759702ca760af2b8e4e97cc055c617bd74c3d97008635b98dc4d621b4891da9fb0473047927" }
+    if i == 1 { return "bdf2c77d81f6afd47bd30f29ac76e55adfe70e487e5e48297e5a9055c9c07d2b93b4ed3994d3eca5098bf18d978d54f8b7c713eb10247607e69af9ef44f38e28f8b439f257a11572945cc0406fe3f37bb92b79112db69eedf2dc71584a661638ea5becb9e23585074b80d57d9f5710dd30d2da940e0ada2f1b878397dc1a72b5ce2531b6f7dd158e09c828d03450ca0ff8a174deacebcaa22dde84ef66ad370f259d18af806638012da0ca4a70baa83d9c158f3552bc9158e69bf332a45809e1c36905a5caa12348dd57941a482131be7b2355a5f4635374f3bd3ddf5ff925bf4809ee27c1e67d9120c5fe08a9de458b1b4a3c5d0a428437f2beca81f4e2d5ff" }
+    if i == 2 { return "b3f762b739be98f343eb1921cf0148cfa27ff7af02b6471213fed9daa0098976e667750324f1abcea4c31e43b7d11f1579133f2b3d9fe27474e462058884e5e1b123be9cbbc6a443b2925c08520e7325e6f1a6d50e117eb61ea49d2534c8bb4d2ae4153fabe832b9edf4c5755fdd8b19940b81d1d96cf433d19e6a22968a85dc80f0312f596bd2530c1cfb28b5fe019ac9bc25cd9c2a5d8a0f3a1c0c79bcca524d315b5e21b5c26b46babe3d75d06d1cd33329ec782a0f22891ed1db42a1d6c0dea431428bc4d7aabdcf3e0eb6fda4e23eb7733e7727e9a1915580796c55188d2596d2665ad1182ba7abf15aaa5a8b779ea996317a20ae044b820bff35b6e8a1" }
+    if i == 3 { return "be6a71558ee577ff03023cfa17aab4e6c86383cff8a7ad38edb9fafe6f323f2d5106cbc8cafb83b869cffd1ccf121cd743d509e589e68765c96601e813dc5b9dfc4be415c7a6526132d0035ca33d6d6075d4f535122a1cdfe017041f1088d1419f65c8e5490ee613e16dbf662698c0f54870f0475fa893fc41eb55b08ff1ac211bc045ded31be27d12c96d8d3cfc6a7ae8aa50bf2ee0f30ed507cc2581e3dec56de94f5dc0a7abee0be990b893f2887bd2c6310a1e0a9e3e38bd34fded2541508dc102a9c9b4c95effd9dd2dfe96c29be647d6c69d66ca500843cfaed6e440196f1dbe0e2e22163c61ca48c79116fa77216726749a976a1c4b0944b5121e8c01" }
+    if i == 4 { return "c150023e2f70db7985ded064759cfecf0af328e69a41daf4d6f01b538135a6f91f8f8b2a0ec9ba9720ce352efcf6c5680ffc424bd634864902de0b4bd6d49f4e580230e3ae97d95c8b19442b3c0a10d8f5633fecedd6926a7f6dab0ddb7d457f9ea81b8465fcd6fffeed114011df91c059caedaf97625f6c96ecc74725556934ef781d866b34f011fce4d835a090196e9a5f0e4449af7eb697ddb9076494ca5f81104a305b6dd27665722c46b60e5df680fb16b210607ef217652e60236c255f6a28315f4083a96791d7214bf64c1df4fd0db1944fb26a2a57031b32eee64ad15a8ba68885cde74a5bfc920f6abf59ba5c75506373e7130f9042da922179251f" }
+    if i == 5 { return "c6aeda78b02a251db4b6441031f467fa871faed32526c436524b1fb3b5dca28efb8c089dd1b46d92c895993d87108254951c5f001a0f055f3063dcd14d431a300eb9e29517e359a1c9537e5e87ab1b116faecf5d17546ebc21db234d9d336a693efcb2b6fbcca1e7d1a0be414dca408a11609b9c4269a920b09fed1f9a1597be02761430f09e4bc48fcafbe289054c99dba51b6b5eb7d9c3a2ab4e490545b4676bd620e93804bcac93bf94f73f92c729ca899477ff17625ef14a934d51dc11d5f8650a3364586b3a52fcff2fedec8a8406cac4e751705a472e55707e3c8cd5594342b119c6c3293532d85dbe9271ed54a2fd18b4dc79c04a30951107d5639397" }
+    if i == 6 { return "b1066749655935f0a5936f517034c943bea7f3365a8931ae52c8bcb14856f004b83d26cf2839be0f22607470d67481771c1ce5ec31de16b20bbaa4ecd2f7d2ecf6b6356f27501c226984263edc046b89fb6d3981546b01d7bd34fedcfcc1058e2d494bda732ff813e50e1c6ae249890b225f82b22b1e55fcb063dc3c0e18e91c28d0c4aa627dec8353eee6038a95a4fd1ca984eb09f94aeb7a2220635a8ceb450ea7e61d915cdb4eecedaa083aa3801daf071855ec1fb38516cb6c2996d2d60c0ecbcfa57e4cf1fb0ed39b2f37e94ab4202ecf595e167b3ca62669a6da520859fb6d6c6203dfdfc79c75ec3ee97da8774b2da903e3435f2cd294670a75a526c1" }
+    if i == 7 { return "c2a8c55b4a62e2b78a19b91cf692bcdc4ba7c23fe4d06f194e2a0c30f6d9996f7d1a2bcc89bc1ac4333d44359a6c433252d1a8402d9970378b5912b75bc8cc3fa76710a025bcb9032df0b87d7607cc53b928712a174ea2a80a8176623588119d42ffce40205c6d72160860d8d80b22a8b8651907cf388effbef29cd7cf2b4eb8a872052da1351cfe7fec214ce48304ea472bd66329d60115b3420d08f6894b0410b6ab9450249967617670c932f7cbdb5d6fbcce1e492c595f483109999b2661fcdeec31b196429b7834c7211a93c6789d9ee601c18c39e521fda9d7264e61e518add6f0712d2d5228204b851e13c4f322e5c5431c3b7f31089668486aadc59f" }
+    if i == 8 { return "e8bb3305c0b52c6cf2afdf7637313489e63e05268e5badb601af417786472e5f93b85438968e20e6729a301c0afc121bf7151f834436f7fda680847a66bf64accec78ee21c0b316f0edafe2f41908da7bd1f4a5107638eeb67040ace472a14f90d9f7c2b7def99688ba3073adb5750bb02964902a359fe745d8170e36876d4fd8a5d41b2a76cbff9a13267eb9580b2d06d10357448d20d9da2191cb5d8c93982961cdfdeda629e37f1fb09a0722027696032fe61ed663db7a37f6f263d370f69db53a0dc0a1748bdaaff6209d5645485e6e001d1953255757e4b8e42813347b11da6ab500fd0ace7e6dfa3736199ccaf9397ed0745a427dcfa6cd67bcb1acff3" }
+    return ""
+}
+
+// ---- transport ----
+
+func int send_frame(sock: TcpSocket, payload: &Vec<int>) {
+    mut out = []
+    le32(&mut out, payload.len())
+    append(&mut out, payload)
+    b = Buffer::fromBytes(out)
+    return sock.writeAll(b)
+}
+
+func Vec<int> recv_frame(sock: TcpSocket) {
+    head = Buffer::alloc(4)
+    got = sock.readExactInto(head)
+    if got < 4 {
+        return []
+    }
+    hv = head.toBytes()
+    n = u32_at(&hv, 0)
+    if n <= 0 || n > 4194304 {
+        return []
+    }
+    body = Buffer::alloc(n)
+    got2 = sock.readExactInto(body)
+    if got2 < n {
+        return []
+    }
+    return body.toBytes()
+}
+
+func int new_msg_id(last: int, offset: int) {
+    t = System::wallMillis() + offset
+    secs = t / 1000
+    ms = t % 1000
+    mut id = secs * 4294967296 + ms * 4294967
+    id = id - id % 4
+    if id <= last {
+        id = last + 4
+    }
+    return id
+}
+
+func Vec<int> plain_message(body: &Vec<int>, msg_id: int) {
+    mut out = zeros(8)
+    le64(&mut out, msg_id)
+    le32(&mut out, body.len())
+    append(&mut out, body)
+    return out
+}
+
+func Vec<int> plain_call(sock: TcpSocket, body: &Vec<int>, msg_id: int) {
+    msg = plain_message(body, msg_id)
+    _w = send_frame(sock, &msg)
+    reply = recv_frame(sock)
+    if reply.len() < 20 {
+        return []
+    }
+    return part(&reply, 20, reply.len())
+}
+
+// ---- auth key (https://core.telegram.org/mtproto/auth_key) ----
+
+func Vec<int> rsa_pad(data: &Vec<int>, modulus: &Vec<int>) {
+    mut padded = part(data, 0, data.len())
+    extra = random_bytes(192 - data.len())
+    append(&mut padded, &extra)
+    rev = reversed(&padded)
+    iv = zeros(32)
+    e = from_hex("010001")
+    mut tries = 0
+    while tries < 20 {
+        temp_key = random_bytes(32)
+        keyed = join(&temp_key, &padded)
+        h = sha256(&keyed)
+        with_hash = join(&rev, &h)
+        aes = ige_encrypt(&temp_key, &iv, &with_hash)
+        ah = sha256(&aes)
+        key_xor = xor(&temp_key, &ah)
+        sealed = join(&key_xor, &aes)
+        if less_be(&sealed, modulus) {
+            return modpow(&sealed, &e, modulus)
+        }
+        tries = tries + 1
+    }
+    return []
+}
+
+// Returns auth_key(256) + server_salt(8) + time offset ms (le64), or [] on failure.
+func Vec<int> handshake(sock: TcpSocket, dc: int) {
+    nonce = random_bytes(16)
+    mut req = []
+    le32(&mut req, 3195965169)
+    append(&mut req, &nonce)
+    id1 = new_msg_id(0, 0)
+    res = plain_call(sock, &req, id1)
+    if u32_at(&res, 0) != 85337187 {
+        return []
+    }
+    server_nonce = part(&res, 20, 36)
+    pq = tl_read(&res, 36)
+    mut p_at = tl_next(&res, 36)
+    count = u32_at(&res, p_at + 4)
+    p_at = p_at + 8
+    mut key_index = 0 - 1
+    mut fp = []
+    mut k = 0
+    while k < count && key_index < 0 {
+        offered = part(&res, p_at + k * 8, p_at + k * 8 + 8)
+        mut j = 0
+        while j < 9 {
+            known = from_hex(rsa_fp(j))
+            if same(&offered, &known) {
+                key_index = j
+                fp = part(&offered, 0, 8)
+            }
+            j = j + 1
+        }
+        k = k + 1
+    }
+    if key_index < 0 {
+        return []
+    }
+    mut pq_n = 0
+    mut b = 0
+    while b < pq.len() {
+        pq_n = pq_n * 256 + pq[b]
+        b = b + 1
+    }
+    p1 = factor(pq_n)
+    p2 = pq_n / p1
+    mut small = p1
+    mut large = p2
+    if p2 < p1 {
+        small = p2
+        large = p1
+    }
+    p_bytes = be_bytes(small)
+    q_bytes = be_bytes(large)
+    new_nonce = random_bytes(32)
+    mut inner = []
+    le32(&mut inner, 2851430293)
+    tl_bytes(&mut inner, &pq)
+    tl_bytes(&mut inner, &p_bytes)
+    tl_bytes(&mut inner, &q_bytes)
+    append(&mut inner, &nonce)
+    append(&mut inner, &server_nonce)
+    append(&mut inner, &new_nonce)
+    le32(&mut inner, dc)
+    modulus = from_hex(rsa_modulus(key_index))
+    encrypted = rsa_pad(&inner, &modulus)
+    mut dh_req = []
+    le32(&mut dh_req, 3608339646)
+    append(&mut dh_req, &nonce)
+    append(&mut dh_req, &server_nonce)
+    tl_bytes(&mut dh_req, &p_bytes)
+    tl_bytes(&mut dh_req, &q_bytes)
+    append(&mut dh_req, &fp)
+    tl_bytes(&mut dh_req, &encrypted)
+    id2 = new_msg_id(id1, 0)
+    dh = plain_call(sock, &dh_req, id2)
+    if u32_at(&dh, 0) != 3504867164 {
+        return []
+    }
+    answer_enc = tl_read(&dh, 36)
+    nn_sn = join(&new_nonce, &server_nonce)
+    sn_nn = join(&server_nonce, &new_nonce)
+    nn_nn = join(&new_nonce, &new_nonce)
+    h1 = sha1(&nn_sn)
+    h2 = sha1(&sn_nn)
+    h3 = sha1(&nn_nn)
+    mut tmp_key = part(&h1, 0, 20)
+    h2a = part(&h2, 0, 12)
+    append(&mut tmp_key, &h2a)
+    mut tmp_iv = part(&h2, 12, 20)
+    append(&mut tmp_iv, &h3)
+    nn4 = part(&new_nonce, 0, 4)
+    append(&mut tmp_iv, &nn4)
+    answer = ige_decrypt(&tmp_key, &tmp_iv, &answer_enc)
+    if u32_at(&answer, 20) != 3045658042 {
+        return []
+    }
+    g = u32_at(&answer, 56)
+    dh_prime = tl_read(&answer, 60)
+    ga_at = tl_next(&answer, 60)
+    g_a = tl_read(&answer, ga_at)
+    time_at = tl_next(&answer, ga_at)
+    server_time = u32_at(&answer, time_at)
+    offset = server_time * 1000 - System::wallMillis()
+    secret = random_bytes(256)
+    mut g_bytes = []
+    g_bytes.push(g)
+    g_b = modpow(&g_bytes, &secret, &dh_prime)
+    auth_key = modpow(&g_a, &secret, &dh_prime)
+    mut client = []
+    le32(&mut client, 1715713620)
+    append(&mut client, &nonce)
+    append(&mut client, &server_nonce)
+    le64(&mut client, 0)
+    tl_bytes(&mut client, &g_b)
+    ch = sha1(&client)
+    mut with_hash = join(&ch, &client)
+    pad = random_bytes((16 - with_hash.len() % 16) % 16)
+    append(&mut with_hash, &pad)
+    client_enc = ige_encrypt(&tmp_key, &tmp_iv, &with_hash)
+    mut set_req = []
+    le32(&mut set_req, 4110704415)
+    append(&mut set_req, &nonce)
+    append(&mut set_req, &server_nonce)
+    tl_bytes(&mut set_req, &client_enc)
+    id3 = new_msg_id(id2, offset)
+    gen = plain_call(sock, &set_req, id3)
+    if u32_at(&gen, 0) != 1003222836 {
+        return []
+    }
+    nn8 = part(&new_nonce, 0, 8)
+    sn8 = part(&server_nonce, 0, 8)
+    salt = xor(&nn8, &sn8)
+    mut out = part(&auth_key, 0, auth_key.len())
+    append(&mut out, &salt)
+    le64(&mut out, offset)
+    return out
+}
+
+// ---- encrypted messages (MTProto 2.0) ----
+
+func Vec<int> aes_material(auth_key: &Vec<int>, msg_key: &Vec<int>, x: int) {
+    a_src = part(auth_key, x, x + 36)
+    b_src = part(auth_key, 40 + x, 76 + x)
+    a_in = join(msg_key, &a_src)
+    b_in = join(&b_src, msg_key)
+    a = sha256(&a_in)
+    b = sha256(&b_in)
+    mut out = part(&a, 0, 8)
+    b1 = part(&b, 8, 24)
+    a2 = part(&a, 24, 32)
+    append(&mut out, &b1)
+    append(&mut out, &a2)
+    b0 = part(&b, 0, 8)
+    a1 = part(&a, 8, 24)
+    b2 = part(&b, 24, 32)
+    append(&mut out, &b0)
+    append(&mut out, &a1)
+    append(&mut out, &b2)
+    return out
+}
+
+// head = salt(8) + session(8); returns the transport payload.
+func Vec<int> seal(auth_key: &Vec<int>, head: &Vec<int>, body: &Vec<int>, msg_id: int, seq: int) {
+    mut plain = part(head, 0, 16)
+    le64(&mut plain, msg_id)
+    le32(&mut plain, seq)
+    le32(&mut plain, body.len())
+    append(&mut plain, body)
+    mut pad = 16 - plain.len() % 16
+    if pad < 12 {
+        pad = pad + 16
+    }
+    noise = random_bytes(pad)
+    append(&mut plain, &noise)
+    key_part = part(auth_key, 88, 120)
+    mk_in = join(&key_part, &plain)
+    large = sha256(&mk_in)
+    msg_key = part(&large, 8, 24)
+    mat = aes_material(auth_key, &msg_key, 0)
+    key = part(&mat, 0, 32)
+    iv = part(&mat, 32, 64)
+    enc = ige_encrypt(&key, &iv, &plain)
+    kh = sha1(auth_key)
+    mut out = part(&kh, 12, 20)
+    append(&mut out, &msg_key)
+    append(&mut out, &enc)
+    return out
+}
+
+// Returns the decrypted plaintext (salt, session, msg_id, seq, len, body), or [].
+func Vec<int> open(auth_key: &Vec<int>, packet: &Vec<int>) {
+    if packet.len() < 40 {
+        return []
+    }
+    msg_key = part(packet, 8, 24)
+    enc = part(packet, 24, packet.len())
+    mat = aes_material(auth_key, &msg_key, 8)
+    key = part(&mat, 0, 32)
+    iv = part(&mat, 32, 64)
+    plain = ige_decrypt(&key, &iv, &enc)
+    key_part = part(auth_key, 96, 128)
+    check_in = join(&key_part, &plain)
+    large = sha256(&check_in)
+    check = part(&large, 8, 24)
+    if !same(&check, &msg_key) {
+        return []
+    }
+    return plain
+}
+
+// Flattens a message body into [len, bytes...] records, expanding one container level.
+func Vec<int> leaves(body: &Vec<int>) {
+    mut out = []
+    if u32_at(body, 0) == 1945237724 {
+        count = u32_at(body, 4)
+        mut p = 8
+        mut i = 0
+        while i < count && p + 16 <= body.len() {
+            n = u32_at(body, p + 12)
+            item = part(body, p + 16, p + 16 + n)
+            out.push(n)
+            append(&mut out, &item)
+            p = p + 16 + n
+            i = i + 1
+        }
+        return out
+    }
+    out.push(body.len())
+    append(&mut out, body)
+    return out
+}
+
+// Strips rpc_result and gzip_packed wrappers.
+func Vec<int> unwrap(obj: &Vec<int>) {
+    mut inner = part(obj, 0, obj.len())
+    if u32_at(obj, 0) == 4082920705 {
+        inner = part(obj, 12, obj.len())
+    }
+    if u32_at(&inner, 0) == 812830625 {
+        packed = tl_read(&inner, 4)
+        src = buf(&packed)
+        out = Buffer::alloc(4194304)
+        n = Binary::gunzipInto(src, out)
+        if n > 0 {
+            whole = out.toBytes()
+            return part(&whole, 0, n)
+        }
+    }
+    return inner
+}
+
+func bool contains_u32(d: &Vec<int>, value: int) {
+    mut p = 0
+    while p + 4 <= d.len() {
+        if u32_at(d, p) == value {
+            return true
+        }
+        p = p + 4
+    }
+    return false
+}
+
+// ---- queries ----
+
+func Vec<int> wrapped(api_id: int, query: &Vec<int>) {
+    mut out = []
+    le32(&mut out, 3667594509)
+    le32(&mut out, 222)
+    le32(&mut out, 3251461801)
+    le32(&mut out, 0)
+    le32(&mut out, api_id)
+    device = text_bytes("MessageUI")
+    system = text_bytes("Windows")
+    version = text_bytes("0.2")
+    lang = text_bytes("pt")
+    empty = []
+    tl_bytes(&mut out, &device)
+    tl_bytes(&mut out, &system)
+    tl_bytes(&mut out, &version)
+    tl_bytes(&mut out, &lang)
+    tl_bytes(&mut out, &empty)
+    tl_bytes(&mut out, &lang)
+    append(&mut out, query)
+    return out
+}
+
+func Vec<int> export_query(api_id: int, api_hash: &Vec<int>) {
+    mut q = []
+    le32(&mut q, 3084944894)
+    le32(&mut q, api_id)
+    tl_bytes(&mut q, api_hash)
+    le32(&mut q, 481674261)
+    le32(&mut q, 0)
+    return wrapped(api_id, &q)
+}
+
+func Vec<int> import_query(api_id: int, token: &Vec<int>) {
+    mut q = []
+    le32(&mut q, 2511101156)
+    tl_bytes(&mut q, token)
+    return wrapped(api_id, &q)
+}
+
+// ---- credentials and paths ----
+
+func Vec<int> env_bytes(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    if n > 0 {
+        return b.slice(0, n).toBytes()
+    }
+    return []
+}
+
+// Value after `key` up to the end of its line in `text`, or [].
+func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>) {
+    mut p = 0
+    while p + key.len() <= text.len() {
+        mut hit = p == 0 || text[p - 1] == 10
+        mut j = 0
+        while hit && j < key.len() {
+            if text[p + j] != key[j] {
+                hit = false
+            }
+            j = j + 1
+        }
+        if hit {
+            mut out = []
+            mut q = p + key.len()
+            while q < text.len() && text[q] != 10 && text[q] != 13 {
+                if text[q] != 32 && text[q] != 34 {
+                    out.push(text[q])
+                }
+                q = q + 1
+            }
+            return out
+        }
+        p = p + 1
+    }
+    return []
+}
+
+func str dc_address(dc: int) {
+    if dc == 1 { return "149.154.175.53:443" }
+    if dc == 3 { return "149.154.175.100:443" }
+    if dc == 4 { return "149.154.167.91:443" }
+    if dc == 5 { return "91.108.56.130:443" }
+    return "149.154.167.51:443"
+}
+
+func Vec<int> base64url(v: &Vec<int>) {
+    b = buf(v)
+    e = Binary::base64Encode(b)
+    raw = e.toBytes()
+    mut out = []
+    mut i = 0
+    while i < raw.len() {
+        c = raw[i]
+        if c == 43 {
+            out.push(45)
+        } else {
+            if c == 47 {
+                out.push(95)
+            } else {
+                if c != 61 {
+                    out.push(c)
+                }
+            }
+        }
+        i = i + 1
+    }
+    return out
+}
+
+func str data_file(data: &Vec<int>, name: &Vec<int>) {
+    out = join(data, name)
+    return as_text(&out)
+}
+
+func str qr_file(data: &Vec<int>, n: int) {
+    mut name = text_bytes("/tg-qr-")
+    tag = random_bytes(3)
+    tb = buf(&tag)
+    h = Binary::hexEncode(tb)
+    hb = h.toBytes()
+    append(&mut name, &hb)
+    dash = text_bytes("-")
+    append(&mut name, &dash)
+    nt = num_text(n)
+    append(&mut name, &nt)
+    png = text_bytes(".png")
+    append(&mut name, &png)
+    return data_file(data, &name)
+}
+
+func void save_session(data: &Vec<int>, dc: int, auth_key: &Vec<int>) {
+    name = text_bytes("/tg-session.txt")
+    path = data_file(data, &name)
+    mut line = num_text(dc)
+    sp = text_bytes(" ")
+    append(&mut line, &sp)
+    kb = buf(auth_key)
+    kh = Binary::hexEncode(kb)
+    khb = kh.toBytes()
+    append(&mut line, &khb)
+    text = as_text(&line)
+    _w = Fs::writeText(path, text)
+}
+
+func int open_transport(sock: TcpSocket) {
+    mut intro = []
+    intro.push(238)
+    intro.push(238)
+    intro.push(238)
+    intro.push(238)
+    ib = Buffer::fromBytes(intro)
+    _t = sock.readTimeout(10000)
+    return sock.writeAll(ib)
+}
+
+// Runs one session on `sock`. Returns [] when finished (state already reported)
+// or [dc, token...] when Telegram asks to finish the login on another data center.
+func Vec<int> login(sock: TcpSocket, dc: int, api_id: int, query: &Vec<int>, data: &Vec<int>) {
+    hs = handshake(sock, dc)
+    if hs.len() != 272 {
+        report("4", "Falhou", "Falha ao criar a chave com o Telegram.")
+        return []
+    }
+    auth_key = part(&hs, 0, 256)
+    mut salt = part(&hs, 256, 264)
+    off_bytes = part(&hs, 264, 272)
+    mut offset = u32_at(&off_bytes, 0)
+    if u32_at(&off_bytes, 4) != 0 {
+        offset = offset - 4294967296
+    }
+    session = random_bytes(8)
+    mut last_id = 0
+    mut seq = 0
+    mut resend = true
+    mut qr_n = 0
+    mut expires = 0
+    _t = sock.readTimeout(1000)
+    deadline = System::wallMillis() + 600000
+    while System::wallMillis() < deadline {
+        if expires > 0 && (System::wallMillis() + offset) / 1000 >= expires {
+            expires = 0
+            resend = true
+        }
+        if resend {
+            resend = false
+            head = join(&salt, &session)
+            last_id = new_msg_id(last_id, offset)
+            packet = seal(&auth_key, &head, query, last_id, seq * 2 + 1)
+            seq = seq + 1
+            _s = send_frame(sock, &packet)
+        }
+        frame = recv_frame(sock)
+        plain = open(&auth_key, &frame)
+        if plain.len() >= 32 {
+            body_len = u32_at(&plain, 28)
+            body = part(&plain, 32, 32 + body_len)
+            list = leaves(&body)
+            mut at = 0
+            while at < list.len() {
+                n = list[at]
+                raw = part(&list, at + 1, at + 1 + n)
+                at = at + 1 + n
+                obj = unwrap(&raw)
+                c = u32_at(&obj, 0)
+                if c == 2663516424 {
+                    salt = part(&obj, 20, 28)
+                }
+                if c == 3987424379 {
+                    salt = part(&obj, 20, 28)
+                    resend = true
+                }
+                if c == 2817521681 {
+                    code = u32_at(&obj, 16)
+                    if code == 16 || code == 17 {
+                        offset = u32_at(&plain, 20) * 1000 - System::wallMillis()
+                    }
+                    resend = true
+                }
+                if c == 558156313 {
+                    err = tl_read(&obj, 8)
+                    pw = text_bytes("SESSION_PASSWORD_NEEDED")
+                    if same(&err, &pw) {
+                        report("4", "Senha 2FA", "Esta conta usa verificação em duas etapas; ela ainda não é suportada aqui.")
+                    } else {
+                        say("tg_step", "4")
+                        say("tg_state", "Falhou")
+                        err_text = as_text(&err)
+                        println("SET tg_status Telegram recusou: " + err_text)
+                    }
+                    return []
+                }
+                if c == 1654593920 {
+                    expires = u32_at(&obj, 4)
+                    token = tl_read(&obj, 8)
+                    mut link = text_bytes("tg://login?token=")
+                    t64 = base64url(&token)
+                    append(&mut link, &t64)
+                    path = qr_file(data, qr_n)
+                    qr_n = qr_n + 1
+                    link_text = as_text(&link)
+                    if qr_png(link_text, path, 8) != 0 {
+                        report("4", "Falhou", "Não foi possível desenhar o QR.")
+                        return []
+                    }
+                    say("tg_qr", path)
+                    report("2", "QR pronto", "Escaneie com o Telegram do celular.")
+                }
+                if c == 110008598 {
+                    token = tl_read(&obj, 8)
+                    mut out = []
+                    out.push(u32_at(&obj, 4))
+                    append(&mut out, &token)
+                    return out
+                }
+                if c == 957176926 {
+                    save_session(data, dc, &auth_key)
+                    report("3", "Conectado", "Telegram conectado.")
+                    return []
+                }
+                if c == 2027216577 || c == 1957577280 {
+                    if contains_u32(&obj, 1448076945) {
+                        resend = true
+                    }
+                }
+            }
+        }
+    }
+    report("4", "QR expirou", "Toque em Conectar para gerar outro QR.")
+    return []
+}
+
+func main() {
+    mut data = env_bytes("MUI_DATA")
+    if data.len() == 0 {
+        data = text_bytes(".data")
+    }
+    env_name = text_bytes("/telegram.env")
+    env_path = data_file(&data, &env_name)
+    mut id_bytes = env_bytes("TELEGRAM_API_ID")
+    mut api_hash = env_bytes("TELEGRAM_API_HASH")
+    if Fs::exists(env_path) {
+        file = Fs::readBytes(env_path, 65536)
+        text = file.toBytes()
+        id_key = text_bytes("TELEGRAM_API_ID=")
+        hash_key = text_bytes("TELEGRAM_API_HASH=")
+        file_id = line_value(&text, &id_key)
+        file_hash = line_value(&text, &hash_key)
+        if file_id.len() > 0 {
+            id_bytes = part(&file_id, 0, file_id.len())
+        }
+        if file_hash.len() > 0 {
+            api_hash = part(&file_hash, 0, file_hash.len())
+        }
+    }
+    api_id = parse_int(&id_bytes)
+    if api_id == 0 || api_hash.len() == 0 {
+        say("tg_step", "5")
+        say("tg_state", "Sem credenciais")
+        println("SET tg_status Crie " + env_path + " com TELEGRAM_API_ID e TELEGRAM_API_HASH (my.telegram.org).")
+        return
+    }
+    report("1", "Conectando…", "Conectando ao Telegram…")
+    sock = TcpSocket::connect(dc_address(2), 8000)
+    if !sock.valid() {
+        report("4", "Falhou", "Sem conexão com o Telegram.")
+        return
+    }
+    _o = open_transport(sock)
+    export = export_query(api_id, &api_hash)
+    moved = login(sock, 2, api_id, &export, &data)
+    _c = sock.close()
+    if moved.len() > 1 {
+        dc = moved[0]
+        token = part(&moved, 1, moved.len())
+        report("1", "Conectando…", "Confirmando no data center da conta…")
+        sock2 = TcpSocket::connect(dc_address(dc), 8000)
+        if !sock2.valid() {
+            report("4", "Falhou", "Sem conexão com o data center da conta.")
+            return
+        }
+        _o2 = open_transport(sock2)
+        imp = import_query(api_id, &token)
+        _m = login(sock2, dc, api_id, &imp, &data)
+        _c2 = sock2.close()
+    }
+}

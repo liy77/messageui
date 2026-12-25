@@ -15,7 +15,14 @@ O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `
 ## Contas
 
 - WhatsApp: o botão WA no trilho abre a área de QR da conversa. A sessão só conta como conectada se o servidor aceitar o pareamento.
-- Telegram: o botão TG pede `TELEGRAM_API_ID` e `TELEGRAM_API_HASH`. Sem esses valores a tela diz o que falta. Não coloque credenciais no repositório.
+- Telegram: login por QR code (MTProto 2.0, `tg_qr.mika`). O app precisa de um `api_id` e `api_hash` próprios, criados em [my.telegram.org](https://my.telegram.org). Ponha em `.data/telegram.env`:
+
+  ```
+  TELEGRAM_API_ID=123456
+  TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
+  ```
+
+  As variáveis de ambiente com o mesmo nome também servem. `.data/` não entra no git; a chave da sessão fica em `.data/tg-session.txt`. Contas com verificação em duas etapas ainda não entram por aqui.
 - Cada conta troca a lista, a conversa e o estado da conexão.
 
 Sessões ficam em `~/.local/share/messageui`, ou em `MESSAGEUI_DATA`. Esses arquivos não entram no git.

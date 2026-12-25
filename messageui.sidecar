@@ -1,4 +1,5 @@
 # signal(inputs): command  (run by mui-native when the signal changes)
 go_wa: mikasa run --services wa_qr.mika
+go_tg: mikasa run --services tg_qr.mika
 go_wall(wall_src, wall_blur, wall_path): mikasa run --services wall.mika
 wall_blur(wall_src, wall_blur, wall_path, wall_show): mikasa run --services wall.mika
