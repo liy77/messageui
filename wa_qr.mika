@@ -469,7 +469,7 @@ func Vec<int> registration(regid: int, ident_pub: &Vec<int>, skey_pub: &Vec<int>
 // 1 ref, 2 iq id, 3 device-identity, 4 pair-device, 5 pair-success, 6 success,
 // 7 failure, 8 stream:error, 9 device jid user, 10 notification id,
 // 11 link_code_pairing_ref, 12 primary_identity_pub, 13 wrapped primary ephemeral pub,
-// 14 error code.
+// 14 error code, 16 urn:xmpp:ping iq, 17 iq t attribute.
 
 func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     out.push(kind)
@@ -671,6 +671,11 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         if key == 12 && tag == 59 && s[1] == 3 { record_text(out, 9, &s) }
         if key == 8 && tag == 9 && depth == 0 && s[1] == 3 { record_text(out, 10, &s) }
         if key == 112 && tag == 168 && s[1] == 3 { record_text(out, 14, &s) }
+        if key == 26 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 17, &s) }
+        if key == 22 && tag == 25 && depth == 0 && s[1] == 1 && s[2] == 43 {
+            mut no_data = []
+            record(out, 16, &no_data)
+        }
         i = i + 1
     }
     if (size - 1) % 2 == 0 {
@@ -1177,6 +1182,8 @@ func main() {
                 mut primary_ident = []
                 mut primary_wrapped = []
                 mut error_code = []
+                mut ping = 0
+                mut iq_t = []
                 got = 1
                 mut at = 1
                 while at < recs.len() {
@@ -1201,6 +1208,8 @@ func main() {
                     if kind == 12 { primary_ident = part(&data, 0, data.len()) }
                     if kind == 13 { primary_wrapped = part(&data, 0, data.len()) }
                     if kind == 14 { error_code = part(&data, 0, data.len()) }
+                    if kind == 16 { ping = 1 }
+                    if kind == 17 { iq_t = part(&data, 0, data.len()) }
                     at = next
                 }
                 mut mr = text_bytes("rx len=")
@@ -1338,7 +1347,20 @@ func main() {
                     say("wa_state", "Conectando…")
                     say("wa_status", "Código aceito. Concluindo o pareamento...")
                 }
-                if logged_in && pair_dev == 0 && iq_id.len() > 0 && same(&iq_id, &passive_id) == 0 {
+                // The server pings while the QR waits too; an unanswered ping drops the socket in ~40 s.
+                if ping == 1 {
+                    mut ping_id = part(&iq_id, 0, iq_id.len())
+                    if ping_id.len() == 0 { ping_id = part(&iq_t, 0, iq_t.len()) }
+                    mut nochild3 = []
+                    pong2 = iq_result(&ping_id, &nochild3)
+                    sealed = seal(&enc_key, write_n, &none, &pong2)
+                    write_n = write_n + 1
+                    pong2_frame = frame(&sealed, 0)
+                    _s = send(ws, &pong2_frame)
+                    tb_pong = text_bytes("ping answered")
+                    dlog(&mut dbg, &log_path, &tb_pong)
+                }
+                if ping == 0 && logged_in && pair_dev == 0 && iq_id.len() > 0 && same(&iq_id, &passive_id) == 0 {
                     mut nochild2 = []
                     pong = iq_result(&iq_id, &nochild2)
                     sealed = seal(&enc_key, write_n, &none, &pong)
