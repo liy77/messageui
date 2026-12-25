@@ -1004,6 +1004,11 @@ func main() {
     k_adv = text_bytes("adv=")
     adv_hex = line_value(&saved, &k_adv)
     adv_saved = unhex(&adv_hex)
+    k_sk = text_bytes("skey_priv=")
+    sk_hex = line_value(&saved, &k_sk)
+    sk_saved = unhex(&sk_hex)
+    k_rid = text_bytes("regid=")
+    rid_v = line_value(&saved, &k_rid)
     k_user = text_bytes("user=")
     user_v = line_value(&saved, &k_user)
     user_num = parse_int(&user_v)
@@ -1012,7 +1017,7 @@ func main() {
     device_num = parse_int(&dev_v)
     linked_word = text_bytes("linked")
     mut linked = false
-    if same(&phase_v, &linked_word) == 1 && user_num > 0 && np_saved.len() == 32 && ip_saved.len() == 32 {
+    if same(&phase_v, &linked_word) == 1 && user_num > 0 && np_saved.len() == 32 && ip_saved.len() == 32 && sk_saved.len() == 32 {
         linked = true
     }
     // Phone-number linking (wa_mode 1): an 8-character code typed on the phone replaces the QR.
@@ -1073,7 +1078,8 @@ func main() {
     noise_pub = x_pub(&noise_priv)
     ident_priv = saved_or_random(&ip_saved, 32)
     ident_pub = x_pub(&ident_priv)
-    skey_priv = random_bytes(32)
+    // The phone encrypts to the signed prekey sent at pairing, so it must outlive the run.
+    skey_priv = saved_or_random(&sk_saved, 32)
     skey_pub = x_pub(&skey_priv)
     mut signed = [5]
     append(&mut signed, &skey_pub)
@@ -1081,7 +1087,8 @@ func main() {
     arg5 = buf(&signed)
     skey_sig = vec_of(Crypto::xeddsaSign(arg4, arg5))
     rid = random_bytes(2)
-    regid = (rid[0] * 256 + rid[1]) % 16384
+    mut regid = (rid[0] * 256 + rid[1]) % 16384
+    if rid_v.len() > 0 { regid = parse_int(&rid_v) }
     mut adv = saved_or_random(&adv_saved, 32)
 
     ws = WebSocket::connectWith("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
@@ -1134,6 +1141,7 @@ func main() {
     mut idle = 0
     mut ticks_on_ref = 0
     mut logged_in = false
+    mut dumped = 0
     mut sync = 0
     mut quiet = 0
     mut got = 0
@@ -1313,6 +1321,18 @@ func main() {
                 append(&mut mr, &hh)
                 // After login the sync brings thousands of frames; only pairing and login are traced.
                 if !logged_in || failed == 1 || stream_err == 1 { dlog(&mut dbg, &log_path, &mr) }
+                if logged_in && body.len() > 40 && dumped < 400 {
+                    mut fp = part(&dir, 0, dir.len())
+                    tb_fp = text_bytes("/wa-frame-")
+                    append(&mut fp, &tb_fp)
+                    num(&mut fp, dumped)
+                    tb_fx = text_bytes(".bin")
+                    append(&mut fp, &tb_fx)
+                    fbuf = buf(&body)
+                    _fw = Fs::writeBytes(as_text(&fp), fbuf)
+                    fbuf.free()
+                    dumped = dumped + 1
+                }
                 if pair_dev == 1 && iq_id.len() > 0 {
                     mut nochild = []
                     ack = iq_result(&iq_id, &nochild)
@@ -1532,6 +1552,13 @@ func main() {
                     append(&mut session, &tmp20)
                     tmp21 = hex(&ident_pub)
                     append(&mut session, &tmp21)
+                    tb_sk = text_bytes("\nskey_priv=")
+                    append(&mut session, &tb_sk)
+                    sk_out = hex(&skey_priv)
+                    append(&mut session, &sk_out)
+                    tb_rid = text_bytes("\nregid=")
+                    append(&mut session, &tb_rid)
+                    num(&mut session, regid)
                     tmp22 = text_bytes("\nadv=")
                     append(&mut session, &tmp22)
                     tmp23 = hex(&adv)
