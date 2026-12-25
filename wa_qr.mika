@@ -55,28 +55,50 @@ func Buffer buf(v: &Vec<int>) {
     return Buffer::fromBytes(c)
 }
 
+// Copies the bytes out and frees the buffer: the managed pool is one 1 MiB bank.
 func Vec<int> vec_of(b: Buffer) {
-    return b.toBytes()
+    out = b.toBytes()
+    b.free()
+    return out
 }
 
 func Vec<int> sha(v: &Vec<int>) {
-    return vec_of(Crypto::sha256(buf(v)))
+    a = buf(v)
+    out = vec_of(Crypto::sha256(a))
+    a.free()
+    return out
 }
 
 func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int) {
-    return vec_of(Crypto::hkdfSha256(buf(salt), buf(ikm), Buffer::alloc(0), n))
+    mut none = []
+    return hkdf_info(salt, ikm, &none, n)
 }
 
 func Vec<int> hkdf_info(salt: &Vec<int>, ikm: &Vec<int>, info: &Vec<int>, n: int) {
-    return vec_of(Crypto::hkdfSha256(buf(salt), buf(ikm), buf(info), n))
+    a = buf(salt)
+    b = buf(ikm)
+    c = buf(info)
+    out = vec_of(Crypto::hkdfSha256(a, b, c, n))
+    a.free()
+    b.free()
+    c.free()
+    return out
 }
 
 func Vec<int> x_pub(k: &Vec<int>) {
-    return vec_of(Crypto::x25519Public(buf(k)))
+    a = buf(k)
+    out = vec_of(Crypto::x25519Public(a))
+    a.free()
+    return out
 }
 
 func Vec<int> x_shared(k: &Vec<int>, p: &Vec<int>) {
-    return vec_of(Crypto::x25519Shared(buf(k), buf(p)))
+    a = buf(k)
+    b = buf(p)
+    out = vec_of(Crypto::x25519Shared(a, b))
+    a.free()
+    b.free()
+    return out
 }
 
 func Vec<int> random_bytes(n: int) {
@@ -92,22 +114,32 @@ func void num(out: &mut Vec<int>, n: int) {
 }
 
 func str as_text(v: &Vec<int>) {
-    return buf(v).toString()
+    a = buf(v)
+    out = a.toString()
+    a.free()
+    return out
 }
 
 func Vec<int> b64(v: &Vec<int>) {
-    return Binary::base64Encode(buf(v)).toBytes()
+    a = buf(v)
+    out = vec_of(Binary::base64Encode(a))
+    a.free()
+    return out
 }
 
 func Vec<int> hex(v: &Vec<int>) {
-    return Binary::hexEncode(buf(v)).toBytes()
+    a = buf(v)
+    out = vec_of(Binary::hexEncode(a))
+    a.free()
+    return out
 }
 
 func Vec<int> unhex(v: &Vec<int>) {
     src = buf(v)
     out = Buffer::alloc(v.len() / 2)
     _n = Binary::hexDecodeInto(src, out)
-    return out.toBytes()
+    src.free()
+    return vec_of(out)
 }
 
 func int parse_int(v: &Vec<int>) {
@@ -174,20 +206,35 @@ func Vec<int> nonce(n: int) {
 
 func Vec<int> seal(key: &Vec<int>, n: int, aad: &Vec<int>, plain: &Vec<int>) {
     iv = nonce(n)
-    arg1 = buf(&iv)
-    return vec_of(Crypto::aesGcmSeal(buf(key), arg1, buf(aad), buf(plain)))
+    a = buf(key)
+    b = buf(&iv)
+    c = buf(aad)
+    d = buf(plain)
+    out = vec_of(Crypto::aesGcmSeal(a, b, c, d))
+    a.free()
+    b.free()
+    c.free()
+    d.free()
+    return out
 }
 
 // Empty when the tag does not authenticate.
 func Vec<int> open(key: &Vec<int>, n: int, aad: &Vec<int>, sealed: &Vec<int>) {
     iv = nonce(n)
-    arg2 = buf(&iv)
-    out = Crypto::aesGcmOpen(buf(key), arg2, buf(aad), buf(sealed))
-    if !out.valid() {
+    a = buf(key)
+    b = buf(&iv)
+    c = buf(aad)
+    d = buf(sealed)
+    got = Crypto::aesGcmOpenInPlace(a, b, c, d)
+    a.free()
+    b.free()
+    c.free()
+    if got < 0 {
+        d.free()
         mut none = []
         return none
     }
-    return vec_of(out)
+    return vec_of(d)
 }
 
 func void varint(out: &mut Vec<int>, value: int) {
@@ -837,9 +884,10 @@ func Vec<int> notification_ack(id: &Vec<int>) {
 func Vec<int> env_bytes(name: &str) {
     b = Buffer::alloc(256)
     n = env_get_into(name, b)
-    if n > 0 { return b.slice(0, n).toBytes() }
-    mut none = []
-    return none
+    mut out = []
+    if n > 0 { out = vec_of(b.slice(0, n)) }
+    b.free()
+    return out
 }
 
 // The pairing code key: PBKDF2-SHA256(code, salt, 2^17 rounds).
@@ -850,15 +898,16 @@ func Vec<int> code_key(code: &Vec<int>, salt: &Vec<int>) {
 // mui-native passes the UI's .data folder as MUI_DATA; MESSAGEUI_DATA overrides it by hand.
 func Vec<int> data_dir() {
     b = Buffer::alloc(1024)
+    mut out = text_bytes(".data")
     n = env_get_into("MESSAGEUI_DATA", b)
     if n > 0 {
-        return b.slice(0, n).toBytes()
+        out = vec_of(b.slice(0, n))
+    } else {
+        m = env_get_into("MUI_DATA", b)
+        if m > 0 { out = vec_of(b.slice(0, m)) }
     }
-    m = env_get_into("MUI_DATA", b)
-    if m > 0 {
-        return b.slice(0, m).toBytes()
-    }
-    return text_bytes(".data")
+    b.free()
+    return out
 }
 
 func void snum(out: &mut Vec<int>, n: int) {
@@ -874,9 +923,48 @@ func void snum(out: &mut Vec<int>, n: int) {
 func void dlog(log: &mut Vec<int>, path: &Vec<int>, msg: &Vec<int>) {
     append(log, msg)
     log.push(10)
+    if log.len() > 60000 {
+        rest = part(log, log.len() - 30000, log.len())
+        log.clear()
+        append(log, &rest)
+    }
     p = as_text(path)
-    t = as_text(log)
-    _w = Fs::writeText(p, t)
+    data = buf(log)
+    _w = Fs::writeBytes(p, data)
+    data.free()
+}
+
+// Next WebSocket message as [receive status, bytes...].
+// receive() shrinks the buffer to the last message, so each read gets a fresh one.
+func Vec<int> receive_next(ws: WebSocket) {
+    rx = Buffer::alloc(262144)
+    msg = ws.receive(rx)
+    mut out = []
+    if msg.status == -6 {
+        // Larger than the whole Buffer pool (history sync): take it in parts.
+        rx.free()
+        // part + its slice copy must fit the 512 KiB pool together.
+        piece = Buffer::alloc(131072)
+        mut total = 0
+        mut n = ws.receivePart(piece)
+        out.push(0)
+        while n > 0 {
+            got = vec_of(piece.slice(0, n))
+            append(&mut out, &got)
+            total = total + n
+            n = ws.receivePart(piece)
+        }
+        piece.free()
+        out[0] = total
+        return out
+    }
+    out.push(msg.status)
+    if msg.status > 0 {
+        got = vec_of(rx.slice(0, msg.status))
+        append(&mut out, &got)
+    }
+    rx.free()
+    return out
 }
 
 func Vec<int> rec_data(recs: &Vec<int>, at: int) {
@@ -894,8 +982,7 @@ func main() {
     store_text = as_text(&store_path)
     mut saved = []
     if Fs::exists(store_text) {
-        sf = Fs::readBytes(store_text, 65536)
-        saved = sf.toBytes()
+        saved = vec_of(Fs::readBytes(store_text, 65536))
     }
     mut log_path = part(&dir, 0, dir.len())
     tb_log = text_bytes("/wa-debug.log")
@@ -903,8 +990,7 @@ func main() {
     log_text = as_text(&log_path)
     mut dbg = []
     if Fs::exists(log_text) {
-        lf = Fs::readBytes(log_text, 65536)
-        old_log = lf.toBytes()
+        old_log = vec_of(Fs::readBytes(log_text, 65536))
         if old_log.len() < 40000 { dbg = part(&old_log, 0, old_log.len()) }
     }
     k_phase = text_bytes("phase=")
@@ -1053,19 +1139,13 @@ func main() {
     mut got = 0
     passive_id = text_bytes("mu-active-1")
     while idle < 600 {
-        // receive() shrinks the buffer to the last message, so each read gets a fresh one.
-        rx = Buffer::alloc(262144)
-        msg = ws.receive(rx)
-        if msg.status > 0 {
-            chunk = rx.slice(0, msg.status)
-            bytes = chunk.toBytes()
-            chunk.free()
-            append(&mut inbox, &bytes)
-        }
-        rx.free()
-        if msg.status <= 0 && msg.status != -4 {
+        next_msg = receive_next(ws)
+        rstatus = next_msg[0]
+        msg_bytes = part(&next_msg, 1, next_msg.len())
+        append(&mut inbox, &msg_bytes)
+        if rstatus <= 0 && rstatus != -4 {
             mut mc = text_bytes("socket closed status=")
-            snum(&mut mc, msg.status)
+            snum(&mut mc, rstatus)
             dlog(&mut dbg, &log_path, &mc)
             say("wa_status", "Reconectando ao WhatsApp...")
             restart_job()
@@ -1159,13 +1239,17 @@ func main() {
                 }
                 mut body = part(&plain, 1, plain.len())
                 if (plain[0] / 2) % 2 == 1 {
+                    // The managed Buffer pool is 512 KiB in total, shared with `packed`.
                     packed = buf(&body)
-                    out_buf = Buffer::alloc(1048576)
+                    mut out_cap = 507904 - body.len()
+                    if out_cap < 4096 { out_cap = 4096 }
+                    out_buf = Buffer::alloc(out_cap)
                     n = Binary::zlibDecompressInto(packed, out_buf)
+                    packed.free()
                     if n > 0 {
-                        inflated = out_buf.slice(0, n)
-                        body = inflated.toBytes()
+                        body = vec_of(out_buf.slice(0, n))
                     }
+                    out_buf.free()
                 }
                 mut recs = [0]
                 read_node(&body, &mut recs, 0)
@@ -1227,7 +1311,8 @@ func main() {
                 head = part(&body, 0, 48)
                 hh = hex(&head)
                 append(&mut mr, &hh)
-                dlog(&mut dbg, &log_path, &mr)
+                // After login the sync brings thousands of frames; only pairing and login are traced.
+                if !logged_in || failed == 1 || stream_err == 1 { dlog(&mut dbg, &log_path, &mr) }
                 if pair_dev == 1 && iq_id.len() > 0 {
                     mut nochild = []
                     ack = iq_result(&iq_id, &nochild)
