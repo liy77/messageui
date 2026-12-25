@@ -1,641 +1,211 @@
-// MessageUI. Trilho e lista em cor sólida. Liquid-glass na conversa; o compositor fica nessa superfície.
+// MessageUI. Solid rail and sidebar. Liquid glass on the conversation.
 
 App() {
   name: "MessageUI"
+  title: "MessageUI"
   width: 1180
   height: 760
   minWidth: 980
   minHeight: 660
-  background: #12171E
-  mainContent: MessageApp
-  host: "."
+  background: #0f1723
+  entry: MessageApp
 }
 
 view MessageApp() {
-  mut active = signal(0)
-  mut add_wa = signal(0)
-  mut add_tg = signal(0)
+  mut account = signal(0)
   mut send_n = signal(0)
   mut rec_n = signal(0)
-  mut ack_n = signal(0)
-  mut open_chat = signal(-1)
   mut side = signal(1)
-  mut account_count = signal(0)
-  mut show_qr = signal(0)
   mut recording = signal(0)
-  mut a0 = signal("")
-  mut a1 = signal("")
-  mut a2 = signal("")
-  mut a3 = signal("")
-  mut k0 = signal("")
-  mut k1 = signal("")
-  mut k2 = signal("")
-  mut k3 = signal("")
-  mut title = signal("MessageUI")
-  mut status = signal("Sem conta")
-  mut conn = signal("Sem conta")
-  mut qr_path = signal("")
-  mut qr_hint = signal("")
-  mut thread = signal("Nenhuma conversa aberta.")
-  mut chat0 = signal("")
-  mut chat1 = signal("")
-  mut chat2 = signal("")
-  mut chat3 = signal("")
-  mut chat4 = signal("")
-  mut empty_chats = signal("Nenhuma conversa ainda.")
-  mut rec_label = signal("")
+  mut drag_x = signal(0)
+  mut drag_y = signal(0)
   mut draft = signal("")
 
-  Stack(
-    orientation: horizontal,
-    align: start,
-    gap: 8,
-    width: Window.width,
-    height: Window.height,
-    padding: 8,
-    background: #12171E
-  ) {
-    Rectangle(
-      width: 68,
-      height: Window.height - 16,
-      radius: 16,
-      background: #1A212B
-    ) {
-      Stack(
-        orientation: vertical,
-        align: center,
-        gap: 6,
-        width: 68,
-        height: Window.height - 16,
-        paddingTop: 14,
-        paddingBottom: 12
-      ) {
-        if account_count > 0 {
-          if active == 0 {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 0 }) {
-              ZStack(width: 44, height: 36) {
-                Rectangle(width: 44, height: 36, radius: 10, background: #2C3846) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                  if k0 == "tg" {
-                    Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 0 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                if k0 == "tg" {
-                  Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 1 {
-          if active == 1 {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 1 }) {
-              ZStack(width: 44, height: 36) {
-                Rectangle(width: 44, height: 36, radius: 10, background: #2C3846) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                  if k1 == "tg" {
-                    Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 1 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                if k1 == "tg" {
-                  Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 2 {
-          if active == 2 {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 2 }) {
-              ZStack(width: 44, height: 36) {
-                Rectangle(width: 44, height: 36, radius: 10, background: #2C3846) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                  if k2 == "tg" {
-                    Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 2 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                if k2 == "tg" {
-                  Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-        if account_count > 3 {
-          if active == 3 {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 3 }) {
-              ZStack(width: 44, height: 36) {
-                Rectangle(width: 44, height: 36, radius: 10, background: #2C3846) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                  if k3 == "tg" {
-                    Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                  }
-                }
-              }
-            }
-          } else {
-            MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { active = 3 }) {
-              Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-                if k3 == "tg" {
-                  Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-                } else {
-                  Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-                }
-              }
-            }
-          }
-        }
-
+  VStack(width: Window.width, height: Window.height, alignment: stretch, padding: 8, spacing: 0, background: #12171E) {
+    HStack(alignment: stretch, spacing: 8, height: 744) {
+      VStack(alignment: center, spacing: 6, width: 68, padding: 12, background: #1A212B) {
+        Image("assets/icons/chat.png", width: 22, height: 22, fillMode: fit)
         Spacer()
-
-        MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { add_wa += 1 }) {
-          ZStack(width: 44, height: 36) {
-            Rectangle(width: 44, height: 36, radius: 10, background: #24303C) {}
-            Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-              Image("mocida://icons/whatsapp-rail.svg", width: 28, height: 28, fillMode: fit)
-            }
-          }
+        ZStack(width: 44, height: 36, alignment: center) {
+          Rectangle(width: 44, height: 36, radius: 10, fill: #24303C)
+          Image("assets/icons/whatsapp-rail.png", width: 28, height: 28, fillMode: fit)
+          MouseArea(width: 44, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 1 })
         }
-        MouseArea(width: 44, height: 36, radius: 10, cursor: pointer, onClick: { add_tg += 1 }) {
-          ZStack(width: 44, height: 36) {
-            Rectangle(width: 44, height: 36, radius: 10, background: #24303C) {}
-            Stack(orientation: horizontal, align: center, justify: center, width: 44, height: 36) {
-              Image("mocida://icons/telegram-rail.svg", width: 28, height: 28, fillMode: fit)
-            }
-          }
+        ZStack(width: 44, height: 36, alignment: center) {
+          Rectangle(width: 44, height: 36, radius: 10, fill: #24303C)
+          Image("assets/icons/telegram-rail.png", width: 28, height: 28, fillMode: fit)
+          MouseArea(width: 44, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { account = 2 })
         }
       }
-    }
 
-    if side == 1 {
-      Rectangle(
-        width: 272,
-        height: Window.height - 16,
-        radius: 16,
-        background: #1E2732
-      ) {
-        Stack(
-          orientation: vertical,
-          align: start,
-          gap: 0,
-          width: 272,
-          height: Window.height - 16,
-          paddingTop: 0,
-          paddingLeft: 12,
-          paddingRight: 10,
-          paddingBottom: 12
-        ) {
-          Stack(orientation: horizontal, align: center, gap: 8, width: 250, height: 52, paddingLeft: 4) {
-            Text("Conversas", size: 15, color: #F4F7FA, weight: bold, fontFamily: "SF Pro Text", width: 198)
-            MouseArea(width: 32, height: 32, radius: 8, cursor: pointer, onClick: { side = 0 }) {
-              ZStack(width: 32, height: 32) {
-                Rectangle(width: 32, height: 32, radius: 8, background: #3A4858) {}
-                Stack(orientation: horizontal, align: center, justify: center, width: 32, height: 32) {
-                  Image("mocida://icons/sidebar.svg", width: 16, height: 16, fillMode: fit)
-                }
-              }
+      if side == 1 {
+        VStack(alignment: stretch, spacing: 8, width: 272, padding: 12, background: #1E2732) {
+          HStack(alignment: center, spacing: 8, height: 36) {
+            Text("Conversas", size: 15, weight: bold, color: #F4F7FA, width: 196, height: 24)
+            ZStack(width: 32, height: 32, alignment: center) {
+              Rectangle(width: 32, height: 32, radius: 8, fill: #3A4858)
+              Image("assets/icons/sidebar.png", width: 16, height: 16, fillMode: fit)
+              MouseArea(width: 32, height: 32, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 0 })
             }
           }
-          Rectangle(width: 272, height: 1, background: #2A3542) {}
-
-          Scroll(direction: vertical, width: 248, height: Window.height - 86) {
-            Stack(orientation: vertical, align: start, gap: 4, width: 248, paddingTop: 8) {
-              if empty_chats != "" {
-                Stack(orientation: vertical, align: start, width: 248, padding: 10, background: #273240, radius: 10) {
-                  Text(empty_chats, size: 12, color: #E4EAF0, fontFamily: "SF Pro Text", width: 228, wrap: word)
-                }
-              }
-              if chat0 != "" {
-                MouseArea(width: 248, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 0 }) {
-                  Stack(orientation: horizontal, align: center, gap: 8, width: 248, height: 36, paddingLeft: 8, paddingRight: 8) {
-                    Image("mocida://icons/chat.svg", width: 18, height: 18, fillMode: fit)
-                    Text(chat0, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 206, wrap: ellipsis)
-                  }
-                }
-              }
-              if chat1 != "" {
-                MouseArea(width: 248, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 1 }) {
-                  Stack(orientation: horizontal, align: center, gap: 8, width: 248, height: 36, paddingLeft: 8, paddingRight: 8) {
-                    Image("mocida://icons/chat.svg", width: 18, height: 18, fillMode: fit)
-                    Text(chat1, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 206, wrap: ellipsis)
-                  }
-                }
-              }
-              if chat2 != "" {
-                MouseArea(width: 248, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 2 }) {
-                  Stack(orientation: horizontal, align: center, gap: 8, width: 248, height: 36, paddingLeft: 8, paddingRight: 8) {
-                    Image("mocida://icons/chat.svg", width: 18, height: 18, fillMode: fit)
-                    Text(chat2, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 206, wrap: ellipsis)
-                  }
-                }
-              }
-              if chat3 != "" {
-                MouseArea(width: 248, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 3 }) {
-                  Stack(orientation: horizontal, align: center, gap: 8, width: 248, height: 36, paddingLeft: 8, paddingRight: 8) {
-                    Image("mocida://icons/chat.svg", width: 18, height: 18, fillMode: fit)
-                    Text(chat3, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 206, wrap: ellipsis)
-                  }
-                }
-              }
-              if chat4 != "" {
-                MouseArea(width: 248, height: 36, radius: 10, cursor: pointer, onClick: { open_chat = 4 }) {
-                  Stack(orientation: horizontal, align: center, gap: 8, width: 248, height: 36, paddingLeft: 8, paddingRight: 8) {
-                    Image("mocida://icons/chat.svg", width: 18, height: 18, fillMode: fit)
-                    Text(chat4, size: 13, color: #F4F7FA, fontFamily: "SF Pro Text", width: 206, wrap: ellipsis)
-                  }
-                }
-              }
-            }
+          Divider(color: #2A3542, height: 1)
+          if account == 0 {
+            Text("Adicione uma conta no trilho.", size: 12, color: #E4EAF0, width: 248, height: 36, wrap: word)
           }
+          if account != 0 {
+            Text("Nenhuma conversa ainda.", size: 12, color: #E4EAF0, width: 248, height: 36, wrap: word)
+          }
+          Spacer()
         }
       }
-    }
 
-    if side == 1 {
-      Stack(
-        orientation: vertical,
-        align: start,
-        gap: 8,
-        width: Window.width - 372,
-        height: Window.height - 16
-      ) {
-        Glass(
-          effect: "liquid-glass",
-          radius: 16,
-          width: Window.width - 372,
-          height: Window.height - 16,
-          tint: #16202A,
-          tintOpacity: 0.42,
-          blur: 16,
-          refraction: 0.12
-        ) {
-          ZStack(
-            align: topLeft,
-            width: Window.width - 372,
-            height: Window.height - 16
-          ) {
-          Stack(
-            orientation: vertical,
-            align: start,
-            gap: 0,
-            width: Window.width - 372,
-            height: Window.height - 16
-          ) {
-            Stack(
-              orientation: horizontal,
-              align: center,
-              width: Window.width - 372,
-              height: 52,
-              paddingLeft: 16,
-              paddingRight: 16
-            ) {
-              Text(title, size: 15, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: 280)
+      if side == 1 {
+        ZStack(width: 808, height: 744, alignment: topLeft) {
+          Glass(effect: "liquid-glass", radius: 16, width: 808, height: 744, tint: #16202A, tintOpacity: 0.42, blur: 16, refraction: 0.12)
+          VStack(alignment: stretch, spacing: 10, padding: 16, width: 808, height: 744) {
+            HStack(alignment: center, spacing: 8, height: 32) {
+              if account == 1 {
+                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
+              if account == 2 {
+                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
+              if account == 0 {
+                Text("MessageUI", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
               Spacer()
-              Text(conn, size: 12, color: #C5CED6, fontFamily: "SF Pro Text", width: 180)
-            }
-            Rectangle(width: Window.width - 372, height: 1, background: #2A3542) {}
-            Stack(
-              orientation: vertical,
-              align: center,
-              justify: center,
-              gap: 8,
-              padding: 20,
-              width: Window.width - 372,
-              height: Window.height - 141
-            ) {
-              if show_qr == 1 {
-                Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
-                  ZStack(width: 228, height: 228) {
-                    Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
-                    Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
-                      Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
-                    }
-                  }
-                  Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
-                    Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                    Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
-                  }
-                }
+              if account == 1 {
+                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
               }
-              if show_qr == 0 {
-                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 412) {
-                  Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
-                  Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
+              if account == 2 {
+                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+              if account == 0 {
+                Text("Sem conta", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+            }
+            Divider(color: #2A3542, height: 1)
+            if account == 1 {
+              HStack(alignment: center, spacing: 20, height: 240) {
+                Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
+                VStack(alignment: stretch, spacing: 8, width: 280) {
+                  Text("Leia o QR", size: 16, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                  Text("No WhatsApp, abra Aparelhos conectados.", size: 13, color: #D5DDE4, width: 280, height: 64, wrap: word)
                 }
               }
             }
-          }
-            Rectangle(
-              anchor: bottom,
-              width: Window.width - 372,
-              height: 132,
-              gradientFrom: #16202A00,
-              gradientTo: #12171EFF,
-              gradientDir: vertical
-            ) {}
-            Stack(
-              anchor: bottom,
-              orientation: horizontal,
-              align: center,
-              gap: 8,
-              width: Window.width - 372,
-              height: 60,
-              paddingLeft: 16,
-              paddingRight: 16,
-              paddingBottom: 12
-            ) {
-              if recording == 0 {
-                if rec_label == "" {
-                  Glass(
-                    effect: "liquid-glass",
-                    orientation: horizontal,
-                    gap: 0,
-                    radius: 18,
-                    width: Window.width - 572,
-                    height: 36,
-                    tint: #243140,
-                    tintOpacity: 0.5,
-                    blur: 14,
-                    refraction: 0.08
-                  ) {
-                    TextArea(
-                      value: draft,
-                      placeholder: "Mensagem",
-                      width: Window.width - 572,
-                      height: 36,
-                      background: #00000000,
-                      textColor: #F4F7FA,
-                      borderWidth: 0,
-                      radius: 18,
-                      padding: 8,
-                      onChange: { |v| draft = v }
-                    )
-                  }
-                } else {
-                  MouseArea(width: Window.width - 572, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
-                    Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 572, wrap: word)
-                  }
-                }
+            if account == 2 {
+              VStack(alignment: stretch, spacing: 8) {
+                Text("Falta a chave", size: 14, weight: bold, color: #F7F4EE, width: 520, height: 24)
+                Text("Telegram pede TELEGRAM_API_ID e TELEGRAM_API_HASH.", size: 13, color: #D5DDE4, width: 520, height: 48, wrap: word)
               }
-              if recording == 1 {
-                Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 572, height: 36) {
-                  Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
-                  Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 602)
-                }
+            }
+            if account == 0 {
+              VStack(alignment: stretch, spacing: 8) {
+                Text("Sem conta", size: 14, weight: bold, color: #F7F4EE, width: 520, height: 24)
+                Text("Nenhuma conversa aberta.", size: 13, color: #D5DDE4, width: 520, height: 48, wrap: word)
               }
-              MouseArea(width: 40, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
-                Glass(
-                  effect: "liquid-glass",
-                  radius: 18,
-                  width: 40,
-                  height: 36,
-                  tint: #243140,
-                  tintOpacity: 0.48,
-                  blur: 12,
-                  refraction: 0.08
-                ) {
-                  Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 36) {
-                    if recording == 1 {
-                      Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
-                    } else {
-                      Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
-                    }
-                  }
+            }
+            if account == 1 {
+              Rectangle(width: 760, height: 300, fill: #16202A00)
+            }
+            if account != 1 {
+              Rectangle(width: 760, height: 500, fill: #16202A00)
+            }
+            HStack(alignment: center, spacing: 8, height: 40) {
+              TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 600, height: 36)
+              ZStack(width: 40, height: 36, alignment: center) {
+                Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 12, refraction: 0.08)
+                if recording == 1 {
+                  Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
                 }
+                if recording == 0 {
+                  Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
+                }
+                MouseArea(width: 40, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { rec_n += 1 })
               }
-              MouseArea(width: 112, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
-                Glass(
-                  effect: "liquid-glass",
-                  orientation: horizontal,
-                  gap: 0,
-                  radius: 18,
-                  width: 112,
-                  height: 36,
-                  tint: #E7EDF2,
-                  tintOpacity: 0.46,
-                  blur: 12,
-                  refraction: 0.08
-                ) {
-                  Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 112, height: 36) {
-                    Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
-                    Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
-                  }
-                }
+              ZStack(width: 120, height: 36, alignment: leading) {
+                Button("Enviar", material: "liquid-metal", metalPreset: "chrome", radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
+                Image("assets/icons/send-light.png", width: 32, height: 16, fillMode: center)
               }
             }
           }
         }
       }
-    }
 
-    if side == 0 {
-      Stack(
-        orientation: vertical,
-        align: start,
-        gap: 8,
-        width: Window.width - 92,
-        height: Window.height - 16
-      ) {
-        Glass(
-          effect: "liquid-glass",
-          radius: 16,
-          width: Window.width - 92,
-          height: Window.height - 16,
-          tint: #16202A,
-          tintOpacity: 0.42,
-          blur: 16,
-          refraction: 0.12
-        ) {
-          ZStack(
-            align: topLeft,
-            width: Window.width - 92,
-            height: Window.height - 16
-          ) {
-          Stack(
-            orientation: vertical,
-            align: start,
-            gap: 0,
-            width: Window.width - 92,
-            height: Window.height - 16
-          ) {
-            Stack(
-              orientation: horizontal,
-              align: center,
-              gap: 10,
-              width: Window.width - 92,
-              height: 52,
-              paddingLeft: 12,
-              paddingRight: 16
-            ) {
-              MouseArea(width: 32, height: 32, radius: 8, cursor: pointer, onClick: { side = 1 }) {
-                ZStack(width: 32, height: 32) {
-                  Rectangle(width: 32, height: 32, radius: 8, background: #3A4858) {}
-                  Stack(orientation: horizontal, align: center, justify: center, width: 32, height: 32) {
-                    Image("mocida://icons/sidebar.svg", width: 16, height: 16, fillMode: fit)
-                  }
-                }
+      if side == 0 {
+        ZStack(width: 1088, height: 744, alignment: topLeft) {
+          Glass(effect: "liquid-glass", radius: 16, width: 1088, height: 744, tint: #16202A, tintOpacity: 0.42, blur: 16, refraction: 0.12)
+          VStack(alignment: stretch, spacing: 10, padding: 16, width: 1088, height: 744) {
+            HStack(alignment: center, spacing: 8, height: 32) {
+              ZStack(width: 32, height: 32, alignment: center) {
+                Rectangle(width: 32, height: 32, radius: 8, fill: #3A4858)
+                Image("assets/icons/sidebar.png", width: 16, height: 16, fillMode: fit)
+                MouseArea(width: 32, height: 32, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { side = 1 })
               }
-              Text(title, size: 15, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: 280)
+              if account == 1 {
+                Text("WhatsApp", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
+              if account == 2 {
+                Text("Telegram", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
+              if account == 0 {
+                Text("MessageUI", size: 15, weight: bold, color: #F7F4EE, width: 280, height: 24)
+              }
               Spacer()
-              Text(conn, size: 12, color: #C5CED6, fontFamily: "SF Pro Text", width: 180)
-            }
-            Rectangle(width: Window.width - 92, height: 1, background: #2A3542) {}
-            Stack(
-              orientation: vertical,
-              align: center,
-              justify: center,
-              gap: 8,
-              padding: 20,
-              width: Window.width - 92,
-              height: Window.height - 141
-            ) {
-              if show_qr == 1 {
-                Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
-                  ZStack(width: 228, height: 228) {
-                    Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
-                    Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
-                      Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
-                    }
-                  }
-                  Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
-                    Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                    Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
-                  }
-                }
+              if account == 1 {
+                Text("Aguardando QR", size: 12, color: #C5CED6, width: 180, height: 20)
               }
-              if show_qr == 0 {
-                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 132) {
-                  Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
-                  Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
+              if account == 2 {
+                Text("Sem chave", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+              if account == 0 {
+                Text("Sem conta", size: 12, color: #C5CED6, width: 180, height: 20)
+              }
+            }
+            Divider(color: #2A3542, height: 1)
+            if account == 1 {
+              HStack(alignment: center, spacing: 20, height: 240) {
+                Image("assets/icons/pairing-slot.png", width: 220, height: 220, fillMode: fit)
+                VStack(alignment: stretch, spacing: 8, width: 280) {
+                  Text("Leia o QR", size: 16, weight: bold, color: #F7F4EE, width: 280, height: 24)
+                  Text("No WhatsApp, abra Aparelhos conectados.", size: 13, color: #D5DDE4, width: 280, height: 64, wrap: word)
                 }
               }
             }
-          }
-            Rectangle(
-              anchor: bottom,
-              width: Window.width - 92,
-              height: 132,
-              gradientFrom: #16202A00,
-              gradientTo: #12171EFF,
-              gradientDir: vertical
-            ) {}
-            Stack(
-              anchor: bottom,
-              orientation: horizontal,
-              align: center,
-              gap: 8,
-              width: Window.width - 92,
-              height: 60,
-              paddingLeft: 16,
-              paddingRight: 16,
-              paddingBottom: 12
-            ) {
-              if recording == 0 {
-                if rec_label == "" {
-                  Glass(
-                    effect: "liquid-glass",
-                    orientation: horizontal,
-                    gap: 0,
-                    radius: 18,
-                    width: Window.width - 292,
-                    height: 36,
-                    tint: #243140,
-                    tintOpacity: 0.5,
-                    blur: 14,
-                    refraction: 0.08
-                  ) {
-                    TextArea(
-                      value: draft,
-                      placeholder: "Mensagem",
-                      width: Window.width - 292,
-                      height: 36,
-                      background: #00000000,
-                      textColor: #F4F7FA,
-                      borderWidth: 0,
-                      radius: 18,
-                      padding: 8,
-                      onChange: { |v| draft = v }
-                    )
-                  }
-                } else {
-                  MouseArea(width: Window.width - 292, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
-                    Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 292, wrap: word)
-                  }
-                }
+            if account == 2 {
+              VStack(alignment: stretch, spacing: 8) {
+                Text("Falta a chave", size: 14, weight: bold, color: #F7F4EE, width: 720, height: 24)
+                Text("Telegram pede TELEGRAM_API_ID e TELEGRAM_API_HASH.", size: 13, color: #D5DDE4, width: 720, height: 48, wrap: word)
               }
-              if recording == 1 {
-                Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 292, height: 36) {
-                  Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
-                  Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 322)
-                }
+            }
+            if account == 0 {
+              VStack(alignment: stretch, spacing: 8) {
+                Text("Sem conta", size: 14, weight: bold, color: #F7F4EE, width: 720, height: 24)
+                Text("Nenhuma conversa aberta.", size: 13, color: #D5DDE4, width: 720, height: 48, wrap: word)
               }
-              MouseArea(width: 40, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
-                Glass(
-                  effect: "liquid-glass",
-                  radius: 18,
-                  width: 40,
-                  height: 36,
-                  tint: #243140,
-                  tintOpacity: 0.48,
-                  blur: 12,
-                  refraction: 0.08
-                ) {
-                  Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 36) {
-                    if recording == 1 {
-                      Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
-                    } else {
-                      Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
-                    }
-                  }
+            }
+            if account == 1 {
+              Rectangle(width: 1040, height: 300, fill: #16202A00)
+            }
+            if account != 1 {
+              Rectangle(width: 1040, height: 500, fill: #16202A00)
+            }
+            HStack(alignment: center, spacing: 8, height: 40) {
+              TextField(value: draft, placeholder: "Mensagem", onChange: { |v| draft = v }, width: 880, height: 36)
+              ZStack(width: 40, height: 36, alignment: center) {
+                Glass(effect: "liquid-glass", radius: 18, width: 40, height: 36, tint: #243140, tintOpacity: 0.48, blur: 12, refraction: 0.08)
+                if recording == 1 {
+                  Image("assets/icons/stop.png", width: 16, height: 16, fillMode: fit)
                 }
+                if recording == 0 {
+                  Image("assets/icons/mic.png", width: 18, height: 18, fillMode: fit)
+                }
+                MouseArea(width: 40, height: 36, dragXSignal: drag_x, dragYSignal: drag_y, onClick: { rec_n += 1 })
               }
-              MouseArea(width: 112, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
-                Glass(
-                  effect: "liquid-glass",
-                  orientation: horizontal,
-                  gap: 0,
-                  radius: 18,
-                  width: 112,
-                  height: 36,
-                  tint: #E7EDF2,
-                  tintOpacity: 0.46,
-                  blur: 12,
-                  refraction: 0.08
-                ) {
-                  Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 112, height: 36) {
-                    Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
-                    Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
-                  }
-                }
+              ZStack(width: 120, height: 36, alignment: leading) {
+                Button("Enviar", material: "liquid-metal", metalPreset: "chrome", radius: 18, width: 120, height: 36, onClick: { send_n += 1 })
+                Image("assets/icons/send-light.png", width: 32, height: 16, fillMode: center)
               }
             }
           }

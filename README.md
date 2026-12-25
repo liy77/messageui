@@ -1,24 +1,22 @@
 # MessageUI
 
-Mensageiro de mesa. O código do app é Mikasa e MocidaUI. O Astra e o mocida entram só como runtime, fora deste repositório.
+Mensageiro de mesa. O código do app é Mikasa e MocidaUI. No Windows o host é o `mui-native` do Mocida Native (Win32, Direct2D e Direct3D 12), sem SDL.
 
 ## Rodar
 
-Com o host `astra` do Astra GUI e as bibliotecas do mocida no caminho:
+Com o `mui-native` do repositório mocida e o arquivo da interface:
 
 ```sh
-export MOCIDA_LIB_DIR=/caminho/para/mocida/build/linux/release-shared
-export LD_LIBRARY_PATH="$MOCIDA_LIB_DIR:$LD_LIBRARY_PATH"
-ASTRA_MUI_PATH="$PWD/messageui.mika" astra gui
+mui-native messageui.mika
 ```
 
-O host carrega o `backend.mika` ao lado da interface e registra `assets/icons/*.svg`.
+O host nativo recusa um `app.bundle` ao lado da interface. Os ícones ficam em `assets/icons/*.png`. O `backend.mika` não é carregado por este host.
 
 ## Contas
 
-- WhatsApp: o ícone do WhatsApp no trilho abre o login real por QR de aparelho conectado. A sessão só conta como conectada se o servidor aceitar o pareamento.
-- Telegram: o ícone do Telegram lê `TELEGRAM_API_ID` e `TELEGRAM_API_HASH`. Sem esses valores a tela diz o que falta. Não coloque credenciais no repositório.
-- Cada ícone de conta no trilho troca a lista, a conversa e o estado da conexão.
+- WhatsApp: o botão WA no trilho abre a área de QR da conversa. A sessão só conta como conectada se o servidor aceitar o pareamento.
+- Telegram: o botão TG pede `TELEGRAM_API_ID` e `TELEGRAM_API_HASH`. Sem esses valores a tela diz o que falta. Não coloque credenciais no repositório.
+- Cada conta troca a lista, a conversa e o estado da conexão.
 
 Sessões ficam em `~/.local/share/messageui`, ou em `MESSAGEUI_DATA`. Esses arquivos não entram no git.
 
