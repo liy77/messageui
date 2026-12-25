@@ -1,4 +1,4 @@
-// MessageUI. Trilho e lista em cor sólida. Liquid-glass na conversa e no compositor.
+// MessageUI. Trilho e lista em cor sólida. Liquid-glass na conversa; o compositor fica nessa superfície.
 
 App() {
   name: "MessageUI"
@@ -292,18 +292,23 @@ view MessageApp() {
           effect: "liquid-glass",
           radius: 16,
           width: Window.width - 372,
-          height: Window.height - 80,
+          height: Window.height - 16,
           tint: #16202A,
           tintOpacity: 0.42,
           blur: 16,
           refraction: 0.12
         ) {
+          ZStack(
+            align: topLeft,
+            width: Window.width - 372,
+            height: Window.height - 16
+          ) {
           Stack(
             orientation: vertical,
             align: start,
             gap: 0,
             width: Window.width - 372,
-            height: Window.height - 80
+            height: Window.height - 16
           ) {
             Stack(
               orientation: horizontal,
@@ -319,104 +324,131 @@ view MessageApp() {
             }
             Rectangle(width: Window.width - 372, height: 1, background: #2A3542) {}
             Stack(
-            orientation: vertical,
-            align: center,
-            justify: center,
-            gap: 8,
-            padding: 20,
-            width: Window.width - 372,
-            height: Window.height - 133
-          ) {
-            if show_qr == 1 {
-              Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
-                ZStack(width: 228, height: 228) {
-                  Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
-                  Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
-                    Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
+              orientation: vertical,
+              align: center,
+              justify: center,
+              gap: 8,
+              padding: 20,
+              width: Window.width - 372,
+              height: Window.height - 141
+            ) {
+              if show_qr == 1 {
+                Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
+                  ZStack(width: 228, height: 228) {
+                    Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
+                    Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
+                      Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                  Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
+                    Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                    Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
                   }
                 }
-                Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
-                  Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
+              }
+              if show_qr == 0 {
+                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 412) {
+                  Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
+                  Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
                 }
               }
-            }
-            if show_qr == 0 {
-              Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 412) {
-                Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
-                Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 412, wrap: word)
-              }
-            }
             }
           }
-        }
-
-        Glass(
-          effect: "liquid-glass",
-          radius: 14,
-          width: Window.width - 372,
-          height: 56,
-          tint: #1A2430,
-          tintOpacity: 0.52,
-          blur: 14,
-          refraction: 0.2
-        ) {
-          Stack(
-            orientation: horizontal,
-            align: center,
-            gap: 8,
-            width: Window.width - 372,
-            height: 56,
-            paddingLeft: 10,
-            paddingRight: 10
-          ) {
-            if recording == 0 {
-              if rec_label == "" {
-                TextArea(
-                  value: draft,
-                  placeholder: "Mensagem",
-                  width: Window.width - 560,
-                  height: 36,
-                  background: #1C2733,
-                  textColor: #F4F7FA,
-                  radius: 18,
-                  padding: 8,
-                  onChange: { |v| draft = v }
-                )
-              } else {
-                MouseArea(width: Window.width - 560, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
-                  Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 560, wrap: word)
-                }
-              }
-            }
-            if recording == 1 {
-              Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 560, height: 36) {
-                Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
-                Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 590)
-              }
-            }
-            MouseArea(width: 36, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
-              ZStack(width: 36, height: 36) {
-                if recording == 1 {
-                  Rectangle(width: 36, height: 36, radius: 18, background: #8E3030) {}
+            Rectangle(
+              anchor: bottom,
+              width: Window.width - 372,
+              height: 132,
+              gradientFrom: #16202A00,
+              gradientTo: #12171EFF,
+              gradientDir: vertical
+            ) {}
+            Stack(
+              anchor: bottom,
+              orientation: horizontal,
+              align: center,
+              gap: 8,
+              width: Window.width - 372,
+              height: 60,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingBottom: 12
+            ) {
+              if recording == 0 {
+                if rec_label == "" {
+                  Glass(
+                    effect: "liquid-glass",
+                    orientation: horizontal,
+                    gap: 0,
+                    radius: 18,
+                    width: Window.width - 572,
+                    height: 36,
+                    tint: #243140,
+                    tintOpacity: 0.5,
+                    blur: 14,
+                    refraction: 0.08
+                  ) {
+                    TextArea(
+                      value: draft,
+                      placeholder: "Mensagem",
+                      width: Window.width - 572,
+                      height: 36,
+                      background: #00000000,
+                      textColor: #F4F7FA,
+                      borderWidth: 0,
+                      radius: 18,
+                      padding: 8,
+                      onChange: { |v| draft = v }
+                    )
+                  }
                 } else {
-                  Rectangle(width: 36, height: 36, radius: 18, background: #2A3644) {}
-                }
-                Stack(orientation: horizontal, align: center, justify: center, width: 36, height: 36) {
-                  if recording == 1 {
-                    Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
+                  MouseArea(width: Window.width - 572, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
+                    Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 572, wrap: word)
                   }
                 }
               }
-            }
-            MouseArea(width: 108, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
-              ZStack(width: 108, height: 36) {
-                Rectangle(width: 108, height: 36, radius: 18, background: #E7EDF2) {}
-                Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 108, height: 36) {
-                  Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
-                  Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
+              if recording == 1 {
+                Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 572, height: 36) {
+                  Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
+                  Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 602)
+                }
+              }
+              MouseArea(width: 40, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
+                Glass(
+                  effect: "liquid-glass",
+                  radius: 18,
+                  width: 40,
+                  height: 36,
+                  tint: #243140,
+                  tintOpacity: 0.48,
+                  blur: 12,
+                  refraction: 0.08
+                ) {
+                  Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 36) {
+                    if recording == 1 {
+                      Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
+                    } else {
+                      Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
+                    }
+                  }
+                }
+              }
+              MouseArea(width: 112, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
+                Glass(
+                  effect: "liquid-glass",
+                  orientation: horizontal,
+                  gap: 0,
+                  radius: 18,
+                  width: 112,
+                  height: 36,
+                  tint: #E7EDF2,
+                  tintOpacity: 0.46,
+                  blur: 12,
+                  refraction: 0.08
+                ) {
+                  Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 112, height: 36) {
+                    Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
+                    Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
+                  }
                 }
               }
             }
@@ -437,18 +469,23 @@ view MessageApp() {
           effect: "liquid-glass",
           radius: 16,
           width: Window.width - 92,
-          height: Window.height - 80,
+          height: Window.height - 16,
           tint: #16202A,
           tintOpacity: 0.42,
           blur: 16,
           refraction: 0.12
         ) {
+          ZStack(
+            align: topLeft,
+            width: Window.width - 92,
+            height: Window.height - 16
+          ) {
           Stack(
             orientation: vertical,
             align: start,
             gap: 0,
             width: Window.width - 92,
-            height: Window.height - 80
+            height: Window.height - 16
           ) {
             Stack(
               orientation: horizontal,
@@ -473,104 +510,131 @@ view MessageApp() {
             }
             Rectangle(width: Window.width - 92, height: 1, background: #2A3542) {}
             Stack(
-            orientation: vertical,
-            align: center,
-            justify: center,
-            gap: 8,
-            padding: 20,
-            width: Window.width - 92,
-            height: Window.height - 133
-          ) {
-            if show_qr == 1 {
-              Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
-                ZStack(width: 228, height: 228) {
-                  Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
-                  Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
-                    Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
+              orientation: vertical,
+              align: center,
+              justify: center,
+              gap: 8,
+              padding: 20,
+              width: Window.width - 92,
+              height: Window.height - 141
+            ) {
+              if show_qr == 1 {
+                Stack(orientation: horizontal, align: center, justify: center, gap: 20) {
+                  ZStack(width: 228, height: 228) {
+                    Rectangle(width: 228, height: 228, radius: 10, fill: #FFFFFF)
+                    Stack(orientation: horizontal, align: center, justify: center, width: 228, height: 228) {
+                      Image(qr_path, width: 220, height: 220, fillMode: fit, antialiasing: false)
+                    }
+                  }
+                  Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
+                    Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
+                    Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
                   }
                 }
-                Stack(orientation: vertical, align: start, justify: center, gap: 8, width: 280) {
-                  Text("Leia o QR", size: 16, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text")
-                  Text(qr_hint, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: 280, wrap: word)
+              }
+              if show_qr == 0 {
+                Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 132) {
+                  Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
+                  Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
                 }
               }
-            }
-            if show_qr == 0 {
-              Stack(orientation: vertical, align: start, gap: 8, width: Window.width - 132) {
-                Text(status, size: 14, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
-                Text(thread, size: 13, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 132, wrap: word)
-              }
-            }
             }
           }
-        }
-
-        Glass(
-          effect: "liquid-glass",
-          radius: 14,
-          width: Window.width - 92,
-          height: 56,
-          tint: #1A2430,
-          tintOpacity: 0.52,
-          blur: 14,
-          refraction: 0.2
-        ) {
-          Stack(
-            orientation: horizontal,
-            align: center,
-            gap: 8,
-            width: Window.width - 92,
-            height: 56,
-            paddingLeft: 10,
-            paddingRight: 10
-          ) {
-            if recording == 0 {
-              if rec_label == "" {
-                TextArea(
-                  value: draft,
-                  placeholder: "Mensagem",
-                  width: Window.width - 280,
-                  height: 36,
-                  background: #1C2733,
-                  textColor: #F4F7FA,
-                  radius: 18,
-                  padding: 8,
-                  onChange: { |v| draft = v }
-                )
-              } else {
-                MouseArea(width: Window.width - 280, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
-                  Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 280, wrap: word)
-                }
-              }
-            }
-            if recording == 1 {
-              Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 280, height: 36) {
-                Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
-                Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 310)
-              }
-            }
-            MouseArea(width: 36, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
-              ZStack(width: 36, height: 36) {
-                if recording == 1 {
-                  Rectangle(width: 36, height: 36, radius: 18, background: #8E3030) {}
+            Rectangle(
+              anchor: bottom,
+              width: Window.width - 92,
+              height: 132,
+              gradientFrom: #16202A00,
+              gradientTo: #12171EFF,
+              gradientDir: vertical
+            ) {}
+            Stack(
+              anchor: bottom,
+              orientation: horizontal,
+              align: center,
+              gap: 8,
+              width: Window.width - 92,
+              height: 60,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingBottom: 12
+            ) {
+              if recording == 0 {
+                if rec_label == "" {
+                  Glass(
+                    effect: "liquid-glass",
+                    orientation: horizontal,
+                    gap: 0,
+                    radius: 18,
+                    width: Window.width - 292,
+                    height: 36,
+                    tint: #243140,
+                    tintOpacity: 0.5,
+                    blur: 14,
+                    refraction: 0.08
+                  ) {
+                    TextArea(
+                      value: draft,
+                      placeholder: "Mensagem",
+                      width: Window.width - 292,
+                      height: 36,
+                      background: #00000000,
+                      textColor: #F4F7FA,
+                      borderWidth: 0,
+                      radius: 18,
+                      padding: 8,
+                      onChange: { |v| draft = v }
+                    )
+                  }
                 } else {
-                  Rectangle(width: 36, height: 36, radius: 18, background: #2A3644) {}
-                }
-                Stack(orientation: horizontal, align: center, justify: center, width: 36, height: 36) {
-                  if recording == 1 {
-                    Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
-                  } else {
-                    Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
+                  MouseArea(width: Window.width - 292, height: 36, cursor: pointer, onClick: { ack_n += 1 }) {
+                    Text(rec_label, size: 12, color: #D5DDE4, fontFamily: "SF Pro Text", width: Window.width - 292, wrap: word)
                   }
                 }
               }
-            }
-            MouseArea(width: 108, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
-              ZStack(width: 108, height: 36) {
-                Rectangle(width: 108, height: 36, radius: 18, background: #E7EDF2) {}
-                Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 108, height: 36) {
-                  Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
-                  Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
+              if recording == 1 {
+                Stack(orientation: horizontal, align: center, gap: 8, width: Window.width - 292, height: 36) {
+                  Rectangle(width: 10, height: 10, radius: 5, background: #E25B5B) {}
+                  Text(rec_label, size: 13, color: #F7F4EE, weight: bold, fontFamily: "SF Pro Text", width: Window.width - 322)
+                }
+              }
+              MouseArea(width: 40, height: 36, radius: 18, cursor: pointer, onClick: { rec_n += 1 }) {
+                Glass(
+                  effect: "liquid-glass",
+                  radius: 18,
+                  width: 40,
+                  height: 36,
+                  tint: #243140,
+                  tintOpacity: 0.48,
+                  blur: 12,
+                  refraction: 0.08
+                ) {
+                  Stack(orientation: horizontal, align: center, justify: center, width: 40, height: 36) {
+                    if recording == 1 {
+                      Image("mocida://icons/stop.svg", width: 16, height: 16, fillMode: fit)
+                    } else {
+                      Image("mocida://icons/mic.svg", width: 18, height: 18, fillMode: fit)
+                    }
+                  }
+                }
+              }
+              MouseArea(width: 112, height: 36, radius: 18, cursor: pointer, onClick: { send_n += 1 }) {
+                Glass(
+                  effect: "liquid-glass",
+                  orientation: horizontal,
+                  gap: 0,
+                  radius: 18,
+                  width: 112,
+                  height: 36,
+                  tint: #E7EDF2,
+                  tintOpacity: 0.46,
+                  blur: 12,
+                  refraction: 0.08
+                ) {
+                  Stack(orientation: horizontal, align: center, justify: center, gap: 6, width: 112, height: 36) {
+                    Image("mocida://icons/send.svg", width: 16, height: 16, fillMode: fit)
+                    Text("Enviar", size: 13, color: #1A222C, weight: bold, fontFamily: "SF Pro Text")
+                  }
                 }
               }
             }
