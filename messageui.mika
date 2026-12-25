@@ -671,6 +671,9 @@ view MessageApp() {
   mut sl = signal("")
   mut si = signal("")
   mut sd = signal("")
+  mut s_grp_h = signal("")
+  mut s_grp = signal("")
+  mut s_media = signal("")
   mut sro = signal(0)
   mut can_send = signal(1)
   mut draft_ph = signal("Mensagem")
@@ -4767,7 +4770,18 @@ view MessageApp() {
                 Text(si, size: 13, color: sub, width: 250, height: 20, align: center)
                 Rectangle(width: 250, height: 1, fill: dv)
                 Scroll(width: 250, height: Window.height - 330, fadeEdges: 16) {
-                  Text(sd, size: 12, color: #DCE5EE, width: 244, height: 900, align: left, wrap: word)
+                  VStack(alignment: left, spacing: 6, width: 244) {
+                    Text("Recado", size: 11, weight: bold, color: sub, width: 244, height: 16)
+                    Text(sd, size: 13, color: #DCE5EE, width: 244, height: 64, align: left, wrap: word)
+                    Rectangle(width: 244, height: 1, fill: dv)
+                    Text(s_grp_h, size: 11, weight: bold, color: sub, width: 244, height: 16)
+                    Text(s_grp, size: 13, color: #DCE5EE, width: 244, height: 120, align: left, wrap: word)
+                    Rectangle(width: 244, height: 1, fill: dv)
+                    Text("Mídia, links e docs", size: 11, weight: bold, color: sub, width: 244, height: 16)
+                    Text(s_media, size: 13, color: #DCE5EE, width: 244, height: 36, align: left, wrap: word)
+                    Rectangle(width: 244, height: 1, fill: dv)
+                    Text("As mensagens e as ligações são protegidas com a criptografia de ponta a ponta.", size: 12, color: sub, width: 244, height: 48, align: left, wrap: word)
+                  }
                 }
                 Spacer()
               }
