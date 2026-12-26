@@ -1,0 +1,38 @@
+// Queues the composer text for the open chat; the connected job (wa_qr.mika) sends it.
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    draft = env_text("MUI_DRAFT")
+    if draft.byte_len() == 0 { return }
+    if env_text("MUI_ACCOUNT") != "1" {
+        println("SET send_note Envio pelo Telegram ainda não existe nesta versão.")
+        return
+    }
+    mut dir = env_text("MUI_DATA")
+    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
+    // The first line is the row on screen; the job refuses if the open chat is another one.
+    mut head = env_text("MUI_SEL")
+    // A reply or an edit started from the message menu.
+    if env_text("MUI_PEND_ACT") != "" { head = head + " " + env_text("MUI_PEND_ACT") + " " + env_text("MUI_PEND_SLOT") }
+    _w = Fs::writeText(dir + "/wa-outbox.txt", head + "\n" + draft)
+    println("SET draft ")
+    println("SET pend_act ")
+    println("SET pend_note ")
+    println("SET pend_on 0")
+    println("SET send_note Enviando…")
+}

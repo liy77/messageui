@@ -7,3 +7,8 @@ dist_backend/
 .data/
 wa-qr-*.png
 wa-session.txt
+
+# Saída de build e arquivos locais de teste
+dist/
+wa_qr_check.mika
+_t_*.mika

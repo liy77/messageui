@@ -1,0 +1,56 @@
+// Opens the clip already published for one chat message.
+import { Buffer } from @buffer
+import { env_get_into } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    which = env_text("MUI_PLAY_I")
+    mut path = ""
+    if which == "1" { path = env_text("MUI_MV1") }
+    if which == "2" { path = env_text("MUI_MV2") }
+    if which == "3" { path = env_text("MUI_MV3") }
+    if which == "4" { path = env_text("MUI_MV4") }
+    if which == "5" { path = env_text("MUI_MV5") }
+    if which == "6" { path = env_text("MUI_MV6") }
+    if which == "7" { path = env_text("MUI_MV7") }
+    if which == "8" { path = env_text("MUI_MV8") }
+    if which == "9" { path = env_text("MUI_MV9") }
+    if which == "10" { path = env_text("MUI_MV10") }
+    if which == "11" { path = env_text("MUI_MV11") }
+    if which == "12" { path = env_text("MUI_MV12") }
+    if which == "13" { path = env_text("MUI_MV13") }
+    if which == "14" { path = env_text("MUI_MV14") }
+    if which == "15" { path = env_text("MUI_MV15") }
+    if which == "16" { path = env_text("MUI_MV16") }
+    if which == "17" { path = env_text("MUI_MV17") }
+    if which == "18" { path = env_text("MUI_MV18") }
+    if which == "19" { path = env_text("MUI_MV19") }
+    if which == "20" { path = env_text("MUI_MV20") }
+    if which == "21" { path = env_text("MUI_MV21") }
+    if which == "22" { path = env_text("MUI_MV22") }
+    if which == "23" { path = env_text("MUI_MV23") }
+    if which == "24" { path = env_text("MUI_MV24") }
+    if which == "25" { path = env_text("MUI_MV25") }
+    if which == "26" { path = env_text("MUI_MV26") }
+    if which == "27" { path = env_text("MUI_MV27") }
+    if which == "28" { path = env_text("MUI_MV28") }
+    if which == "29" { path = env_text("MUI_MV29") }
+    if which == "30" { path = env_text("MUI_MV30") }
+    if path.byte_len() > 0 {
+        // Open first: the player only starts a clip it can show.
+        println("SET play_open 1")
+        println("SET play_src " + path)
+    }
+}

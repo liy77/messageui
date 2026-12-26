@@ -1,0 +1,137 @@
+// The emoji box: puts the picked emoji in the composer and first among the recent ones,
+// and answers its search field (assets/emoji-words.txt: an emoji and its words per line).
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func Vec<int> bytes(value: &str) {
+    mut out = [0]
+    out.truncate(0)
+    mut i = 0
+    while i < value.byte_len() {
+        out.push(value.byte_at(i))
+        i = i + 1
+    }
+    return out
+}
+
+func str text(v: &Vec<int>, a: int, z: int) {
+    mut some = [0]
+    some.truncate(0)
+    mut i = a
+    while i < z {
+        some.push(v[i])
+        i = i + 1
+    }
+    b = Buffer::fromBytes(some)
+    out = b.toString()
+    b.free()
+    return out
+}
+
+// Lower case without accents: "Coração" finds "coracao".
+func Vec<int> plain(v: &Vec<int>) {
+    mut out = [0]
+    out.truncate(0)
+    mut i = 0
+    while i < v.len() {
+        mut c = v[i]
+        if c == 195 && i + 1 < v.len() {
+            i = i + 1
+            mut d = v[i]
+            if d < 160 { d = d + 32 }
+            c = 0
+            if d >= 160 && d <= 165 { c = 97 }
+            if d == 167 { c = 99 }
+            if d >= 168 && d <= 171 { c = 101 }
+            if d >= 172 && d <= 175 { c = 105 }
+            if d == 177 { c = 110 }
+            if d >= 178 && d <= 182 { c = 111 }
+            if d >= 185 && d <= 188 { c = 117 }
+        }
+        if c >= 65 && c <= 90 { c = c + 32 }
+        if c > 0 { out.push(c) }
+        i = i + 1
+    }
+    return out
+}
+
+func str digits(n: int) {
+    mut v = [0]
+    v.truncate(0)
+    if n > 9 { v.push(48 + n / 10) }
+    v.push(48 + n % 10)
+    return text(&v, 0, v.len())
+}
+
+func void recents(pick: &str) {
+    println("SET rc1 " + pick)
+    mut slot = 2
+    mut i = 1
+    while i <= 24 && slot <= 24 {
+        one = env_text("MUI_RC" + digits(i))
+        if one != "" && one != pick {
+            println("SET rc" + digits(slot) + " " + one)
+            slot = slot + 1
+        }
+        i = i + 1
+    }
+}
+
+func void search(asked: &str) {
+    raw = bytes(asked)
+    want = plain(&raw)
+    if want.len() == 0 { return }
+    all_b = Fs::readBytes("assets/emoji-words.txt", 65536)
+    all = all_b.toBytes()
+    all_b.free()
+    mut found = 0
+    // Words that begin with what was typed.
+    mut at = 0
+    while at < all.len() && found < 24 {
+        mut end = at
+        while end < all.len() && all[end] != 10 { end = end + 1 }
+        mut cut = at
+        while cut < end && all[cut] != 32 { cut = cut + 1 }
+        mut hit = false
+        mut p = cut
+        while p < end && !hit {
+            if all[p] == 32 && p + want.len() < end {
+                mut k = 0
+                while k < want.len() && all[p + 1 + k] == want[k] { k = k + 1 }
+                if k == want.len() { hit = true }
+            }
+            p = p + 1
+        }
+        if hit {
+            found = found + 1
+            println("SET eq" + digits(found) + " " + text(&all, at, cut))
+        }
+        at = end + 1
+    }
+    println("SET eq_n " + digits(found))
+}
+
+func void main() {
+    if env_text("MUI_SIGNAL") == "emoji_q" {
+        search(env_text("MUI_EMOJI_Q"))
+        return
+    }
+    pick = env_text("MUI_EMOJI_PICK")
+    if pick == "" { return }
+    println("SET draft " + env_text("MUI_DRAFT") + pick)
+    recents(pick)
+}

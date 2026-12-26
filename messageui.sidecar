@@ -1,7 +1,27 @@
 # signal(inputs): command  (run by mui-native when the signal changes; signal! also runs at launch)
-go_wa!(go_wa, wa_mode, wa_phone, wa_slot): mikasa run --services wa_qr.mika
-go_tg!(go_tg): mikasa run --services tg_qr.mika
+# closing the window hides it in the notification area; only one instance runs
+tray: MessageUI
+go_wa!(go_wa, wa_mode, wa_phone, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+go_tg!(go_tg): mikasa run --services --timeout-seconds 0 tg_qr.mika
 go_wall(wall_src, wall_path, theme): mikasa run --services wall.mika
 # kept in .data/messageui.saved across restarts
-save: account, wa_slot, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, wa_mode, wa_phone, wa_n, wa_an, wa_tab, wa_linked, wc*, wm*, wi*, wu*, wp*, wd*, wl*, ac*, am*, ai*, au*, ap*, ad*, al*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, bme, bth, me_n, me_id, me_p, sub, dv, t_*
-sel(sel, wa_slot): mikasa run --services wa_qr.mika
+save: account, rc*, nb_chats, nb_calls, nb_news, nb_chan, wg*, wq*, we*, wv*, wk*, ag*, aq*, ae*, av*, ak*, ui_text, ui_solid, ui_still, ui_contrast, wa_slot, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, wa_mode, wa_phone, wa_n, wa_an, wa_tab, wa_linked, wa_step, wa_state, wa_status, wc*, wt*, wx*, at*, ax*, rows_tab, wm*, wi*, wu*, wp*, wd*, wl*, ac*, am*, ai*, au*, ap*, ad*, al*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, bme, bth, me_n, me_id, me_p, sub, dv, t_*
+sel@(sel, wa_slot, chat_rev, wa_tab, open_jid, st_i, wa_flt, ls_n, cm_k, cm_tab, jp_n, jp_i): mikasa run --services --timeout-seconds 0 wa_qr.mika
+play_n(play_n, play_i, mv1, mv2, mv3, mv4, mv5, mv6, mv7, mv8, mv9, mv10, mv11, mv12, mv13, mv14, mv15, mv16, mv17, mv18, mv19, mv20, mv21, mv22, mv23, mv24, mv25, mv26, mv27, mv28, mv29, mv30): mikasa run --services play_clip.mika
+chat_q!(chat_q, wa_n, wa_an, wc1, wi1, ac1, ai1, wc2, wi2, ac2, ai2, wc3, wi3, ac3, ai3, wc4, wi4, ac4, ai4, wc5, wi5, ac5, ai5, wc6, wi6, ac6, ai6, wc7, wi7, ac7, ai7, wc8, wi8, ac8, ai8, wc9, wi9, ac9, ai9, wc10, wi10, ac10, ai10, wc11, wi11, ac11, ai11, wc12, wi12, ac12, ai12, wc13, wi13, ac13, ai13, wc14, wi14, ac14, ai14, wc15, wi15, ac15, ai15, wc16, wi16, ac16, ai16, wc17, wi17, ac17, ai17, wc18, wi18, ac18, ai18, wc19, wi19, ac19, ai19, wc20, wi20, ac20, ai20, wc21, wi21, ac21, ai21, wc22, wi22, ac22, ai22, wc23, wi23, ac23, ai23, wc24, wi24, ac24, ai24, wc25, wi25, ac25, ai25, wc26, wi26, ac26, ai26, wc27, wi27, ac27, ai27, wc28, wi28, ac28, ai28, wc29, wi29, ac29, ai29, wc30, wi30, ac30, ai30): mikasa run --services chat_search.mika
+emoji_n(emoji_n, emoji_pick, draft, rc1, rc2, rc3, rc4, rc5, rc6, rc7, rc8, rc9, rc10, rc11, rc12, rc13, rc14, rc15, rc16, rc17, rc18, rc19, rc20, rc21, rc22, rc23, rc24): mikasa run --services emoji_append.mika
+emoji_q(emoji_q): mikasa run --services emoji_append.mika
+stk_n(stk_n, stk_h, stk_kind, wa_slot, account, sel): mikasa run --services stk_send.mika
+emoji_open(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+emoji_tab(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+stk_pg(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+gif_pg(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+stk_rev(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
+send_n(send_n, draft, wa_slot, account, sel, pend_act, pend_slot): mikasa run --services send_msg.mika
+gal_n(gal_n, gal_i, gp1, gv1, gp2, gv2, gp3, gv3, gp4, gv4, gp5, gv5, gp6, gv6, gp7, gv7, gp8, gv8, gp9, gv9, gp10, gv10, gp11, gv11, gp12, gv12, gp13, gv13, gp14, gv14, gp15, gv15, gp16, gv16, gp17, gv17, gp18, gv18, gp19, gv19, gp20, gv20, gp21, gv21, gp22, gv22, gp23, gv23, gp24, gv24, gl1, gd1, gl2, gd2, gl3, gd3, gl4, gd4, gl5, gd5, gl6, gd6, gl7, gd7, gl8, gd8, gl9, gd9, gl10, gd10, gl11, gd11, gl12, gd12): mikasa run --services gal_open.mika
+act_n(act_n, act, act_emoji, menu_i, wa_slot, sel, mt1, mt2, mt3, mt4, mt5, mt6, mt7, mt8, mt9, mt10, mt11, mt12, mt13, mt14, mt15, mt16, mt17, mt18, mt19, mt20, mt21, mt22, mt23, mt24, mt25, mt26, mt27, mt28, mt29, mt30): mikasa run --services act_msg.mika
+ch_n(ch_n, ch_act, cm_k, cm_tab, cm_name, ls_new, wa_slot): mikasa run --services chat_act.mika
+st_send(st_send, st_draft, st_emoji, st_id, sel, wa_slot): mikasa run --services st_send.mika
+st_post(st_post, st_new_text, st_new_bg, wa_slot): mikasa run --services st_send.mika
+st_drop(st_drop, st_id, wa_slot): mikasa run --services st_send.mika
+cl_n(cl_n, wa_slot): mikasa run --services chat_act.mika

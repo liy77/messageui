@@ -1,0 +1,31 @@
+// Queues a sticker or a GIF picked in the emoji box; the connected job (wa_qr.mika) sends it.
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    name = env_text("MUI_STK_H")
+    if name.byte_len() == 0 { return }
+    if env_text("MUI_ACCOUNT") != "1" {
+        println("SET send_note Envio pelo Telegram ainda não existe nesta versão.")
+        return
+    }
+    mut dir = env_text("MUI_DATA")
+    if dir == "" { dir = ".data" }
+    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
+    _w = Fs::writeText(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + env_text("MUI_STK_KIND") + " " + name + "\n ")
+    println("SET send_note Enviando…")
+}

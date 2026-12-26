@@ -1,0 +1,31 @@
+// The right-click menu of a chat: finds the chat and queues the change for the connected job (wa_qr.mika).
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(8192)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    act = env_text("MUI_CH_ACT")
+    mut dir = env_text("MUI_DATA")
+    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
+    // Refusing the call that is ringing.
+    if env_text("MUI_SIGNAL") == "cl_n" {
+        _c = Fs::writeText(dir + "/wa-callno.txt", "1")
+        return
+    }
+    if env_text("MUI_LS_NEW") != "" { _n = Fs::writeText(dir + "/wa-newlist.txt", env_text("MUI_LS_NEW")) }
+    // "action tab row name": the connection knows which chat the row is.
+    _w = Fs::writeText(dir + "/wa-chatop.txt", act + " " + env_text("MUI_CM_TAB") + " " + env_text("MUI_CM_K") + " " + env_text("MUI_CM_NAME"))
+}

@@ -1,0 +1,44 @@
+// Status: queues a reply to the post on screen, a new text status or the removal of one, for the
+// connected job (wa_qr.mika).
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(4096)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    mut dir = env_text("MUI_DATA")
+    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
+    if env_text("MUI_SIGNAL") == "st_drop" {
+        if env_text("MUI_ST_ID") == "" { return }
+        _w = Fs::writeText(dir + "/wa-outbox.txt", "0 unpost " + env_text("MUI_ST_ID") + "\n ")
+        println("SET send_note Apagando…")
+        return
+    }
+    if env_text("MUI_SIGNAL") == "st_post" {
+        said = env_text("MUI_ST_NEW_TEXT")
+        if said.byte_len() == 0 { return }
+        _w = Fs::writeText(dir + "/wa-outbox.txt", "0 post " + env_text("MUI_ST_NEW_BG") + "\n" + said)
+        println("SET send_note Publicando…")
+        return
+    }
+    mut said = env_text("MUI_ST_EMOJI")
+    if said == "" { said = env_text("MUI_ST_DRAFT") }
+    if said.byte_len() == 0 { return }
+    _w = Fs::writeText(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " status " + env_text("MUI_ST_ID") + "\n" + said)
+    println("SET st_draft ")
+    println("SET st_emoji ")
+    println("SET st_run 1")
+    println("SET send_note Enviando…")
+}

@@ -1,0 +1,46 @@
+// The right-click menu of a message: copies it, or queues the action for the connected job (wa_qr.mika).
+import { Buffer } from @buffer
+import { env_get_into } from @io
+import { Fs } from @io
+
+func str env_text(name: &str) {
+    b = Buffer::alloc(8192)
+    n = env_get_into(name, b)
+    mut out = ""
+    if n > 0 {
+        piece = b.slice(0, n)
+        out = piece.toString()
+        piece.free()
+    }
+    b.free()
+    return out
+}
+
+func void main() {
+    // copy, edit (fills the composer), reply (marks it), react, delete, hide
+    act = env_text("MUI_ACT")
+    slot = env_text("MUI_MENU_I")
+    said = env_text("MUI_MT" + slot)
+    if act == "copy" {
+        println("COPY " + said)
+        return
+    }
+    if act == "edit" {
+        println("SET draft " + said)
+        println("SET pend_act edit")
+        println("SET pend_slot " + slot)
+        println("SET pend_note Editando a mensagem")
+        println("SET pend_on 1")
+        return
+    }
+    if act == "reply" {
+        println("SET pend_act reply")
+        println("SET pend_slot " + slot)
+        println("SET pend_note Respondendo: " + said)
+        println("SET pend_on 1")
+        return
+    }
+    mut dir = env_text("MUI_DATA")
+    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
+    _w = Fs::writeText(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + act + " " + slot + "\n" + env_text("MUI_ACT_EMOJI"))
+}
