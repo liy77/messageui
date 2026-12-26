@@ -19,6 +19,8 @@
 | **Mensagens** | Chegam em tempo real, inclusive as que você manda pelo celular; confirmações de entrega e leitura; respostas citadas, com salto até a mensagem original; links clicáveis; foto de quem falou nos grupos |
 | **Mídia** | Fotos, vídeos com player em liquid glass, áudio com ondas, figurinhas animadas e GIFs; painel Mídia, links e docs |
 | **Envio** | Texto, respostas, reações, edição, exclusão, figurinhas, GIFs e status de texto (ainda em teste) |
+| **Arquivos** | Fotos, vídeos, áudios e documentos: pelo clipe, arrastando para a janela ou colando com Ctrl+V, com prévia, legenda e "Ver uma vez" (envio real ainda não testado) |
+| **Visualização única** | Ícone próprio na lista e na conversa; o conteúdo abre só no celular, porque o WhatsApp não o entrega a aparelhos conectados |
 | **Trilho lateral** | Conversas, ligações, status, canais e comunidades, com contadores |
 | **Ligações** | Histórico e cartão da ligação que está tocando, com Recusar e Ocultar |
 | **Menu da conversa** | Arquivar, silenciar, fixar, marcar como não lida, favoritos e listas |
@@ -28,7 +30,6 @@ O **Telegram** entra por QR code (MTProto 2.0) e mostra as conversas.
 
 ### O que ainda falta
 
-- Enviar fotos, vídeos, áudios e documentos do computador (em desenvolvimento).
 - Gravar áudio.
 - Atender ligações pelo computador: por enquanto, só pelo celular.
 - Figurinhas no formato Lottie aparecem paradas.
@@ -43,7 +44,7 @@ Você precisa de:
 - `mui-native`, o host nativo do repositório [mocida](https://github.com/liy77/mocida) (Win32, Direct2D e Direct3D 12, sem SDL);
 - `ffmpeg` no `PATH`, usado na conversão de mídia e nas miniaturas de vídeo.
 
-> **Atenção:** o app depende de funções novas do Mikasa e do Mocida que ainda não foram publicadas nesses repositórios. Com as versões públicas de hoje, ele não roda por completo.
+> **Atenção:** o app usa funções recentes do Mikasa e do Mocida. Compile os dois a partir da branch `main`; versões antigas não rodam o app por completo.
 
 Na pasta do projeto:
 
@@ -83,6 +84,8 @@ Sessões, chaves, histórico e mídia ficam só neste computador, em `.data/` (a
 | `messageui.mika` | Interface inteira: janela, trilho, lista, conversa e configurações |
 | `messageui.sidecar` | Liga os sinais da interface aos programas que rodam por trás |
 | `wa_qr.mika` | WhatsApp: pareamento, Noise, Signal, histórico, app-state, mídia e envio |
+| `media_up.mika` | Cifra e envia ao servidor os arquivos anexados |
+| `outbox.mika`, `views.mika`, `bytes.mika`, `proto.mika` | Módulos comuns: fila de envio, último retrato de cada conversa, bytes e protobuf |
 | `tg_qr.mika` | Telegram: MTProto 2.0 e login por QR code |
 | `act_msg`, `send_msg`, `stk_send`, `st_send`, `chat_act` | Põem na fila as ações do usuário |
 | `chat_search`, `emoji_append`, `gal_open`, `play_clip`, `wall` | Busca, emojis, galeria, reprodução e papel de parede |

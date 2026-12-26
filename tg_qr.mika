@@ -5,9 +5,10 @@
 // Reports with SET lines: tg_step 1 connecting, 2 QR on screen, 3 linked, 4 failed,
 // 5 missing credentials; tg_qr (png path), tg_state (pill), tg_status (hint).
 
+import { part, append, text_bytes, as_text, buf, parse_int, env_bytes, same } from bytes
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
-import { Fs, env_get_into } from @io
+import { Fs } from @io
 import { TcpSocket } from @tcp
 import { System } from @system
 import { qr_png } from qr
@@ -23,24 +24,6 @@ func void report(step: &str, state: &str, status: &str) {
 }
 
 // ---- bytes ----
-
-func Vec<int> part(v: &Vec<int>, a: int, b: int) {
-    mut out = []
-    mut i = a
-    while i < b {
-        out.push(v[i])
-        i = i + 1
-    }
-    return out
-}
-
-func void append(dst: &mut Vec<int>, src: &Vec<int>) {
-    mut i = 0
-    while i < src.len() {
-        dst.push(src[i])
-        i = i + 1
-    }
-}
 
 func Vec<int> join(a: &Vec<int>, b: &Vec<int>) {
     mut out = part(a, 0, a.len())
@@ -78,20 +61,6 @@ func Vec<int> zeros(n: int) {
     return out
 }
 
-func bool same(a: &Vec<int>, b: &Vec<int>) {
-    if a.len() != b.len() {
-        return false
-    }
-    mut i = 0
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false
-        }
-        i = i + 1
-    }
-    return true
-}
-
 // a < b for equal-length big-endian numbers
 func bool less_be(a: &Vec<int>, b: &Vec<int>) {
     mut i = 0
@@ -102,27 +71,6 @@ func bool less_be(a: &Vec<int>, b: &Vec<int>) {
         i = i + 1
     }
     return false
-}
-
-func Vec<int> text_bytes(s: &str) {
-    mut out = []
-    mut i = 0
-    while i < s.byte_len() {
-        out.push(s.byte_at(i))
-        i = i + 1
-    }
-    return out
-}
-
-func str as_text(v: &Vec<int>) {
-    c = part(v, 0, v.len())
-    b = Buffer::fromBytes(c)
-    return b.toString()
-}
-
-func Buffer buf(v: &Vec<int>) {
-    c = part(v, 0, v.len())
-    return Buffer::fromBytes(c)
 }
 
 func Vec<int> from_hex(s: &str) {
@@ -143,18 +91,6 @@ func Vec<int> num_text(n: int) {
         x = x / 10
     }
     return reversed(&digits)
-}
-
-func int parse_int(v: &Vec<int>) {
-    mut n = 0
-    mut i = 0
-    while i < v.len() {
-        if v[i] >= 48 && v[i] <= 57 {
-            n = n * 10 + v[i] - 48
-        }
-        i = i + 1
-    }
-    return n
 }
 
 // ---- crypto ----
@@ -503,7 +439,7 @@ func Vec<int> handshake(sock: TcpSocket, dc: int) {
         mut j = 0
         while j < 9 {
             known = from_hex(rsa_fp(j))
-            if same(&offered, &known) {
+            if same(&offered, &known) == 1 {
                 key_index = j
                 fp = part(&offered, 0, 8)
             }
@@ -681,7 +617,7 @@ func Vec<int> open(auth_key: &Vec<int>, packet: &Vec<int>) {
     check_in = join(&key_part, &plain)
     large = sha256(&check_in)
     check = part(&large, 8, 24)
-    if !same(&check, &msg_key) {
+    if same(&check, &msg_key) == 0 {
         return []
     }
     return plain
@@ -781,15 +717,6 @@ func Vec<int> import_query(api_id: int, token: &Vec<int>) {
 }
 
 // ---- credentials and paths ----
-
-func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    if n > 0 {
-        return b.slice(0, n).toBytes()
-    }
-    return []
-}
 
 // Value after `key` up to the end of its line in `text`, or [].
 func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>) {
@@ -963,7 +890,7 @@ func Vec<int> login(sock: TcpSocket, dc: int, api_id: int, query: &Vec<int>, dat
                 if c == 558156313 {
                     err = tl_read(&obj, 8)
                     pw = text_bytes("SESSION_PASSWORD_NEEDED")
-                    if same(&err, &pw) {
+                    if same(&err, &pw) == 1 {
                         report("4", "Senha 2FA", "Esta conta usa verificação em duas etapas; ela ainda não é suportada aqui.")
                     } else {
                         say("tg_step", "4")

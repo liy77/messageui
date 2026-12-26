@@ -1,20 +1,6 @@
 // Queues a sticker or a GIF picked in the emoji box; the connected job (wa_qr.mika) sends it.
-import { Buffer } from @buffer
-import { env_get_into } from @io
+import { env_text } from bytes
 import { Fs } from @io
-
-func str env_text(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    mut out = ""
-    if n > 0 {
-        piece = b.slice(0, n)
-        out = piece.toString()
-        piece.free()
-    }
-    b.free()
-    return out
-}
 
 func void main() {
     name = env_text("MUI_STK_H")

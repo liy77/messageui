@@ -1,0 +1,320 @@
+// Messages on their way out. Each one is a file of its own in <data>/out, so two quick ones never
+// overwrite each other: "<n>.upl" has a file to upload first (media_up.mika), "<n>.txt" waits for the
+// connected job, "<n>.bad" could not be sent.
+// Lines: chat, seconds, action, what the action is about, message id; the rest is the text.
+// For the action "file" the fourth line is "kind TAB path TAB name TAB small picture", and once it is
+// uploaded TAB the finished message in hex.
+import { text_bytes, append, num, part, same, parse_int, line_at, tab_field, as_text, read_file, now_secs } from bytes
+import { Buffer } from @buffer
+import { Crypto, Binary } from @data
+import { Fs } from @io
+
+// The text of a queued message: all after its fifth line.
+func Vec<int> ob_said(all: &Vec<int>)
+    ensures { result.len() <= all.len() }
+{
+    mut at = 0
+    mut line = 0
+    while at < all.len() && line < 5 {
+        if all[at] == 10 { line = line + 1 }
+        at = at + 1
+    }
+    return part(all, at, all.len())
+}
+
+pub func Vec<int> outbox_line(all: &Vec<int>, k: int)
+    requires { k >= 0 && k < 5 }
+{
+    return line_at(all, k)
+}
+
+pub func Vec<int> outbox_said(all: &Vec<int>) {
+    return ob_said(all)
+}
+
+func str ob_path(dir: str, name: &Vec<int>, tail: str)
+    requires { name.len() == 6 }
+{
+    return dir + "/out/" + as_text(name) + tail
+}
+
+// "<n>.txt" and "<n>.bad" names, oldest first, one per line.
+func Vec<int> ob_names(dir: &str)
+    ensures { result.len() % 11 == 0 }
+{
+    mut out = [0]
+    out.truncate(0)
+    room = Buffer::alloc(16384)
+    n = Fs::listInto(dir + "/out", room)
+    if n > 0 {
+        piece = room.slice(0, n)
+        raw = piece.toBytes()
+        piece.free()
+        mut from = 0
+        mut i = 0
+        while i <= raw.len() {
+            if i == raw.len() || raw[i] == 0 {
+                if i - from == 10 && (raw[i - 1] == 116 || raw[i - 1] == 100 || raw[i - 1] == 108) {
+                    one = part(&raw, from, i)
+                    append(&mut out, &one)
+                    out.push(10)
+                }
+                from = i + 1
+            }
+            i = i + 1
+        }
+    }
+    room.free()
+    return out
+}
+
+// The oldest message that waits to be sent: its six-digit number, or empty.
+pub func Vec<int> outbox_next(dir: str)
+    ensures { result.len() == 0 || result.len() == 6 }
+{
+    names = ob_names(dir)
+    mut at = 0
+    while at < names.len() {
+        if names[at + 9] == 116 { return part(&names, at, at + 6) }
+        at = at + 11
+    }
+    return part(&names, 0, 0)
+}
+
+// The oldest one with a file to upload, or empty.
+pub func Vec<int> outbox_upload(dir: str)
+    ensures { result.len() == 0 || result.len() == 6 }
+{
+    names = ob_names(dir)
+    mut at = 0
+    while at < names.len() {
+        if names[at + 9] == 108 { return part(&names, at, at + 6) }
+        at = at + 11
+    }
+    return part(&names, 0, 0)
+}
+
+pub func Vec<int> outbox_read(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    return read_file(ob_path(dir, name, ".txt"))
+}
+
+pub func Vec<int> outbox_read_upload(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    return read_file(ob_path(dir, name, ".upl"))
+}
+
+// The file is on the server: the message is complete and may leave.
+pub func void outbox_uploaded(dir: str, name: &Vec<int>, message: &Vec<int>)
+    requires { name.len() == 6 && message.len() > 0 }
+{
+    from = ob_path(dir, name, ".upl")
+    all = read_file(from)
+    if all.len() == 0 { return }
+    chat = line_at(&all, 0)
+    act = line_at(&all, 2)
+    mut about = line_at(&all, 3)
+    id = line_at(&all, 4)
+    said = ob_said(&all)
+    about.push(9)
+    append(&mut about, message)
+    ob_store(dir, name, ".txt", &chat, &act, &about, &id, &said)
+    _r = Fs::removeFile(from)
+}
+
+pub func void outbox_upload_failed(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    _r = Fs::rename(ob_path(dir, name, ".upl"), ob_path(dir, name, ".bad"))
+}
+
+// Where a queued message is kept until it may leave.
+func str ob_stage(act: &Vec<int>, about: &Vec<int>) {
+    file_act = text_bytes("file")
+    if same(act, &file_act) == 0 { return ".txt" }
+    done = tab_field(about, 4)
+    if done.len() > 0 { return ".txt" }
+    return ".upl"
+}
+
+// It is in the conversation now.
+pub func void outbox_done(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    _r = Fs::removeFile(ob_path(dir, name, ".txt"))
+}
+
+// It stays in the conversation as not sent, with a way to try again.
+pub func void outbox_failed(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    _r = Fs::rename(ob_path(dir, name, ".txt"), ob_path(dir, name, ".bad"))
+}
+
+pub func void outbox_drop(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    _r = Fs::removeFile(ob_path(dir, name, ".bad"))
+}
+
+// Puts a message that failed back in the queue, dated now.
+pub func void outbox_again(dir: str, name: &Vec<int>)
+    requires { name.len() == 6 }
+{
+    bad = ob_path(dir, name, ".bad")
+    if !Fs::exists(bad) { return }
+    all = read_file(bad)
+    chat = line_at(&all, 0)
+    act = line_at(&all, 2)
+    about = line_at(&all, 3)
+    id = line_at(&all, 4)
+    said = ob_said(&all)
+    tail = ob_stage(&act, &about)
+    ob_store(dir, name, tail, &chat, &act, &about, &id, &said)
+    _r = Fs::removeFile(bad)
+}
+
+// Written under another name first: the connected job must never see half of a message.
+func void ob_store(dir: str, name: &Vec<int>, tail: str, chat: &Vec<int>, act: &Vec<int>, about: &Vec<int>, id: &Vec<int>, said: &Vec<int>)
+    requires { name.len() == 6 && chat.len() > 0 && id.len() > 0 }
+{
+    mut all = part(chat, 0, chat.len())
+    all.push(10)
+    num(&mut all, now_secs())
+    all.push(10)
+    append(&mut all, act)
+    all.push(10)
+    append(&mut all, about)
+    all.push(10)
+    append(&mut all, id)
+    all.push(10)
+    append(&mut all, said)
+    data = Buffer::fromBytes(all)
+    _w = Fs::writeBytes(ob_path(dir, name, ".new"), data)
+    data.free()
+    _r = Fs::rename(ob_path(dir, name, ".new"), ob_path(dir, name, tail))
+}
+
+// A message id as WhatsApp's own web client makes them.
+func Vec<int> ob_id()
+    ensures { result.len() == 22 }
+{
+    raw = Crypto::random(9)
+    h = Binary::hexEncode(raw)
+    digits = h.toBytes()
+    h.free()
+    raw.free()
+    mut out = text_bytes("3EB0")
+    mut i = 0
+    while i < digits.len() {
+        mut c = digits[i]
+        if c >= 97 && c <= 102 { c = c - 32 }
+        out.push(c)
+        i = i + 1
+    }
+    return out
+}
+
+// Queues a message for a chat; `about` is the row the action is about, or a file to attach.
+pub func void outbox_add(dir: str, chat: &Vec<int>, act: &Vec<int>, about: &Vec<int>, said: &Vec<int>)
+    requires { chat.len() > 0 }
+{
+    _m = Fs::mkdir(dir + "/out", true)
+    names = ob_names(dir)
+    mut last = 0
+    if names.len() >= 11 {
+        old = part(&names, names.len() - 11, names.len() - 5)
+        last = parse_int(&old)
+    }
+    mut name = [0]
+    name.truncate(0)
+    mut size = 100000
+    while size > 0 {
+        name.push(48 + (last + 1) / size % 10)
+        size = size / 10
+    }
+    id = ob_id()
+    tail = ob_stage(act, about)
+    ob_store(dir, &name, tail, chat, act, about, &id, said)
+}
+
+func void ob_say(name: str, k: int, v: &Vec<int>)
+    requires { k > 0 }
+{
+    mut line = text_bytes("SET ")
+    head = text_bytes(name)
+    append(&mut line, &head)
+    num(&mut line, k)
+    line.push(32)
+    mut i = 0
+    while i < v.len() {
+        if v[i] == 10 || v[i] == 13 { line.push(32) } else { line.push(v[i]) }
+        i = i + 1
+    }
+    println(as_text(&line))
+}
+
+// The bubbles under the conversation, for what is still on its way to `chat` (the last six):
+// ot text, oh time, ok 0 waiting or 1 not sent, oi number, op picture, od file name; o_n rows.
+pub func void outbox_show(dir: str, chat: &Vec<int>) {
+    names = ob_names(dir)
+    edit = text_bytes("edit")
+    file_act = text_bytes("file")
+    mut mine = [0]
+    mine.truncate(0)
+    mut at = 0
+    while at < names.len() {
+        one = part(&names, at, at + 10)
+        all = read_file(dir + "/out/" + as_text(&one))
+        to = line_at(&all, 0)
+        act = line_at(&all, 2)
+        if chat.len() > 0 && same(&to, chat) == 1 && same(&act, &edit) == 0 {
+            append(&mut mine, &one)
+            mine.push(10)
+        }
+        at = at + 11
+    }
+    mut from = 0
+    if mine.len() > 66 { from = mine.len() - 66 }
+    mut k = 0
+    while from < mine.len() {
+        k = k + 1
+        one = part(&mine, from, from + 10)
+        all = read_file(dir + "/out/" + as_text(&one))
+        act = line_at(&all, 2)
+        mut said = ob_said(&all)
+        mut shown = text_bytes("")
+        mut label = text_bytes("")
+        if same(&act, &file_act) == 1 {
+            // "kind TAB path TAB name TAB small picture"
+            about = line_at(&all, 3)
+            label = tab_field(&about, 2)
+            shown = tab_field(&about, 3)
+        }
+        when = line_at(&all, 1)
+        // Brasília time (UTC-3), HH:MM.
+        day = (parse_int(&when) + 75600) % 86400
+        mut clock = text_bytes("")
+        clock.push(48 + day / 36000)
+        clock.push(48 + day / 3600 % 10)
+        clock.push(58)
+        clock.push(48 + day % 3600 / 600)
+        clock.push(48 + day % 3600 / 60 % 10)
+        mut state = text_bytes("0")
+        if one[9] == 100 { state = text_bytes("1") }
+        number = part(&one, 0, 6)
+        ob_say("ot", k, &said)
+        ob_say("oh", k, &clock)
+        ob_say("ok", k, &state)
+        ob_say("oi", k, &number)
+        ob_say("op", k, &shown)
+        ob_say("od", k, &label)
+        from = from + 11
+    }
+    mut count = text_bytes("SET o_n ")
+    num(&mut count, k)
+    println(as_text(&count))
+}
+

@@ -83,6 +83,70 @@ view MessageApp() {
   mut act_n = signal(0)
   mut act_emoji = signal("")
   mut pend_act = signal("")
+  mut chat_at = signal("")
+  mut snd_at = signal("")
+  mut snd_text = signal("")
+  mut snd_act = signal("")
+  mut snd_slot = signal("")
+  mut snd_once = signal(0)
+  mut up_n = signal(0)
+  mut fx_n = signal(0)
+  mut fx_src = signal("")
+  mut fx_rm = signal("")
+  mut fx_c = signal(0)
+  mut fx_v = signal(0)
+  mut fx_p1 = signal("")
+  mut fx_n1 = signal("")
+  mut fx_p2 = signal("")
+  mut fx_n2 = signal("")
+  mut fx_p3 = signal("")
+  mut fx_n3 = signal("")
+  mut fx_p4 = signal("")
+  mut fx_n4 = signal("")
+  mut fx_p5 = signal("")
+  mut fx_n5 = signal("")
+  mut fx_p6 = signal("")
+  mut fx_n6 = signal("")
+  mut out_n = signal(0)
+  mut out_i = signal("")
+  mut out_do = signal("")
+  mut o_n = signal(0)
+  mut ot1 = signal("")
+  mut oh1 = signal("")
+  mut oi1 = signal("")
+  mut op1 = signal("")
+  mut od1 = signal("")
+  mut ok1 = signal(0)
+  mut ot2 = signal("")
+  mut oh2 = signal("")
+  mut oi2 = signal("")
+  mut op2 = signal("")
+  mut od2 = signal("")
+  mut ok2 = signal(0)
+  mut ot3 = signal("")
+  mut oh3 = signal("")
+  mut oi3 = signal("")
+  mut op3 = signal("")
+  mut od3 = signal("")
+  mut ok3 = signal(0)
+  mut ot4 = signal("")
+  mut oh4 = signal("")
+  mut oi4 = signal("")
+  mut op4 = signal("")
+  mut od4 = signal("")
+  mut ok4 = signal(0)
+  mut ot5 = signal("")
+  mut oh5 = signal("")
+  mut oi5 = signal("")
+  mut op5 = signal("")
+  mut od5 = signal("")
+  mut ok5 = signal(0)
+  mut ot6 = signal("")
+  mut oh6 = signal("")
+  mut oi6 = signal("")
+  mut op6 = signal("")
+  mut od6 = signal("")
+  mut ok6 = signal(0)
   mut pend_slot = signal("")
   mut pend_note = signal("")
   mut pend_on = signal(0)
@@ -14386,7 +14450,9 @@ view MessageApp() {
               if account != 0 {
                 Rectangle(width: Window.width - 130 - side * 282 - info_open * 292, height: 1, fill: dv)
               }
-              Spacer()
+              if sel == 0 || account != 1 || wa_linked != 1 || wa_n == 0 && wa_sync < 100 && wa_step == 3 {
+                Spacer()
+              }
               if account == 1 && wa_linked == 1 && wa_n > 0 || account == 1 && wa_linked == 1 && wa_sync >= 100 || account == 1 && wa_linked == 1 && wa_step != 3 {
                 if sel == 0 {
                   VStack(alignment: center, spacing: 10, width: Window.width - 130 - side * 282 - info_open * 292) {
@@ -14396,7 +14462,7 @@ view MessageApp() {
                   }
                 }
                 if sel != 0 {
-                  Scroll(width: Window.width - 130 - side * 282 - info_open * 292, height: Window.height - 246 - pend_on * 40 - emoji_open * (1 - play_open) * 312 - play_open * play_px - send_warn * 28 - jp_old * 38, gap: 6, anchor: "bottom", fadeEdges: 22, focusItem: jp_to, focusTick: jp_go, focusTint: acc) {
+                  Scroll(width: Window.width - 130 - side * 282 - info_open * 292, height: 60, flexGrow: 1, gap: 6, anchor: "bottom", fadeEdges: 22, focusItem: jp_to, focusTick: jp_go, focusTint: acc) {
                     if m_n >= 1 && mo1 == 1 {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
@@ -14476,6 +14542,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh1, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk1}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma1 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh1, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk1}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma1 == 1 {
@@ -14652,6 +14735,22 @@ view MessageApp() {
                                 Text(mh1, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma1 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh1, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma1 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv1 != "" {
@@ -14810,6 +14909,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh2, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk2}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma2 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh2, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk2}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma2 == 1 {
@@ -14986,6 +15102,22 @@ view MessageApp() {
                                 Text(mh2, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma2 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh2, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma2 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv2 != "" {
@@ -15144,6 +15276,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh3, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk3}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma3 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh3, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk3}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma3 == 1 {
@@ -15320,6 +15469,22 @@ view MessageApp() {
                                 Text(mh3, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma3 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh3, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma3 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv3 != "" {
@@ -15478,6 +15643,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh4, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk4}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma4 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh4, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk4}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma4 == 1 {
@@ -15654,6 +15836,22 @@ view MessageApp() {
                                 Text(mh4, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma4 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh4, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma4 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv4 != "" {
@@ -15812,6 +16010,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh5, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk5}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma5 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh5, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk5}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma5 == 1 {
@@ -15988,6 +16203,22 @@ view MessageApp() {
                                 Text(mh5, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma5 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh5, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma5 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv5 != "" {
@@ -16146,6 +16377,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh6, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk6}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma6 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh6, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk6}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma6 == 1 {
@@ -16322,6 +16570,22 @@ view MessageApp() {
                                 Text(mh6, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma6 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh6, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma6 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv6 != "" {
@@ -16480,6 +16744,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh7, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk7}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma7 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh7, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk7}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma7 == 1 {
@@ -16656,6 +16937,22 @@ view MessageApp() {
                                 Text(mh7, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma7 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh7, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma7 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv7 != "" {
@@ -16814,6 +17111,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh8, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk8}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma8 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh8, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk8}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma8 == 1 {
@@ -16990,6 +17304,22 @@ view MessageApp() {
                                 Text(mh8, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma8 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh8, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma8 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv8 != "" {
@@ -17148,6 +17478,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh9, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk9}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma9 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh9, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk9}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma9 == 1 {
@@ -17324,6 +17671,22 @@ view MessageApp() {
                                 Text(mh9, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma9 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh9, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma9 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv9 != "" {
@@ -17482,6 +17845,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh10, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk10}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma10 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh10, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk10}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma10 == 1 {
@@ -17658,6 +18038,22 @@ view MessageApp() {
                                 Text(mh10, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma10 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh10, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma10 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv10 != "" {
@@ -17816,6 +18212,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh11, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk11}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma11 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh11, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk11}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma11 == 1 {
@@ -17992,6 +18405,22 @@ view MessageApp() {
                                 Text(mh11, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma11 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh11, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma11 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv11 != "" {
@@ -18150,6 +18579,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh12, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk12}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma12 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh12, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk12}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma12 == 1 {
@@ -18326,6 +18772,22 @@ view MessageApp() {
                                 Text(mh12, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma12 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh12, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma12 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv12 != "" {
@@ -18484,6 +18946,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh13, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk13}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma13 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh13, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk13}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma13 == 1 {
@@ -18660,6 +19139,22 @@ view MessageApp() {
                                 Text(mh13, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma13 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh13, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma13 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv13 != "" {
@@ -18818,6 +19313,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh14, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk14}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma14 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh14, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk14}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma14 == 1 {
@@ -18994,6 +19506,22 @@ view MessageApp() {
                                 Text(mh14, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma14 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh14, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma14 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv14 != "" {
@@ -19152,6 +19680,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh15, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk15}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma15 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh15, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk15}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma15 == 1 {
@@ -19328,6 +19873,22 @@ view MessageApp() {
                                 Text(mh15, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma15 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh15, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma15 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv15 != "" {
@@ -19486,6 +20047,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh16, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk16}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma16 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh16, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk16}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma16 == 1 {
@@ -19662,6 +20240,22 @@ view MessageApp() {
                                 Text(mh16, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma16 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh16, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma16 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv16 != "" {
@@ -19820,6 +20414,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh17, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk17}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma17 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh17, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk17}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma17 == 1 {
@@ -19996,6 +20607,22 @@ view MessageApp() {
                                 Text(mh17, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma17 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh17, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma17 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv17 != "" {
@@ -20154,6 +20781,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh18, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk18}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma18 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh18, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk18}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma18 == 1 {
@@ -20330,6 +20974,22 @@ view MessageApp() {
                                 Text(mh18, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma18 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh18, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma18 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv18 != "" {
@@ -20488,6 +21148,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh19, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk19}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma19 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh19, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk19}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma19 == 1 {
@@ -20664,6 +21341,22 @@ view MessageApp() {
                                 Text(mh19, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma19 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh19, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma19 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv19 != "" {
@@ -20822,6 +21515,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh20, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk20}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma20 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh20, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk20}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma20 == 1 {
@@ -20998,6 +21708,22 @@ view MessageApp() {
                                 Text(mh20, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma20 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh20, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma20 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv20 != "" {
@@ -21156,6 +21882,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh21, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk21}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma21 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh21, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk21}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma21 == 1 {
@@ -21332,6 +22075,22 @@ view MessageApp() {
                                 Text(mh21, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma21 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh21, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma21 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv21 != "" {
@@ -21490,6 +22249,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh22, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk22}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma22 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh22, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk22}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma22 == 1 {
@@ -21666,6 +22442,22 @@ view MessageApp() {
                                 Text(mh22, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma22 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh22, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma22 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv22 != "" {
@@ -21824,6 +22616,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh23, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk23}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma23 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh23, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk23}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma23 == 1 {
@@ -22000,6 +22809,22 @@ view MessageApp() {
                                 Text(mh23, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma23 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh23, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma23 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv23 != "" {
@@ -22158,6 +22983,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh24, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk24}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma24 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh24, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk24}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma24 == 1 {
@@ -22334,6 +23176,22 @@ view MessageApp() {
                                 Text(mh24, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma24 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh24, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma24 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv24 != "" {
@@ -22492,6 +23350,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh25, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk25}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma25 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh25, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk25}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma25 == 1 {
@@ -22668,6 +23543,22 @@ view MessageApp() {
                                 Text(mh25, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma25 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh25, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma25 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv25 != "" {
@@ -22826,6 +23717,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh26, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk26}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma26 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh26, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk26}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma26 == 1 {
@@ -23002,6 +23910,22 @@ view MessageApp() {
                                 Text(mh26, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma26 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh26, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma26 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv26 != "" {
@@ -23160,6 +24084,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh27, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk27}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma27 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh27, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk27}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma27 == 1 {
@@ -23336,6 +24277,22 @@ view MessageApp() {
                                 Text(mh27, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma27 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh27, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma27 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv27 != "" {
@@ -23494,6 +24451,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh28, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk28}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma28 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh28, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk28}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma28 == 1 {
@@ -23670,6 +24644,22 @@ view MessageApp() {
                                 Text(mh28, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma28 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh28, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma28 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv28 != "" {
@@ -23828,6 +24818,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh29, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk29}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma29 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh29, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk29}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma29 == 1 {
@@ -24004,6 +25011,22 @@ view MessageApp() {
                                 Text(mh29, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma29 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh29, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma29 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv29 != "" {
@@ -24162,6 +25185,23 @@ view MessageApp() {
                                 Spacer()
                                 Text(mh30, size: 11, color: #FFFFFFB3, width: 40, height: 28, align: right, vAlign: center)
                                 Ticks("${mk30}", width: 16, height: 28, color: #FFFFFFB3)
+                              }
+                            }
+                            if ma30 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Enviada", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh30, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                    Ticks("${mk30}", width: 16, height: 15, color: #FFFFFFB3)
+                                  }
+                                }
                               }
                             }
                             if ma30 == 1 {
@@ -24338,6 +25378,22 @@ view MessageApp() {
                                 Text(mh30, size: 11, color: #FFFFFF99, width: 40, height: 28, align: right, vAlign: center)
                               }
                             }
+                            if ma30 == 4 {
+                              HStack(alignment: center, spacing: 10, width: 236, height: 54, paddingLeft: 9, paddingRight: 11) {
+                                ZStack(width: 36, height: 36, alignment: center) {
+                                  Rectangle(width: 36, height: 36, radius: 18, fill: #FFFFFF21)
+                                  Image("assets/icons/view-once.png", width: 22, height: 22, fillMode: fit)
+                                }
+                                VStack(alignment: stretch, spacing: 2, width: 170, height: 37) {
+                                  Text("Visualização única", size: 14, color: #FFFFFF, width: 170, height: 20)
+                                  HStack(alignment: center, spacing: 4, width: 170, height: 15) {
+                                    Text("Abra no celular", size: 11, color: #FFFFFFB3, width: 90, height: 15)
+                                    Spacer()
+                                    Text(mh30, size: 11, color: #FFFFFFB3, width: 36, height: 15, align: right)
+                                  }
+                                }
+                              }
+                            }
                             if ma30 == 1 {
                               HStack(alignment: center, spacing: 11, width: 300, height: 64, paddingLeft: 10, paddingRight: 12) {
                                 if mv30 != "" {
@@ -24415,6 +25471,240 @@ view MessageApp() {
                           }
                         }
                         Spacer()
+                      }
+                    }
+                    if o_n >= 1 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op1 != "" {
+                            Image(op1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh1, ticks: 4)
+                          }
+                          if op1 == "" && od1 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od1, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot1 != "" || op1 == "" && od1 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op1 == "" && od1 == "" {
+                                Text(ot1, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh1, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op1 != "" || od1 != "" {
+                                Text(ot1, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh1, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok1 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi1; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi1; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if o_n >= 2 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op2 != "" {
+                            Image(op2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh2, ticks: 4)
+                          }
+                          if op2 == "" && od2 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od2, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot2 != "" || op2 == "" && od2 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op2 == "" && od2 == "" {
+                                Text(ot2, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh2, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op2 != "" || od2 != "" {
+                                Text(ot2, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh2, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok2 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi2; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi2; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if o_n >= 3 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op3 != "" {
+                            Image(op3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh3, ticks: 4)
+                          }
+                          if op3 == "" && od3 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od3, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot3 != "" || op3 == "" && od3 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op3 == "" && od3 == "" {
+                                Text(ot3, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh3, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op3 != "" || od3 != "" {
+                                Text(ot3, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh3, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok3 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi3; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi3; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if o_n >= 4 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op4 != "" {
+                            Image(op4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh4, ticks: 4)
+                          }
+                          if op4 == "" && od4 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od4, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot4 != "" || op4 == "" && od4 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op4 == "" && od4 == "" {
+                                Text(ot4, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh4, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op4 != "" || od4 != "" {
+                                Text(ot4, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh4, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok4 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi4; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi4; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if o_n >= 5 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op5 != "" {
+                            Image(op5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh5, ticks: 4)
+                          }
+                          if op5 == "" && od5 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od5, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot5 != "" || op5 == "" && od5 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op5 == "" && od5 == "" {
+                                Text(ot5, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh5, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op5 != "" || od5 != "" {
+                                Text(ot5, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh5, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok5 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi5; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi5; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                    if o_n >= 6 {
+                      HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
+                        Spacer()
+                        VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
+                          if op6 != "" {
+                            Image(op6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh6, ticks: 4)
+                          }
+                          if op6 == "" && od6 != "" {
+                            HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
+                              Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
+                              Text(od6, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
+                            }
+                          }
+                          if ot6 != "" || op6 == "" && od6 != "" {
+                            VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
+                              if op6 == "" && od6 == "" {
+                                Text(ot6, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh6, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                              if op6 != "" || od6 != "" {
+                                Text(ot6, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 279, note: oh6, ticks: 4, noteColor: #FFFFFFB3)
+                              }
+                            }
+                          }
+                          if ok6 == 1 {
+                            HStack(alignment: center, spacing: 8, height: 32, paddingLeft: 11, paddingRight: 8, paddingBottom: 6) {
+                              Text("Não enviada", size: 12, weight: bold, color: #FFD2C2, width: 76, height: 26, vAlign: center)
+                              ZStack(width: 104, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Tentar de novo", size: 12, color: #FFFFFF, width: 104, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 104, height: 26, onClick: { out_i = oi6; out_do = "again"; out_n += 1 })
+                              }
+                              ZStack(width: 58, height: 26, alignment: center, radius: 13, background: #0000003D, hoverBackground: #FFFFFF26, transition: 90) {
+                                Text("Apagar", size: 12, color: #FFFFFF, width: 58, height: 26, align: center, vAlign: center)
+                                MouseArea(width: 58, height: 26, onClick: { out_i = oi6; out_do = "drop"; out_n += 1 })
+                              }
+                            }
+                          }
+                        }
                       }
                     }
                   }
@@ -24549,7 +25839,9 @@ view MessageApp() {
                   Text(t_noacc_hint, size: 13, color: sub, width: 420, height: 22, align: center)
                 }
               }
-              Spacer()
+              if sel == 0 || account != 1 || wa_linked != 1 || wa_n == 0 && wa_sync < 100 && wa_step == 3 {
+                Spacer()
+              }
               if play_open == 1 && play_src != "" {
                 HStack(alignment: center, spacing: 8, width: Window.width - 130 - side * 282 - info_open * 292, height: play_h) {
                   Spacer()
@@ -26661,6 +27953,134 @@ view MessageApp() {
                   }
                 }
               }
+              if fx_c > 0 && sel != 0 {
+                ZStack(width: Window.width - 130 - side * 282 - info_open * 292, height: 96, alignment: left, animateIn: "slide", transition: 180) {
+                  Rectangle(solid: ui_solid, width: Window.width - 130 - side * 282 - info_open * 292, height: 96, radius: 18, fill: cd0)
+                  HStack(alignment: center, spacing: 8, width: Window.width - 130 - side * 282 - info_open * 292, height: 96, paddingLeft: 10, paddingRight: 10) {
+                    if fx_c >= 1 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p1 != "" {
+                          Image(fx_p1, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p1 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n1, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "1"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c >= 2 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p2 != "" {
+                          Image(fx_p2, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p2 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n2, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "2"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c >= 3 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p3 != "" {
+                          Image(fx_p3, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p3 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n3, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "3"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c >= 4 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p4 != "" {
+                          Image(fx_p4, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p4 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n4, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "4"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c >= 5 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p5 != "" {
+                          Image(fx_p5, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p5 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n5, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "5"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c >= 6 {
+                      ZStack(width: 76, height: 76, alignment: topTrailing, radius: 12, clipRadius: 12, overflow: clip, background: #FFFFFF14, animateIn: "scale", transition: 160) {
+                        if fx_p6 != "" {
+                          Image(fx_p6, width: 76, height: 76, fillMode: cover)
+                        }
+                        if fx_p6 == "" {
+                          VStack(alignment: center, spacing: 0, width: 76, height: 76, paddingTop: 12) {
+                            Text("", size: 24, color: #FFFFFF, width: 76, height: 30, align: center, vAlign: center)
+                            Text(fx_n6, size: 10, color: #E6EEF6, width: 68, height: 22, align: center, vAlign: center, wrap: ellipsis)
+                          }
+                        }
+                        ZStack(width: 24, height: 24, alignment: center, radius: 12, background: #000000A6, hoverBackground: #000000E6, transition: 90) {
+                          Text("", size: 9, color: #FFFFFF, width: 24, height: 24, align: center, vAlign: center)
+                          MouseArea(width: 24, height: 24, onClick: { fx_rm = "6"; fx_n += 1 })
+                        }
+                      }
+                    }
+                    if fx_c > 6 {
+                      Text("+${fx_c - 6}", size: 15, weight: bold, color: #FFFFFF, width: 40, height: 76, align: center, vAlign: center)
+                    }
+                    Spacer()
+                    if fx_v == 1 {
+                      ZStack(width: 122, height: 32, alignment: center) {
+                        if snd_once == 0 {
+                          Button(" ", material: "liquid-glass", radius: 16, width: 122, height: 32, onClick: { snd_once = 1 })
+                        }
+                        if snd_once == 1 {
+                          Button(" ", radius: 16, width: 122, height: 32, fillColor: acc, onClick: { snd_once = 0 })
+                        }
+                        HStack(alignment: center, spacing: 6, height: 32) {
+                          Image("assets/icons/view-once.png", width: 16, height: 16, fillMode: fit)
+                          Text("Ver uma vez", size: 12, weight: bold, color: #FFFFFF, height: 32, vAlign: center)
+                        }
+                      }
+                    }
+                    Button("Cancelar", material: "liquid-glass", radius: 16, width: 84, height: 32, size: 12, onClick: { fx_rm = "all"; fx_n += 1; fx_c = 0; snd_once = 0 })
+                  }
+                }
+              }
               if send_note != "" && sel != 0 {
                 Text(send_note, size: 12, color: #FFE2A8, width: Window.width - 130 - side * 282 - info_open * 292, height: 18, align: center)
               }
@@ -26679,7 +28099,13 @@ view MessageApp() {
                       }
                       Image("assets/icons/emoji.png", width: 20, height: 20, fillMode: fit)
                     }
-                    TextField(value: draft, placeholder: "Mensagem", material: "none", enabled: can_send, onChange: { |v| draft = v }, onSubmit: { send_n += 1 }, width: Window.width - 130 - side * 282 - info_open * 292 - 240 - sro * 120, height: 36)
+                    if sro == 0 {
+                      ZStack(width: 36, height: 36, alignment: center) {
+                        Button(" ", radius: 18, width: 36, height: 36, fillColor: #00000000, pickFile: "fx_src", pickMany: true, pickFilter: "Todos os arquivos|*.*|Fotos e vídeos|*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.mp4", onClick: { fx_rm = ""; fx_n += 1 })
+                        Text("", size: 17, color: #FFFFFF, width: 36, height: 36, align: center, vAlign: center)
+                      }
+                    }
+                    TextField(value: draft, filesSignal: "fx_src", onFiles: { fx_rm = ""; fx_n += 1 }, placeholder: "Mensagem", material: "none", enabled: can_send, onChange: { |v| draft = v }, onSubmit: { snd_at = chat_at; snd_text = draft; snd_act = pend_act; snd_slot = pend_slot; fx_c = 0; draft = ""; pend_act = ""; pend_note = ""; pend_on = 0; send_n += 1; snd_once = 0 }, width: Window.width - 130 - side * 282 - info_open * 292 - 284 - sro * 76, height: 36)
                     if sro == 1 {
                       Text("🔒 Só administradores podem enviar mensagens", size: 11, color: sub, width: 290, height: 36, align: center, vAlign: center, wrap: word)
                     }
@@ -26694,7 +28120,7 @@ view MessageApp() {
                       }
                     }
                     ZStack(width: 116, height: 36, alignment: center) {
-                      Button(" ", material: "liquid-glass", radius: 18, width: 116, height: 36, onClick: { send_n += 1 })
+                      Button(" ", material: "liquid-glass", radius: 18, width: 116, height: 36, onClick: { snd_at = chat_at; snd_text = draft; snd_act = pend_act; snd_slot = pend_slot; fx_c = 0; draft = ""; pend_act = ""; pend_note = ""; pend_on = 0; send_n += 1; snd_once = 0 })
                       HStack(alignment: center, spacing: 8, height: 36) {
                         Image("assets/icons/send-light.png", width: 16, height: 16, fillMode: fit)
                         Text(t_send, size: 13, color: #F4F7FA, height: 36, vAlign: center)

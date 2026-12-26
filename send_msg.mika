@@ -1,38 +1,406 @@
-// Queues the composer text for the open chat; the connected job (wa_qr.mika) sends it.
+// Resident job (send_n@ in the sidecar): queues what the composer sends and shows its bubble at
+// once; the connected job (wa_qr.mika) delivers it. It answers in a few milliseconds because no
+// process starts and nothing here waits for the network.
+import { text_bytes, append_text, num, part, line_at, tab_field, line_count, as_text, read_file, data_dir } from bytes
 import { Buffer } from @buffer
-import { env_get_into } from @io
-import { Fs } from @io
+import { stdin_read_into, Fs } from @io
+import { sleep_ms, SystemTime } from @time
+import { Image } from @image
+import { Command } from @process
+import { outbox_add, outbox_show, outbox_again, outbox_drop } from outbox
 
-func str env_text(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    mut out = ""
-    if n > 0 {
-        piece = b.slice(0, n)
-        out = piece.toString()
-        piece.free()
+// The value of "name=" in a block, with the host's \n and \\ undone.
+func Vec<int> value(block: &Vec<int>, name: str)
+    ensures { result.len() <= block.len() }
+{
+    want = text_bytes(name)
+    mut out = [0]
+    out.truncate(0)
+    mut at = 0
+    while at < block.len() {
+        mut end = at
+        while end < block.len() && block[end] != 10 { end = end + 1 }
+        mut hit = at + want.len() < end && block[at + want.len()] == 61
+        mut i = 0
+        while hit && i < want.len() {
+            if block[at + i] != want[i] { hit = false }
+            i = i + 1
+        }
+        if hit {
+            i = at + want.len() + 1
+            while i < end {
+                if block[i] == 92 && i + 1 < end {
+                    i = i + 1
+                    if block[i] == 110 { out.push(10) }
+                    if block[i] == 92 { out.push(92) }
+                } else {
+                    out.push(block[i])
+                }
+                i = i + 1
+            }
+            return out
+        }
+        at = end + 1
     }
-    b.free()
     return out
 }
 
-func void main() {
-    draft = env_text("MUI_DRAFT")
-    if draft.byte_len() == 0 { return }
-    if env_text("MUI_ACCOUNT") != "1" {
+// The address of the chat on row `sel`, from what the reader last opened ("tab row jid").
+func Vec<int> chat_on(dir: &str, sel: &str) {
+    mark = read_file(dir + "/wa-sel.txt")
+    mut end = 2
+    while end < mark.len() && mark[end] != 32 { end = end + 1 }
+    if mark.len() < 5 { return part(&mark, 0, 0) }
+    row = part(&mark, 2, end)
+    mut here = as_text(&row)
+    if mark[0] == 49 {
+        // The archived list counts from 101.
+        mut n = 100
+        mut unit = 0
+        mut i = 0
+        while i < row.len() {
+            unit = unit * 10 + row[i] - 48
+            i = i + 1
+        }
+        n = n + unit
+        mut digits = [0]
+        digits.truncate(0)
+        digits.push(48 + n / 100)
+        digits.push(48 + n / 10 % 10)
+        digits.push(48 + n % 10)
+        here = as_text(&digits)
+    }
+    if here != sel { return part(&mark, 0, 0) }
+    return part(&mark, end + 1, mark.len())
+}
+
+func Vec<int> chat_at(at: &Vec<int>, sel: str) {
+    mut end = 0
+    while end < at.len() && at[end] != 32 { end = end + 1 }
+    row = part(at, 0, end)
+    if at.len() == 0 || as_text(&row) != sel { return part(at, 0, 0) }
+    return part(at, end + 1, at.len())
+}
+
+func bool ends_in(low: &Vec<int>, tail: str) {
+    t = text_bytes(tail)
+    if low.len() < t.len() { return false }
+    mut i = 0
+    while i < t.len() {
+        if low[low.len() - t.len() + i] != t[i] { return false }
+        i = i + 1
+    }
+    return true
+}
+
+// How WhatsApp shows a file: "image", "video", "audio" or "file".
+func str kind_of(path: &Vec<int>) {
+    mut low = part(path, 0, path.len())
+    mut i = 0
+    while i < low.len() {
+        if low[i] >= 65 && low[i] <= 90 { low[i] = low[i] + 32 }
+        i = i + 1
+    }
+    if ends_in(&low, ".jpg") || ends_in(&low, ".jpeg") || ends_in(&low, ".png") || ends_in(&low, ".webp") || ends_in(&low, ".bmp") { return "image" }
+    if ends_in(&low, ".mp4") { return "video" }
+    if ends_in(&low, ".mp3") || ends_in(&low, ".m4a") || ends_in(&low, ".aac") || ends_in(&low, ".ogg") || ends_in(&low, ".opus") { return "audio" }
+    return "file"
+}
+
+// Adds the picked files ("|" between paths) to `ready`, one "kind TAB path TAB name TAB picture" line each.
+func void take_files(ready: &mut Vec<int>, picked: &Vec<int>, dir: str)
+    requires { picked.len() > 0 }
+{
+    _m = Fs::mkdir(dir + "/out", true)
+    mut from = 0
+    mut n = 0
+    while from < picked.len() {
+        mut end = from
+        while end < picked.len() && picked[end] != 124 { end = end + 1 }
+        path = part(picked, from, end)
+        from = end + 1
+        where_is = as_text(&path)
+        if path.len() > 0 && Fs::exists(where_is) {
+            mut at = path.len()
+            while at > 0 && path[at - 1] != 92 && path[at - 1] != 47 { at = at - 1 }
+            name = part(&path, at, path.len())
+            mut kind = kind_of(&path)
+            mut pic = text_bytes("")
+            if kind == "image" || kind == "video" {
+                mut to = text_bytes(dir)
+                append_text(&mut to, "/out/pre-")
+                now = SystemTime::now()
+                num(&mut to, now.unix_nanoseconds / 1000)
+                append_text(&mut to, "-")
+                num(&mut to, n)
+                append_text(&mut to, ".png")
+                to_path = as_text(&to)
+                if kind == "image" {
+                    img = Image::openFit(where_is, 480)
+                    if img.valid() {
+                        _s = img.savePng(to_path)
+                        _c = img.close()
+                    } else {
+                        // Not a picture after all, or a broken one: it goes as a file.
+                        kind = "file"
+                    }
+                } else {
+                    ff = Command::new("ffmpeg").arg("-y").arg("-loglevel").arg("error").arg("-ss").arg("0.3").arg("-i").arg(where_is).arg("-frames:v").arg("1").arg("-vf").arg("scale=480:-2").arg(to_path)
+                    done = ff.output(8000)
+                    _w = done.wait(8000)
+                    _c1 = done.close()
+                    _c2 = ff.close()
+                }
+                if Fs::exists(to_path) { pic = part(&to, 0, to.len()) }
+            }
+            append_text(ready, kind)
+            ready.push(9)
+            mut i = 0
+            while i < path.len() {
+                ready.push(path[i])
+                i = i + 1
+            }
+            ready.push(9)
+            i = 0
+            while i < name.len() {
+                ready.push(name[i])
+                i = i + 1
+            }
+            ready.push(9)
+            i = 0
+            while i < pic.len() {
+                ready.push(pic[i])
+                i = i + 1
+            }
+            ready.push(10)
+            n = n + 1
+        }
+    }
+}
+
+// The strip above the composer: fx_p picture and fx_n name of the first six files, fx_c how many
+// there are, fx_v 1 when one of them may be seen only once.
+func void show_files(ready: &Vec<int>) {
+    total = line_count(ready)
+    mut out = text_bytes("BEGIN\n")
+    mut once = "0"
+    mut k = 0
+    while k < total {
+        line = line_at(ready, k)
+        kind = tab_field(&line, 0)
+        name = tab_field(&line, 2)
+        pic = tab_field(&line, 3)
+        kind_t = as_text(&kind)
+        if kind_t == "image" || kind_t == "video" { once = "1" }
+        k = k + 1
+        if k <= 6 {
+            append_text(&mut out, "SET fx_p")
+            num(&mut out, k)
+            append_text(&mut out, " " + as_text(&pic) + "\nSET fx_n")
+            num(&mut out, k)
+            append_text(&mut out, " " + as_text(&name) + "\n")
+        }
+    }
+    append_text(&mut out, "SET fx_v " + once + "\nSET fx_c ")
+    num(&mut out, total)
+    append_text(&mut out, "\nCOMMIT")
+    println(as_text(&out))
+}
+
+func void deliver(block: &Vec<int>, files: &Vec<int>, dir: str) {
+    said = value(block, "snd_text")
+    if said.len() == 0 && files.len() == 0 { return }
+    account = value(block, "account")
+    if as_text(&account) != "1" {
+        println("SET draft " + as_text(&said))
         println("SET send_note Envio pelo Telegram ainda não existe nesta versão.")
         return
     }
-    mut dir = env_text("MUI_DATA")
-    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
-    // The first line is the row on screen; the job refuses if the open chat is another one.
-    mut head = env_text("MUI_SEL")
-    // A reply or an edit started from the message menu.
-    if env_text("MUI_PEND_ACT") != "" { head = head + " " + env_text("MUI_PEND_ACT") + " " + env_text("MUI_PEND_SLOT") }
-    _w = Fs::writeText(dir + "/wa-outbox.txt", head + "\n" + draft)
-    println("SET draft ")
-    println("SET pend_act ")
-    println("SET pend_note ")
-    println("SET pend_on 0")
-    println("SET send_note Enviando…")
+    sel_v = value(block, "sel")
+    sel = as_text(&sel_v)
+    // "row jid" of the chat that was on screen. One that was picked this instant may still be opening.
+    opened = value(block, "snd_at")
+    mut chat = chat_at(&opened, sel)
+    if chat.len() == 0 { chat = chat_on(dir, sel) }
+    mut tries = 0
+    while chat.len() == 0 && tries < 80 {
+        sleep_ms(25)
+        chat = chat_on(dir, sel)
+        tries = tries + 1
+    }
+    if chat.len() == 0 {
+        println("SET draft " + as_text(&said))
+        println("SET send_note A conversa ainda está abrindo. Envie de novo.")
+        return
+    }
+    act = value(block, "snd_act")
+    mut about = [0]
+    about.truncate(0)
+    if act.len() > 0 {
+        // A reply or an edit started from the message menu: the row it is about, as it is now.
+        slot_v = value(block, "snd_slot")
+        mut slot = 0
+        mut i = 0
+        while i < slot_v.len() {
+            slot = slot * 10 + slot_v[i] - 48
+            i = i + 1
+        }
+        rows = read_file(dir + "/wa-slots.txt")
+        mut at = 0
+        mut row_no = 1
+        while at < rows.len() && row_no < slot {
+            if rows[at] == 10 { row_no = row_no + 1 }
+            at = at + 1
+        }
+        mut end = at
+        while end < rows.len() && rows[end] != 10 { end = end + 1 }
+        about = part(&rows, at, end)
+    }
+    // Each attached file is a message; the text goes with the first one as its caption.
+    mut first = true
+    w_file = text_bytes("file")
+    nothing = part(&said, 0, 0)
+    once_v = value(block, "snd_once")
+    total = line_count(files)
+    mut k = 0
+    while k < total {
+        line = line_at(files, k)
+        kind = tab_field(&line, 0)
+        kind_t = as_text(&kind)
+        mut one = part(&kind, 0, kind.len())
+        if as_text(&once_v) == "1" && (kind_t == "image" || kind_t == "video") { one.push(49) }
+        mut i = kind.len()
+        while i < line.len() {
+            one.push(line[i])
+            i = i + 1
+        }
+        if first { outbox_add(dir, &chat, &w_file, &one, &said) } else { outbox_add(dir, &chat, &w_file, &one, &nothing) }
+        first = false
+        k = k + 1
+    }
+    if first { outbox_add(dir, &chat, &act, &about, &said) }
+    println("BEGIN")
+    println("SET send_note ")
+    outbox_show(dir, &chat)
+    if total > 0 { start_upload() }
+    println("COMMIT")
+}
+
+// Wakes media_up.mika.
+func void start_upload() {
+    now = SystemTime::now()
+    mut out = text_bytes("SET up_n ")
+    num(&mut out, now.unix_nanoseconds / 1000000 % 1000000000)
+    println(as_text(&out))
+}
+
+// The folder of the account the block is about.
+func str home(block: &Vec<int>) {
+    slot = value(block, "wa_slot")
+    return data_dir(as_text(&slot) == "1")
+}
+
+func void main() {
+    mut inbox = [0]
+    inbox.truncate(0)
+    chunk = Buffer::alloc(65536)
+    mut seen_send = ""
+    mut seen_out = ""
+    mut seen_att = ""
+    // The files waiting above the composer.
+    mut ready = text_bytes("")
+    mut started = false
+    mut n = stdin_read_into(chunk)
+    while n > 0 {
+        piece = chunk.slice(0, n)
+        got = piece.toBytes()
+        piece.free()
+        mut i = 0
+        while i < got.len() {
+            inbox.push(got[i])
+            i = i + 1
+        }
+        // Every block counts here: each may be a message.
+        mut from = 0
+        i = 1
+        while i < inbox.len() {
+            if inbox[i] == 10 && inbox[i - 1] == 10 {
+                block = part(&inbox, from, i)
+                from = i + 1
+                dir = home(&block)
+                send_v = value(&block, "send_n")
+                now_send = as_text(&send_v)
+                att_v = value(&block, "fx_n")
+                now_att = as_text(&att_v)
+                out_v = value(&block, "out_n")
+                now_out = as_text(&out_v)
+                // Started again after a stop, the first block may already carry a new message.
+                mut last = seen_send
+                mark = dir + "/wa-send-seen.txt"
+                if !started {
+                    last = now_send
+                    if now_send != "0" && Fs::exists(mark) {
+                        old = read_file(mark)
+                        last = as_text(&old)
+                    }
+                    seen_out = now_out
+                    seen_att = now_att
+                }
+                if !started || now_send != last { _w = Fs::writeText(mark, now_send) }
+                sel_v = value(&block, "sel")
+                if now_att != seen_att {
+                    // More files, or one taken out ("all" for every one).
+                    rm_v = value(&block, "fx_rm")
+                    if rm_v.len() == 0 {
+                        picked = value(&block, "fx_src")
+                        if picked.len() > 0 { take_files(&mut ready, &picked, dir) }
+                    } else {
+                        mut left = text_bytes("")
+                        total = line_count(&ready)
+                        mut k = 0
+                        while k < total {
+                            line = line_at(&ready, k)
+                            if as_text(&rm_v) != "all" && k + 49 != rm_v[0] {
+                                mut j = 0
+                                while j < line.len() {
+                                    left.push(line[j])
+                                    j = j + 1
+                                }
+                                left.push(10)
+                            }
+                            k = k + 1
+                        }
+                        ready = part(&left, 0, left.len())
+                    }
+                    show_files(&ready)
+                }
+                if now_send != last {
+                    deliver(&block, &ready, dir)
+                    if ready.len() > 0 {
+                        ready.truncate(0)
+                        show_files(&ready)
+                    }
+                } else if now_out != seen_out {
+                    item = value(&block, "out_i")
+                    does = value(&block, "out_do")
+                    chat = chat_on(dir, as_text(&sel_v))
+                    if item.len() == 6 {
+                        if as_text(&does) == "again" { outbox_again(dir, &item) } else { outbox_drop(dir, &item) }
+                    }
+                    println("BEGIN")
+                    outbox_show(dir, &chat)
+                    start_upload()
+                    println("COMMIT")
+                }
+                started = true
+                seen_send = now_send
+                seen_att = now_att
+                seen_out = now_out
+            }
+            i = i + 1
+        }
+        inbox = part(&inbox, from, inbox.len())
+        n = stdin_read_into(chunk)
+    }
+    chunk.free()
 }

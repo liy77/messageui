@@ -1,0 +1,442 @@
+// Resident job (up_n@ in the sidecar): encrypts and uploads the files queued in <data>/out, then hands
+// the finished message to the connected job (wa_qr.mika), which sends it. Uploads can take long, so
+// they run here and never hold a message or a chat back.
+import { text_bytes, append, part, split_at, parse_int, as_text, hex, read_file, env_text, data_dir, now_secs } from bytes
+import { pb_put, pb_var } from proto
+import { Buffer } from @buffer
+import { Crypto, Binary } from @data
+import { stdin_read_into, Fs, File } from @io
+import { sleep_ms } from @time
+import { Image } from @image
+import { Command } from @process
+import { HttpRequest } from @http
+import { outbox_line, outbox_said, outbox_upload, outbox_read_upload, outbox_uploaded, outbox_upload_failed, outbox_show } from outbox
+
+// Base64 with the alphabet of addresses and without "=".
+func Vec<int> b64_url(v: &Vec<int>) {
+    c = part(v, 0, v.len())
+    a = Buffer::fromBytes(c)
+    b = Binary::base64Encode(a)
+    raw = b.toBytes()
+    a.free()
+    b.free()
+    mut out = [0]
+    out.truncate(0)
+    mut i = 0
+    while i < raw.len() {
+        if raw[i] == 43 { out.push(45) } else {
+            if raw[i] == 47 { out.push(95) } else {
+                if raw[i] != 61 { out.push(raw[i]) }
+            }
+        }
+        i = i + 1
+    }
+    return out
+}
+
+func Vec<int> escaped(v: &Vec<int>)
+    ensures { result.len() >= v.len() && result.len() <= 3 * v.len() }
+{
+    mut out = [0]
+    out.truncate(0)
+    mut i = 0
+    while i < v.len() {
+        c = v[i]
+        if c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122 || c == 45 || c == 95 || c == 46 || c == 126 {
+            out.push(c)
+        } else {
+            out.push(37)
+            hi = c / 16
+            lo = c % 16
+            if hi < 10 { out.push(48 + hi) } else { out.push(55 + hi) }
+            if lo < 10 { out.push(48 + lo) } else { out.push(55 + lo) }
+        }
+        i = i + 1
+    }
+    return out
+}
+
+// The text of "name":"..." in a flat JSON answer.
+func Vec<int> json_text(all: &Vec<int>, name: str)
+    ensures { result.len() <= all.len() }
+{
+    want = text_bytes("\"" + name + "\":\"")
+    mut out = [0]
+    out.truncate(0)
+    mut at = 0
+    while at + want.len() < all.len() {
+        mut hit = true
+        mut i = 0
+        while hit && i < want.len() {
+            if all[at + i] != want[i] { hit = false }
+            i = i + 1
+        }
+        if hit {
+            i = at + want.len()
+            while i < all.len() && all[i] != 34 {
+                if all[i] == 92 { i = i + 1 }
+                out.push(all[i])
+                i = i + 1
+            }
+            return out
+        }
+        at = at + 1
+    }
+    return out
+}
+
+// ---- One file
+
+// "time NL auth NL seconds it is good for NL host" as the connected job wrote it, or empty.
+func Vec<int> upload_pass(dir: str) {
+    path = dir + "/wa-media.txt"
+    mut tries = 0
+    while tries < 150 {
+        all = read_file(path)
+        since = split_at(&all, 0, 10)
+        good = split_at(&all, 2, 10)
+        if all.len() > 0 && now_secs() - parse_int(&since) < parse_int(&good) - 60 { return all }
+        if tries % 50 == 0 { _w = Fs::writeText(dir + "/wa-media-want.txt", "1") }
+        sleep_ms(100)
+        tries = tries + 1
+    }
+    mut nothing = [0]
+    nothing.truncate(0)
+    return nothing
+}
+
+
+func str mime_of(name: &Vec<int>) {
+    mut dot = name.len()
+    while dot > 0 && name[dot - 1] != 46 { dot = dot - 1 }
+    mut low = part(name, dot, name.len())
+    if dot == 0 { return "application/octet-stream" }
+    mut i = 0
+    while i < low.len() {
+        if low[i] >= 65 && low[i] <= 90 { low[i] = low[i] + 32 }
+        i = i + 1
+    }
+    t = as_text(&low)
+    if t == "pdf" { return "application/pdf" }
+    if t == "txt" { return "text/plain" }
+    if t == "csv" { return "text/csv" }
+    if t == "zip" { return "application/zip" }
+    if t == "rar" { return "application/vnd.rar" }
+    if t == "7z" { return "application/x-7z-compressed" }
+    if t == "doc" { return "application/msword" }
+    if t == "docx" { return "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
+    if t == "xls" { return "application/vnd.ms-excel" }
+    if t == "xlsx" { return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
+    if t == "ppt" { return "application/vnd.ms-powerpoint" }
+    if t == "pptx" { return "application/vnd.openxmlformats-officedocument.presentationml.presentation" }
+    if t == "gif" { return "image/gif" }
+    if t == "jpg" || t == "jpeg" { return "image/jpeg" }
+    if t == "png" { return "image/png" }
+    if t == "webp" { return "image/webp" }
+    if t == "mov" { return "video/quicktime" }
+    if t == "mkv" { return "video/x-matroska" }
+    if t == "webm" { return "video/webm" }
+    if t == "wav" { return "audio/wav" }
+    if t == "mp3" { return "audio/mpeg" }
+    if t == "m4a" { return "audio/mp4" }
+    if t == "aac" { return "audio/aac" }
+    if t == "ogg" || t == "opus" { return "audio/ogg; codecs=opus" }
+    return "application/octet-stream"
+}
+
+// Width, height and whole seconds of a film or sound; zeros without ffprobe.
+func Vec<int> film_facts(path: str)
+    ensures { result.len() == 3 }
+{
+    mut out = [0, 0, 0]
+    ff = Command::new("ffprobe").arg("-v").arg("error").arg("-show_entries").arg("stream=width,height:format=duration").arg("-of").arg("default=noprint_wrappers=1").arg(path)
+    done = ff.output(8000)
+    _w = done.wait(8000)
+    if done.valid() {
+        said = done.stdout()
+        all = text_bytes(said)
+        mut k = 0
+        while k < 12 {
+            line = split_at(&all, k, 10)
+            name = split_at(&line, 0, 61)
+            what = as_text(&name)
+            // Seconds come with a fraction.
+            amount = split_at(&line, 1, 61)
+            whole = split_at(&amount, 0, 46)
+            v = parse_int(&whole)
+            if what == "width" && v > 0 { out[0] = v }
+            if what == "height" && v > 0 { out[1] = v }
+            if what == "duration" { out[2] = v }
+            k = k + 1
+        }
+    }
+    _c = done.close()
+    _d = ff.close()
+    return out
+}
+
+// A tiny JPEG shown while the real one loads.
+func Vec<int> tiny(path: str, dir: str)
+    ensures { result.len() <= 12000 }
+{
+    mut out = [0]
+    out.truncate(0)
+    img = Image::openFit(path, 72)
+    if !img.valid() { return out }
+    to = dir + "/out/tiny.jpg"
+    if img.saveJpeg(to, 50) == 0 { out = read_file(to) }
+    _c = img.close()
+    _r = Fs::removeFile(to)
+    if out.len() > 12000 { out.truncate(0) }
+    return out
+}
+
+// Encrypts, uploads and gives back the finished message; empty when it did not work.
+func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: str)
+    requires { about.len() > 0 }
+{
+    mut none = [0]
+    none.truncate(0)
+    kind_v = split_at(about, 0, 9)
+    path_v = split_at(about, 1, 9)
+    name = split_at(about, 2, 9)
+    pic_v = split_at(about, 3, 9)
+    mut once = false
+    mut base = part(&kind_v, 0, kind_v.len())
+    if kind_v.len() > 0 && kind_v[kind_v.len() - 1] == 49 {
+        once = true
+        base.truncate(kind_v.len() - 1)
+    }
+    kind = as_text(&base)
+    mut source = as_text(&path_v)
+    if !Fs::exists(source) { return none }
+    pass = upload_pass(dir)
+    if pass.len() == 0 { return none }
+    auth = split_at(&pass, 1, 10)
+    host = split_at(&pass, 3, 10)
+    mut wide = 0
+    mut high = 0
+    mut secs = 0
+    mut small = part(&none, 0, 0)
+    mut mime = mime_of(&name)
+    mut place = "document"
+    mut secret = "WhatsApp Document Keys"
+    made = dir + "/out/up.jpg"
+    if kind == "image" {
+        // As WhatsApp does: turned the right way, at most 1600 pixels, JPEG.
+        img = Image::openFit(source, 1600)
+        if !img.valid() { return none }
+        wide = img.width()
+        high = img.height()
+        kept = img.saveJpeg(made, 85)
+        _c = img.close()
+        if kept != 0 { return none }
+        source = made
+        mime = "image/jpeg"
+        place = "image"
+        secret = "WhatsApp Image Keys"
+        small = tiny(made, dir)
+    }
+    if kind == "video" {
+        facts = film_facts(source)
+        wide = facts[0]
+        high = facts[1]
+        secs = facts[2]
+        mime = "video/mp4"
+        place = "video"
+        secret = "WhatsApp Video Keys"
+        if pic_v.len() > 0 { small = tiny(as_text(&pic_v), dir) }
+    }
+    if kind == "audio" {
+        facts2 = film_facts(source)
+        secs = facts2[2]
+        place = "audio"
+        secret = "WhatsApp Audio Keys"
+    }
+    file = File::openRead(source)
+    size = file.seek(0, 2)
+    _cf = file.close()
+    key = Crypto::random(32)
+    zero = Buffer::alloc(32)
+    info = Buffer::from(secret)
+    keys = Crypto::hkdfSha256(zero, key, info, 112)
+    iv = keys.slice(0, 16)
+    ck = keys.slice(16, 48)
+    mk = keys.slice(48, 80)
+    sealed = dir + "/out/up.enc"
+    sums = Crypto::sealFile(ck, iv, mk, source, sealed)
+    sums_v = sums.toBytes()
+    key_v = key.toBytes()
+    sums.free()
+    iv.free()
+    ck.free()
+    mk.free()
+    keys.free()
+    info.free()
+    zero.free()
+    key.free()
+    if sums_v.len() != 64 { return none }
+    plain_sum = part(&sums_v, 0, 32)
+    sealed_sum = part(&sums_v, 32, 64)
+    token = b64_url(&sealed_sum)
+    pass_url = escaped(&auth)
+    mut url = "https://" + as_text(&host)
+    if host_over != "" { url = host_over }
+    url = url + "/mms/" + place + "/" + as_text(&token) + "?auth=" + as_text(&pass_url) + "&token=" + as_text(&token)
+    req = HttpRequest::post(url)
+    _h1 = req.header("Origin", "https://web.whatsapp.com")
+    _h2 = req.header("Referer", "https://web.whatsapp.com/")
+    _h3 = req.header("Content-Type", "application/octet-stream")
+    _t = req.timeout(300000)
+    _b = req.bodyFile(sealed)
+    resp = req.send()
+    mut answer = part(&none, 0, 0)
+    if resp.valid() && resp.ok() {
+        room = Buffer::alloc(16384)
+        n = resp.receive(room)
+        if n > 0 {
+            piece = room.slice(0, n)
+            answer = piece.toBytes()
+            piece.free()
+        }
+        room.free()
+    }
+    _c1 = resp.close()
+    _c2 = req.close()
+    _r1 = Fs::removeFile(sealed)
+    if kind == "image" { _r2 = Fs::removeFile(made) }
+    link = json_text(&answer, "url")
+    path = json_text(&answer, "direct_path")
+    if path.len() == 0 { return none }
+    mime_v = text_bytes(mime)
+    mut m = part(&none, 0, 0)
+    pb_put(&mut m, 1, &link)
+    pb_put(&mut m, 2, &mime_v)
+    mut out = part(&none, 0, 0)
+    if kind == "image" {
+        pb_put(&mut m, 3, said)
+        pb_put(&mut m, 4, &plain_sum)
+        pb_var(&mut m, 5, size)
+        pb_var(&mut m, 6, high)
+        pb_var(&mut m, 7, wide)
+        pb_put(&mut m, 8, &key_v)
+        pb_put(&mut m, 9, &sealed_sum)
+        pb_put(&mut m, 11, &path)
+        pb_var(&mut m, 12, now_secs())
+        pb_put(&mut m, 16, &small)
+        if once { pb_var(&mut m, 25, 1) }
+        pb_put(&mut out, 3, &m)
+    } else {
+        if kind == "video" {
+            pb_put(&mut m, 3, &plain_sum)
+            pb_var(&mut m, 4, size)
+            if secs > 0 { pb_var(&mut m, 5, secs) }
+            pb_put(&mut m, 6, &key_v)
+            pb_put(&mut m, 7, said)
+            if high > 0 { pb_var(&mut m, 9, high) }
+            if wide > 0 { pb_var(&mut m, 10, wide) }
+            pb_put(&mut m, 11, &sealed_sum)
+            pb_put(&mut m, 13, &path)
+            pb_var(&mut m, 14, now_secs())
+            pb_put(&mut m, 16, &small)
+            if once { pb_var(&mut m, 20, 1) }
+            pb_put(&mut out, 9, &m)
+        } else {
+            if kind == "audio" {
+                pb_put(&mut m, 3, &plain_sum)
+                pb_var(&mut m, 4, size)
+                if secs > 0 { pb_var(&mut m, 5, secs) }
+                pb_put(&mut m, 7, &key_v)
+                pb_put(&mut m, 8, &sealed_sum)
+                pb_put(&mut m, 9, &path)
+                pb_var(&mut m, 10, now_secs())
+                pb_put(&mut out, 8, &m)
+            } else {
+                pb_put(&mut m, 3, &name)
+                pb_put(&mut m, 4, &plain_sum)
+                pb_var(&mut m, 5, size)
+                pb_put(&mut m, 7, &key_v)
+                pb_put(&mut m, 8, &name)
+                pb_put(&mut m, 9, &sealed_sum)
+                pb_put(&mut m, 10, &path)
+                pb_var(&mut m, 11, now_secs())
+                pb_put(&mut m, 20, said)
+                mut doc = part(&none, 0, 0)
+                pb_put(&mut doc, 7, &m)
+                if said.len() > 0 {
+                    // With a caption it travels inside documentWithCaptionMessage.
+                    mut held = part(&none, 0, 0)
+                    pb_put(&mut held, 1, &doc)
+                    pb_put(&mut out, 53, &held)
+                } else {
+                    append(&mut out, &doc)
+                }
+            }
+        }
+    }
+    if once {
+        mut held2 = part(&none, 0, 0)
+        pb_put(&mut held2, 1, &out)
+        mut wrapped = part(&none, 0, 0)
+        pb_put(&mut wrapped, 37, &held2)
+        return wrapped
+    }
+    return out
+}
+
+
+// The chat on screen: wa-sel.txt is "tab row jid".
+func Vec<int> open_chat(dir: str) {
+    mark = read_file(dir + "/wa-sel.txt")
+    return split_at(&mark, 2, 32)
+}
+
+func void work(dir: str) {
+    over = env_text("MESSAGEUI_UPLOAD")
+    mut name = outbox_upload(dir)
+    while name.len() > 0 {
+        all = outbox_read_upload(dir, &name)
+        about = outbox_line(&all, 3)
+        said = outbox_said(&all)
+        message = uploaded(dir, &about, &said, over)
+        if message.len() > 0 {
+            h = hex(&message)
+            outbox_uploaded(dir, &name, &h)
+        } else {
+            outbox_upload_failed(dir, &name)
+            chat = open_chat(dir)
+            println("BEGIN")
+            outbox_show(dir, &chat)
+            println("SET send_note O arquivo não foi enviado. Confira a conexão e tente de novo.")
+            println("COMMIT")
+        }
+        name = outbox_upload(dir)
+    }
+}
+
+func void main() {
+    chunk = Buffer::alloc(65536)
+    mut n = stdin_read_into(chunk)
+    while n > 0 {
+        piece = chunk.slice(0, n)
+        got = piece.toBytes()
+        piece.free()
+        // Which of the two accounts: the last "wa_slot=" line that came.
+        slot_line = text_bytes("wa_slot=1")
+        mut second = false
+        mut at = 0
+        mut line_at = 0
+        while at <= got.len() {
+            if at == got.len() || got[at] == 10 {
+                line = part(&got, line_at, at)
+                head = part(&line, 0, 8)
+                if as_text(&head) == "wa_slot=" { second = as_text(&line) == as_text(&slot_line) }
+                line_at = at + 1
+            }
+            at = at + 1
+        }
+        work(data_dir(second))
+        n = stdin_read_into(chunk)
+    }
+    chunk.free()
+}

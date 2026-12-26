@@ -2,83 +2,42 @@
 // Prints `SET name value` lines for the host: wa_step (1 connecting, 2 QR, 3 linked,
 // 4 failed, 6 pairing code), wa_state (short label), wa_status (sentence), wa_qr (PNG path)
 // and wa_code. With MUI_WA_MODE=1 and MUI_WA_PHONE it links by phone-number code instead of QR.
+import { text_bytes, append, append_text, num, part, same, parse_int, word_at, tab_field, line_at, buf, vec_of, as_text, hex, read_file, now_secs, env_bytes } from bytes
+import { varint, pb_bytes, pb_var, read_varint, pb_find, pb_find_var, pb_next } from proto
+import { outbox_line, outbox_said, outbox_next, outbox_read, outbox_done, outbox_failed, outbox_show } from outbox
+import { view_show, view_keep } from views
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { WebSocket } from @ws
 import { Fs, File, env_get_into, env_set_text, stdin_read_into, stdin_pending } from @io
-import { Command, Child } from @process
+import { Command } from @process
 import { HttpRequest } from @http
 import { qr_png, photo_png } from qr
-import { SystemTime } from @time
 import { Image } from @image
 
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
 }
 
-func void append(dst: &mut Vec<int>, src: &Vec<int>) {
-    mut i = 0
-    while i < src.len() {
-        dst.push(src[i])
-        i = i + 1
-    }
-}
-
-func Vec<int> part(v: &Vec<int>, a: int, b: int) {
-    mut out = []
-    mut i = a
-    while i < b && i < v.len() {
-        out.push(v[i])
-        i = i + 1
-    }
-    return out
-}
-
-func Vec<int> text_bytes(s: &str) {
-    mut out = []
-    mut i = 0
-    while i < s.byte_len() {
-        out.push(s.byte_at(i))
-        i = i + 1
-    }
-    return out
-}
-
-func int same(a: &Vec<int>, b: &Vec<int>) {
-    if a.len() != b.len() { return 0 }
-    mut i = 0
-    while i < a.len() {
-        if a[i] != b[i] { return 0 }
-        i = i + 1
-    }
-    return 1
-}
-
-func Buffer buf(v: &Vec<int>) {
-    c = part(v, 0, v.len())
-    return Buffer::fromBytes(c)
-}
-
-// Copies the bytes out and frees the buffer: the managed pool is one 1 MiB bank.
-func Vec<int> vec_of(b: Buffer) {
-    out = b.toBytes()
-    b.free()
-    return out
-}
-
-func Vec<int> sha(v: &Vec<int>) {
+func Vec<int> sha(v: &Vec<int>)
+    ensures { result.len() == 32 }
+{
     a = buf(v)
     out = vec_of(Crypto::sha256(a))
     a.free()
     return out
 }
 
-func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int) {
+func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int)
+    requires { n > 0 }
+{
     mut none = []
     return hkdf_info(salt, ikm, &none, n)
 }
 
-func Vec<int> hkdf_info(salt: &Vec<int>, ikm: &Vec<int>, info: &Vec<int>, n: int) {
+func Vec<int> hkdf_info(salt: &Vec<int>, ikm: &Vec<int>, info: &Vec<int>, n: int)
+    requires { n > 0 }
+{
     a = buf(salt)
     b = buf(ikm)
     c = buf(info)
@@ -105,35 +64,19 @@ func Vec<int> x_shared(k: &Vec<int>, p: &Vec<int>) {
     return out
 }
 
-func Vec<int> random_bytes(n: int) {
+func Vec<int> random_bytes(n: int)
+    requires { n > 0 }
+    ensures { result.len() == n }
+{
     return vec_of(Crypto::random(n))
 }
 
 // Native AOT keeps dynamic strings only inside print calls, so text is built as bytes.
 
 
-func void num(out: &mut Vec<int>, n: int) {
-    if n >= 10 { num(out, n / 10) }
-    out.push(48 + n % 10)
-}
-
-func str as_text(v: &Vec<int>) {
-    a = buf(v)
-    out = a.toString()
-    a.free()
-    return out
-}
-
 func Vec<int> b64(v: &Vec<int>) {
     a = buf(v)
     out = vec_of(Binary::base64Encode(a))
-    a.free()
-    return out
-}
-
-func Vec<int> hex(v: &Vec<int>) {
-    a = buf(v)
-    out = vec_of(Binary::hexEncode(a))
     a.free()
     return out
 }
@@ -144,16 +87,6 @@ func Vec<int> unhex(v: &Vec<int>) {
     _n = Binary::hexDecodeInto(src, out)
     src.free()
     return vec_of(out)
-}
-
-func int parse_int(v: &Vec<int>) {
-    mut n = 0
-    mut i = 0
-    while i < v.len() {
-        if v[i] >= 48 && v[i] <= 57 { n = n * 10 + v[i] - 48 }
-        i = i + 1
-    }
-    return n
 }
 
 // Value after `key` on its own line of `text` (up to the line end), or [].
@@ -239,107 +172,6 @@ func Vec<int> open(key: &Vec<int>, n: int, aad: &Vec<int>, sealed: &Vec<int>) {
         return none
     }
     return vec_of(d)
-}
-
-func void varint(out: &mut Vec<int>, value: int) {
-    mut n = value
-    while n >= 128 {
-        out.push(n % 128 + 128)
-        n = n / 128
-    }
-    out.push(n)
-}
-
-func void pb_bytes(out: &mut Vec<int>, field: int, data: &Vec<int>) {
-    varint(out, field * 8 + 2)
-    varint(out, data.len())
-    append(out, data)
-}
-
-
-func void pb_var(out: &mut Vec<int>, field: int, value: int) {
-    varint(out, field * 8)
-    varint(out, value)
-}
-
-// Reads a varint at pos; returns value * 65536 + bytes used (values here stay small).
-func int read_varint(v: &Vec<int>, pos: int) {
-    mut value = 0
-    mut mul = 1
-    mut i = pos
-    while i < v.len() {
-        b = v[i]
-        // Minus one and other 64-bit values do not fit beside the length: they read as "huge".
-        if i - pos < 6 {
-            value = value + (b % 128) * mul
-            mul = mul * 128
-        } else if b % 128 > 0 {
-            value = 70368744177663
-        }
-        i = i + 1
-        if b < 128 { return value * 65536 + (i - pos) }
-    }
-    return -1
-}
-
-// Length-delimited field `field` of a protobuf message, or empty.
-func Vec<int> pb_find(v: &Vec<int>, field: int) {
-    mut pos = 0
-    while pos < v.len() {
-        r = read_varint(v, pos)
-        if r < 0 { break }
-        key = r / 65536
-        pos = pos + r % 65536
-        wire = key % 8
-        if wire == 0 {
-            r2 = read_varint(v, pos)
-            if r2 < 0 { break }
-            pos = pos + r2 % 65536
-        } else if wire == 2 {
-            r2 = read_varint(v, pos)
-            if r2 < 0 { break }
-            len = r2 / 65536
-            pos = pos + r2 % 65536
-            if key / 8 == field { return part(v, pos, pos + len) }
-            pos = pos + len
-        } else if wire == 5 {
-            pos = pos + 4
-        } else if wire == 1 {
-            pos = pos + 8
-        } else {
-            break
-        }
-    }
-    mut none = []
-    return none
-}
-
-func int pb_find_var(v: &Vec<int>, field: int) {
-    mut pos = 0
-    while pos < v.len() {
-        r = read_varint(v, pos)
-        if r < 0 { return -1 }
-        key = r / 65536
-        pos = pos + r % 65536
-        wire = key % 8
-        if wire == 0 {
-            r2 = read_varint(v, pos)
-            if r2 < 0 { return -1 }
-            if key / 8 == field { return r2 / 65536 }
-            pos = pos + r2 % 65536
-        } else if wire == 2 {
-            r2 = read_varint(v, pos)
-            if r2 < 0 { return -1 }
-            pos = pos + r2 % 65536 + r2 / 65536
-        } else if wire == 5 {
-            pos = pos + 4
-        } else if wire == 1 {
-            pos = pos + 8
-        } else {
-            return -1
-        }
-    }
-    return -1
 }
 
 func Vec<int> hmac(key: &Vec<int>, msg: &Vec<int>) {
@@ -859,7 +691,9 @@ func Vec<int> history_packed(note: &Vec<int>) {
     return media_open(&media_key, &path, &w_info)
 }
 
-func Vec<int> zeros32() {
+func Vec<int> zeros32()
+    ensures { result.len() == 32 }
+{
     mut z = []
     while z.len() < 32 { z.push(0) }
     return z
@@ -1230,13 +1064,12 @@ func void show_chat_lists(dir: &Vec<int>, tab: int, k: int) {
 }
 
 // The user chose what the list shows. The open chat stays open, in the list or not.
-func void open_filter(dir: &Vec<int>, flt: int, sel: int) {
+func void open_filter(dir: &Vec<int>, flt: int) {
     f_flt = text_bytes("wa-flt.txt")
     path = card_path(dir, &f_flt)
     mut v = text_bytes("")
     num(&mut v, flt)
     write_vec(&path, &v)
-    mark = kept_text(dir, "wa-sel.txt")
     cache = rows_path(dir, 0)
     meta = meta_path(dir)
     if flt == 0 && Fs::exists(as_text(&cache)) && Fs::exists(as_text(&meta)) {
@@ -1246,21 +1079,7 @@ func void open_filter(dir: &Vec<int>, flt: int, sel: int) {
     }
     names = kept_text(dir, "wa-names.txt")
     hist = saved_history(dir)
-    rows = publish_tab(&hist, &names, 0, dir)
-    if sel <= 0 || sel > 99 { return }
-    jid = word_at(&mark, 2)
-    if jid.len() == 0 { return }
-    mut k = 1
-    while k <= rows[0] {
-        here = row_get(&rows, k, 2)
-        if same(&here, &jid) == 1 {
-            say_count("sel", k)
-            return
-        }
-        k = k + 1
-    }
-    say("open_jid", as_text(&jid))
-    say("sel", "99")
+    _rows = publish_tab(&hist, &names, 0, dir)
 }
 
 func void chat_state(idx: &Vec<int>, sval: &Vec<int>, out: &mut Vec<int>) {
@@ -1536,7 +1355,7 @@ func void app_opened(framed: &Vec<int>, mk: &Vec<int>, names: &mut Vec<int>) {
         }
     }
     if favs.len() > 0 {
-        here = data_dir()
+        here = account_dir()
         f_fav = text_bytes("wa-fav-stickers.txt")
         fav_path = card_path(&here, &f_fav)
         append_vec(&fav_path, &favs)
@@ -2076,7 +1895,7 @@ func Vec<int> chat_ops(act: &Vec<int>, jid: &Vec<int>, now: int) {
     if kind > 0 {
         id = after_colon(act)
         if kind == 3 {
-            here = data_dir()
+            here = account_dir()
             fresh = new_list_name(&here)
             mut edit = text_bytes("")
             pb_bytes(&mut edit, 1, &fresh)
@@ -2362,48 +2181,6 @@ func Vec<int> history_blob(note: &Vec<int>) {
     packed = history_packed(note)
     if packed.len() == 0 { return packed }
     return inflate_all(&packed)
-}
-
-// Field at pos inside v[..end]: [field, wire, value or data start, data end, next pos],
-// or empty when the message ends or is malformed.
-func Vec<int> pb_next(v: &Vec<int>, pos: int, end: int) {
-    mut none = []
-    if pos >= end { return none }
-    r = read_varint(v, pos)
-    if r < 0 { return none }
-    key = r / 65536
-    mut p = pos + r % 65536
-    wire = key % 8
-    mut out = []
-    out.push(key / 8)
-    out.push(wire)
-    if wire == 0 {
-        r2 = read_varint(v, p)
-        if r2 < 0 { return none }
-        p = p + r2 % 65536
-        out.push(r2 / 65536)
-        out.push(p)
-    } else if wire == 2 {
-        r2 = read_varint(v, p)
-        if r2 < 0 { return none }
-        start = p + r2 % 65536
-        p = start + r2 / 65536
-        if p > end { return none }
-        out.push(start)
-        out.push(p)
-    } else if wire == 5 {
-        out.push(p)
-        p = p + 4
-        out.push(p)
-    } else if wire == 1 {
-        out.push(p)
-        p = p + 8
-        out.push(p)
-    } else {
-        return none
-    }
-    out.push(p)
-    return out
 }
 
 // One line of UI text: newlines become spaces, cut to `max` bytes on a UTF-8 boundary.
@@ -2906,11 +2683,6 @@ func Vec<int> live_pick(all: &Vec<int>, hs: &Vec<int>, jid: &Vec<int>) {
     return best
 }
 
-func int now_secs() {
-    now = SystemTime::now()
-    return now.unix_nanoseconds / 1000000000
-}
-
 // Keeps when a chat last had a message, as "T:jid<TAB>seconds".
 // Saves a downloaded profile photo where the lists look for it.
 func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>) {
@@ -3083,7 +2855,7 @@ func int chat_unread(conv: &Vec<int>, live: &Vec<int>, state_text: &Vec<int>, hs
 
 func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: int) {
     // Read once: opening these per chat made the list take half a minute.
-    live_dir = data_dir()
+    live_dir = account_dir()
     live_text = live_all(&live_dir)
     f_cs = text_bytes("wa-chat-state.txt")
     cs_path = card_path(&live_dir, &f_cs)
@@ -3231,7 +3003,8 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
                 mts = pb_find_var(&info, 3)
                 if mts > newest {
                     body = pb_find(&info, 2)
-                    text = message_preview(&body)
+                    mut text = message_preview(&body)
+                    if view_once(&body) { text = once_label() }
                     if text.len() > 0 {
                         newest = mts
                         preview = part(&text, 0, text.len())
@@ -3356,6 +3129,42 @@ func bool view_once(m: &Vec<int>) {
     return false
 }
 
+// <unavailable type="view_once"/> inside a message: it was sent, but only the phone may open it.
+func bool once_notice(tree: &Vec<int>) {
+    w_once = text_bytes("view_once")
+    mut n = 0
+    total = line_total(tree)
+    while n < total {
+        line = line_at(tree, n)
+        kind = attr_of(&line, "type")
+        if tag_is(&line, "unavailable") && starts_with(&kind, &w_once) { return true }
+        n = n + 1
+    }
+    return false
+}
+
+// How a message that opens only once reads in lists, replies and notifications.
+func Vec<int> once_label() { return text_bytes("① Visualização única") }
+
+// True for that label, also as older versions saved it.
+func bool is_once_label(text: &Vec<int>) {
+    label = once_label()
+    plain = part(&label, 4, label.len())
+    return same(text, &label) == 1 || same(text, &plain) == 1
+}
+
+// Stands for a view-once message whose content does not come to this device.
+func Vec<int> once_message() {
+    said = text_bytes("Visualização única")
+    mut inner = text_bytes("")
+    pb_bytes(&mut inner, 1, &said)
+    mut held = text_bytes("")
+    pb_bytes(&mut held, 1, &inner)
+    mut out = text_bytes("")
+    pb_bytes(&mut out, 37, &held)
+    return out
+}
+
 // Preview of the message this one replies to (contextInfo 17 ? quotedMessage 3).
 func Vec<int> quoted_text(m: &Vec<int>) {
     kinds = [6, 3, 9, 8, 26, 7]
@@ -3366,6 +3175,7 @@ func Vec<int> quoted_text(m: &Vec<int>) {
             ctx = pb_find(&sub, 17)
             quoted = pb_find(&ctx, 3)
             if quoted.len() > 0 {
+                if view_once(&quoted) { return once_label() }
                 qinner = inner_message(&quoted)
                 return message_preview(&qinner)
             }
@@ -3429,7 +3239,7 @@ func Vec<int> quote_context(m: &Vec<int>) {
 func int quoted_kind(m: &Vec<int>) {
     ctx = quote_context(m)
     quoted = pb_find(&ctx, 3)
-    if quoted.len() == 0 { return 0 }
+    if quoted.len() == 0 || view_once(&quoted) { return 0 }
     inner = inner_message(&quoted)
     fields = [3, 9, 8, 26, 7, 4, 5]
     mut i = 0
@@ -3741,7 +3551,7 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
             if outcome == 0 && text.len() == 0 { text = text_bytes("Ligação") }
         }
         if once {
-            text = text_bytes("🔒 Visualização única — abra no celular")
+            text = once_label()
         }
         mut wave_txt = text_bytes("")
         mut secs_txt = text_bytes("")
@@ -4497,7 +4307,11 @@ func int msg_kind(lines: &Vec<int>, at: int) {
     w_aud_mark = text_bytes("/wa-aud-")
     w_stk_mark = text_bytes("/wa-stk-")
     if pic.len() > 0 && find_from(&pic, &w_stk_mark, 0, pic.len()) >= 0 { return 3 }
-    if clip.len() == 0 { return 0 }
+    if clip.len() == 0 {
+        said = msg_field(lines, at, 0)
+        if pic.len() == 0 && is_once_label(&said) { return 4 }
+        return 0
+    }
     if find_from(&clip, &w_aud_mark, 0, clip.len()) >= 0 { return 1 }
     return 2
 }
@@ -4649,6 +4463,8 @@ func Vec<int> action_body(act: int, chat: &Vec<int>, text: &Vec<int>, about: &Ve
         pb_bytes(&mut out, 9, quoted)
         return out
     }
+    // A file: media_up.mika already made the whole message.
+    if act > 13 { return part(quoted, 0, quoted.len()) }
     if act == 7 {
         // A text status: white letters over the chosen colour ("#RRGGBB" in `about`).
         mut post = text_bytes("")
@@ -4798,18 +4614,6 @@ func int action_code(name: &Vec<int>) {
     return 0
 }
 
-func Vec<int> word_at(line: &Vec<int>, which: int) {
-    mut at = 0
-    mut n = 0
-    while n < which && at < line.len() {
-        if line[at] == 32 { n = n + 1 }
-        at = at + 1
-    }
-    mut end = at
-    while end < line.len() && line[end] != 32 { end = end + 1 }
-    return part(line, at, end)
-}
-
 // The font's sign for what was quoted.
 func Vec<int> quote_icon(kind: int) {
     if kind == 1 { return text_bytes("") }
@@ -4899,10 +4703,10 @@ func bool conv_has(kept: &Vec<int>, id: &Vec<int>) {
 
 func void show_chat(dir: &Vec<int>) {
     sel_v = env_bytes("MUI_SEL")
-    sel = parse_int(&sel_v)
+    mut sel = parse_int(&sel_v)
     mut tab = 0
     if sel > 100 { tab = 1 }
-    k = sel - tab * 100
+    mut k = sel - tab * 100
     meta = meta_path(dir)
     mut hist = []
     if Fs::exists(as_text(&meta)) { hist = read_file(as_text(&meta)) } else { hist = saved_history(dir) }
@@ -4928,6 +4732,23 @@ func void show_chat(dir: &Vec<int>) {
         return
     }
     mut jid = row_get(&rows, k, 2)
+    kept_open = env_bytes("MUI_KEEP")
+    if kept_open.len() > 0 && sel != 99 && same(&kept_open, &jid) == 0 {
+        // The same chat again, but the rows changed places since: it is the chat that counts.
+        jid = part(&kept_open, 0, kept_open.len())
+        k = 99
+        mut ks = rows[0]
+        while ks > 0 {
+            at_ks = row_get(&rows, ks, 2)
+            if same(&at_ks, &jid) == 1 { k = ks }
+            ks = ks - 1
+        }
+        if k == 99 {
+            tab = 0
+            _ko = env_set_text("MUI_OPEN_JID", as_text(&jid))
+        }
+        sel = tab * 100 + k
+    }
     if sel == 99 {
         // Opened by address, not from a row of the list.
         jid = env_bytes("MUI_OPEN_JID")
@@ -4945,25 +4766,16 @@ func void show_chat(dir: &Vec<int>) {
         }
     }
     one = conv_path(dir, &jid)
-    if Fs::exists(as_text(&meta)) && Fs::exists(as_text(&one)) {
-        conv_bytes = read_file(as_text(&one))
-        append(&mut hist, &conv_bytes)
+    in_parts = Fs::exists(as_text(&meta)) && Fs::exists(as_text(&one))
+    // The messages of a long chat take a while to read: the header does not wait for them, except
+    // that of a chat outside the list, whose name may be there.
+    if in_parts {
+        if sel == 99 {
+            conv_first = read_file(as_text(&one))
+            append(&mut hist, &conv_first)
+        }
     } else if Fs::exists(as_text(&meta)) && want != 4 {
         hist = saved_history(dir)
-    }
-    mut republish = false
-    // Opening the chat clears its new-message badge.
-    if jid.len() > 0 {
-        opened = live_for(dir, &hist, &jid)
-        if opened.len() > 0 {
-            opened_stamp = live_field_int(&opened, 0)
-            opened_prev = live_field(&opened, 3)
-            opened_sender = live_field(&opened, 4)
-            opened_key = chat_key(&hist, &jid)
-            live_put(dir, &opened_key, opened_stamp, 0, 1, &opened_prev, &opened_sender)
-            // Only a badge that was showing needs the list drawn again.
-            if live_field_int(&opened, 2) == 0 { republish = true }
-        }
     }
     // Header and sidebar read these, so the UI needs one block instead of one per chat.
     mut sel_name = row_get(&rows, k, 0)
@@ -4972,6 +4784,11 @@ func void show_chat(dir: &Vec<int>) {
     }
     // Header and messages change together, in one frame.
     println("BEGIN")
+    mut at_text = text_bytes("")
+    num(&mut at_text, sel)
+    at_text.push(32)
+    append(&mut at_text, &jid)
+    say("chat_at", as_text(&at_text))
     say("sn", as_text(&sel_name))
     sel_ini = initials(&sel_name)
     sel_pic = sender_pic(&hist, dir, &jid)
@@ -5042,6 +4859,38 @@ func void show_chat(dir: &Vec<int>) {
         say("can_send", "0")
         say("draft_ph", "Só o canal pode publicar aqui")
     }
+    f_slots = text_bytes("wa-slots.txt")
+    slots_path = card_path(dir, &f_slots)
+    f_quotes = text_bytes("wa-quotes.txt")
+    quotes_path = card_path(dir, &f_quotes)
+    // A chat just opened shows what it held last time; a second block brings it up to date.
+    on_screen = env_bytes("MUI_SHOWN")
+    going_to = env_bytes("MUI_JUMP_ID")
+    if on_screen.len() == 0 && going_to.len() == 0 && Fs::exists(as_text(&meta)) {
+        if view_show(dir, &jid, &slots_path, &quotes_path) {
+            outbox_show(as_text(dir), &jid)
+            println("COMMIT")
+            println("BEGIN")
+        }
+    }
+    mut republish = false
+    // Opening the chat clears its new-message badge.
+    if jid.len() > 0 {
+        opened = live_for(dir, &hist, &jid)
+        if opened.len() > 0 {
+            opened_stamp = live_field_int(&opened, 0)
+            opened_prev = live_field(&opened, 3)
+            opened_sender = live_field(&opened, 4)
+            opened_key = chat_key(&hist, &jid)
+            live_put(dir, &opened_key, opened_stamp, 0, 1, &opened_prev, &opened_sender)
+            // Only a badge that was showing needs the list drawn again.
+            if live_field_int(&opened, 2) == 0 { republish = true }
+        }
+    }
+    if in_parts && sel != 99 {
+        conv_bytes = read_file(as_text(&one))
+        append(&mut hist, &conv_bytes)
+    }
     lines = chat_lines(&hist, &view, 30, dir)
     w_g_at = text_bytes("@g.us")
     in_group = ends_with(&jid, &w_g_at)
@@ -5066,6 +4915,7 @@ func void show_chat(dir: &Vec<int>) {
     mut at = 1
     mut n = 1
     mut pack = text_bytes("")
+    mut drawn = text_bytes("")
     // "jid TAB name" of who was already looked up.
     mut called = text_bytes("")
     while n <= lines[0] {
@@ -5188,6 +5038,8 @@ func void show_chat(dir: &Vec<int>) {
         shade = sender_shade(bytes_hash(&by) % 8)
         put_msg_text(&mut pack, "mc", n, &shade)
         put_msg_text(&mut pack, "mh", n, &hv)
+        // A view-once message has a bubble of its own instead of text.
+        if kind == 4 { shown_t.truncate(0) }
         put_msg_text(&mut pack, "mt", n, &shown_t)
         put_msg_text(&mut pack, "mq", n, &body_q)
         put_msg_text(&mut pack, "mp", n, &quote_pic)
@@ -5210,21 +5062,26 @@ func void show_chat(dir: &Vec<int>) {
         append(&mut slots, &body_t)
         slots.push(10)
         // A text may be at most 64 KB.
-        if pack.len() > 30000 { print_pack(&mut pack) }
+        if pack.len() > 30000 {
+            append(&mut drawn, &pack)
+            print_pack(&mut pack)
+        }
         at = msg_next(&lines, at)
         n = n + 1
     }
     mut cnt = []
     num(&mut cnt, lines[0])
+    append(&mut drawn, &pack)
     print_pack(&mut pack)
     say("m_n", as_text(&cnt))
+    append_text(&mut drawn, "SET m_n ")
+    append(&mut drawn, &cnt)
+    outbox_show(as_text(dir), &jid)
     println("COMMIT")
-    f_slots = text_bytes("wa-slots.txt")
-    slots_path = card_path(dir, &f_slots)
+    _sh = env_set_text("MUI_SHOWN", as_text(&jid))
     write_vec(&slots_path, &slots)
-    f_quotes = text_bytes("wa-quotes.txt")
-    quotes_path = card_path(dir, &f_quotes)
     write_vec(&quotes_path, &quotes)
+    if going_to.len() == 0 { view_keep(dir, &jid, &drawn, &slots, &quotes) }
     f_faces = text_bytes("wa-faceless.txt")
     faces_path = card_path(dir, &f_faces)
     write_vec(&faces_path, &faceless)
@@ -5319,49 +5176,131 @@ func Vec<int> initials(name: &Vec<int>) {
     return out
 }
 
+func void put_row(pack: &mut Vec<int>, tab: int, field: int, k: int, v: &Vec<int>)
+    requires { k > 0 && field >= 97 && field <= 122 }
+{
+    append_text(pack, "SET ")
+    if tab == 1 { pack.push(97) } else { pack.push(119) }
+    pack.push(field)
+    num(pack, k)
+    pack.push(32)
+    append(pack, v)
+    pack.push(10)
+}
+
 func void say_row(tab: int, field: int, k: int, v: &Vec<int>) {
-    mut name = []
-    if tab == 1 { name.push(97) } else { name.push(119) }
-    name.push(field)
-    num(&mut name, k)
-    say(as_text(&name), as_text(v))
+    mut pack = text_bytes("")
+    put_row(&mut pack, tab, field, k, v)
+    print_pack(&mut pack)
 }
 
 // Publishes one tab: wc/wm/wi/wu/wp<k> and wa_n (chats), or ac/am/ai/au/ap<k> and wa_an (archived).
-func void show_rows(hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &Vec<int>) {
+func void put_rows(pack: &mut Vec<int>, hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &Vec<int>) {
     mut k = 1
     while k <= max {
         name = row_get(rows, k, 0)
-        say_row(tab, 99, k, &name)
-        prev = row_get(rows, k, 1)
-        say_row(tab, 109, k, &prev)
+        put_row(pack, tab, 99, k, &name)
+        mut prev = row_get(rows, k, 1)
+        once_row = is_once_label(&prev)
+        if once_row {
+            // The row shows the icon in place of the sign.
+            label = once_label()
+            prev = part(&label, 4, label.len())
+        }
+        put_row(pack, tab, 109, k, &prev)
         info = row_get(rows, k, 3)
-        say_row(tab, 105, k, &info)
+        put_row(pack, tab, 105, k, &info)
         mut unread = row_get(rows, k, 4)
         if unread.len() == 0 { unread.push(48) }
-        say_row(tab, 117, k, &unread)
+        put_row(pack, tab, 117, k, &unread)
         jid = row_get(rows, k, 2)
         // The photo may be saved under the phone number while the row carries the LID.
         photo = sender_pic(hs, dir, &jid)
         // Labels draw above images, so letters only go on chats without a photo.
         mut ini = []
         if photo.len() == 0 { ini = initials(&name) }
-        say_row(tab, 108, k, &ini)
-        say_row(tab, 112, k, &photo)
-        // Group rows carry the last sender's photo; one-to-one rows leave it empty.
-        sender_photo = row_get(rows, k, 5)
-        say_row(tab, 115, k, &sender_photo)
+        put_row(pack, tab, 108, k, &ini)
+        put_row(pack, tab, 112, k, &photo)
+        // Who wrote last matters only in a group: elsewhere it can only be the person of the row.
+        mut sender_photo = row_get(rows, k, 5)
+        if !jid_is_group(&jid) { sender_photo.truncate(0) }
+        if once_row { sender_photo = text_bytes("assets/icons/view-once.png") }
+        put_row(pack, tab, 115, k, &sender_photo)
         mut pinned = row_get(rows, k, 6)
         if pinned.len() == 0 { pinned.push(48) }
-        say_row(tab, 120, k, &pinned)
+        put_row(pack, tab, 120, k, &pinned)
         when = row_get(rows, k, 7)
-        say_row(tab, 116, k, &when)
+        put_row(pack, tab, 116, k, &when)
         k = k + 1
     }
-    mut count = []
-    num(&mut count, rows[0])
-    if tab == 1 { say("wa_an", as_text(&count)) } else { say("wa_n", as_text(&count)) }
-    if current_tab(dir) < 2 { show_marks(hs, rows, max, tab, dir) }
+    if tab == 1 { put_count(pack, "wa_an", rows[0]) } else { put_count(pack, "wa_n", rows[0]) }
+    if current_tab(dir) < 2 { put_marks(pack, hs, rows, max, tab, dir) }
+}
+
+func void put_count(pack: &mut Vec<int>, name: str, n: int)
+    requires { n >= 0 }
+{
+    append_text(pack, "SET ")
+    append_text(pack, name)
+    pack.push(32)
+    num(pack, n)
+    pack.push(10)
+}
+
+// The number the list uses for the chat of wa-sel.txt ("tab row jid"): archived rows count from 101.
+func int marked_sel(mark: &Vec<int>)
+    ensures { result >= 0 }
+{
+    if mark.len() < 5 { return 0 }
+    row = word_at(mark, 1)
+    if mark[0] == 49 { return 100 + parse_int(&row) }
+    return parse_int(&row)
+}
+
+// The rows changed places: the highlight stays on the chat that is open, not on its old row.
+// SWAP leaves alone a row that was picked in the meantime.
+func void put_open_row(pack: &mut Vec<int>, rows: &Vec<int>, tab: int, dir: &Vec<int>) {
+    if tab == 3 { return }
+    mark = kept_text(dir, "wa-sel.txt")
+    was = marked_sel(&mark)
+    if was == 0 || (tab == 1) != (was > 100) { return }
+    jid = word_at(&mark, 2)
+    if jid.len() == 0 { return }
+    mut base = 0
+    if tab == 1 { base = 100 }
+    here = row_get(rows, was - base, 2)
+    if was != 99 && same(&here, &jid) == 1 { return }
+    mut at = 99
+    mut k = rows[0]
+    if k > 30 { k = 30 }
+    while k > 0 {
+        one = row_get(rows, k, 2)
+        if same(&one, &jid) == 1 { at = base + k }
+        k = k - 1
+    }
+    if at == was { return }
+    mut now_mark = text_bytes("0 ")
+    if at > 100 { now_mark[0] = 49 }
+    if at == 99 { num(&mut now_mark, 99) } else { num(&mut now_mark, at - base) }
+    now_mark.push(32)
+    append(&mut now_mark, &jid)
+    f_sel = text_bytes("wa-sel.txt")
+    sel_path = card_path(dir, &f_sel)
+    write_vec(&sel_path, &now_mark)
+    if at == 99 {
+        append_text(pack, "SET open_jid ")
+        append(pack, &jid)
+        pack.push(10)
+    }
+    append_text(pack, "SWAP sel ")
+    num(pack, was)
+    pack.push(32)
+    num(pack, at)
+    append_text(pack, "\nSET chat_at ")
+    num(pack, at)
+    pack.push(32)
+    append(pack, &jid)
+    pack.push(10)
 }
 
 // Noise state: hash[0..32] salt[32..64] enc[64..96] dec[96..128].
@@ -6346,7 +6285,7 @@ func bool same_person(a: &Vec<int>, b: &Vec<int>, mapped: &Vec<int>) {
 
 func Vec<int> group_title(hist: &Vec<int>, names: &Vec<int>, gjid: &Vec<int>) {
     f_titles = text_bytes("wa-group-names.txt")
-    dir_t = data_dir()
+    dir_t = account_dir()
     titled = card_get(&dir_t, &f_titles, gjid)
     if titled.len() > 0 { return titled }
     named = name_of(names, gjid)
@@ -6909,7 +6848,7 @@ func void bump_unread(dir: &Vec<int>, hs: &Vec<int>, names: &Vec<int>, from_raw:
 
 // Muted and archived chats stay silent (Conversation fields 25 muteEndTime and 16 archived).
 func bool silenced(hs: &Vec<int>, chat: &Vec<int>) {
-    dir = data_dir()
+    dir = account_dir()
     now = now_secs()
     high = kept_text(&dir, "wa-chat-state2.txt")
     until = synced_flag(&high, 77, hs, chat)
@@ -7922,7 +7861,8 @@ func Vec<int> newest_of(dir: &Vec<int>, jid: &Vec<int>) {
     raw_last = pb_find(&info, 2)
     body = inner_message(&raw_last)
     // One line of a list: rows keep each length in one byte.
-    whole = message_preview(&body)
+    mut whole = message_preview(&body)
+    if view_once(&raw_last) { whole = once_label() }
     said = clean_text(&whole, 90)
     append(&mut out, &said)
     return out
@@ -7943,18 +7883,6 @@ func Vec<int> conv_file(dir: &Vec<int>, jid: &Vec<int>) {
         append(&mut conv, &b_all)
     }
     return conv
-}
-
-func Vec<int> tab_field(line: &Vec<int>, which: int) {
-    mut at = 0
-    mut n = 0
-    while n < which && at < line.len() {
-        if line[at] == 9 { n = n + 1 }
-        at = at + 1
-    }
-    mut end = at
-    while end < line.len() && line[end] != 9 { end = end + 1 }
-    return part(line, at, end)
 }
 
 // 12345 followers as "12,3 mil seguidores".
@@ -8267,7 +8195,8 @@ func void refresh_previews(dir: &Vec<int>, fresh: &Vec<int>) {
                     info = pb_find(&entry, 1)
                     raw = pb_find(&info, 2)
                     body = inner_message(&raw)
-                    line = message_preview(&body)
+                    mut line = message_preview(&body)
+                    if view_once(&raw) { line = once_label() }
                     if line.len() > 0 {
                         best = when
                         said = part(&line, 0, line.len())
@@ -8427,13 +8356,13 @@ func Vec<int> kept_text(dir: &Vec<int>, name: str) {
     return read_file(as_text(&path))
 }
 
-func void say_mark(tab: int, field: int, k: int, n: int) {
+func void put_mark(pack: &mut Vec<int>, tab: int, field: int, k: int, n: int) {
     mut v = text_bytes("")
     num(&mut v, n)
-    say_row(tab, field, k, &v)
+    put_row(pack, tab, field, k, &v)
 }
 
-func void show_marks(hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &Vec<int>) {
+func void put_marks(pack: &mut Vec<int>, hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &Vec<int>) {
     rings = kept_text(dir, "wa-status-rings.txt")
     timers = kept_text(dir, "wa-timers.txt")
     mutes = kept_text(dir, "wa-mutes.txt")
@@ -8453,13 +8382,13 @@ func void show_marks(hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &V
             posts = parse_int(&a)
             opened = parse_int(&b)
         }
-        say_mark(tab, 103, k, posts)
-        say_mark(tab, 113, k, opened)
+        put_mark(pack, tab, 103, k, posts)
+        put_mark(pack, tab, 113, k, opened)
         mut timer = live_in(&fresh_timers, &jid)
         if timer.len() == 0 { timer = live_in(&timers, &jid) }
         mut ticking = 0
         if parse_int(&timer) > 0 { ticking = 1 }
-        say_mark(tab, 101, k, ticking)
+        put_mark(pack, tab, 101, k, ticking)
         mut hushed = 0
         mut until = synced_flag(&high, 77, hs, &jid)
         if until < 0 {
@@ -8467,10 +8396,10 @@ func void show_marks(hs: &Vec<int>, rows: &Vec<int>, max: int, tab: int, dir: &V
             until = parse_int(&old_mute)
         }
         if until > now { hushed = 1 }
-        say_mark(tab, 118, k, hushed)
+        put_mark(pack, tab, 118, k, hushed)
         mut marked = 0
         if synced_flag(&low, 78, hs, &jid) == 1 { marked = 1 }
-        say_mark(tab, 107, k, marked)
+        put_mark(pack, tab, 107, k, marked)
         k = k + 1
     }
 }
@@ -8482,7 +8411,10 @@ func void marks_again(hs: &Vec<int>, dir: &Vec<int>) {
         cache = rows_path(dir, tab)
         if Fs::exists(as_text(&cache)) && (tab == 1 || current_tab(dir) < 2) {
             rows = read_file(as_text(&cache))
-            show_marks(hs, &rows, 30, tab, dir)
+            mut pack = text_bytes("BEGIN\n")
+            put_marks(&mut pack, hs, &rows, 30, tab, dir)
+            append_text(&mut pack, "COMMIT\n")
+            print_pack(&mut pack)
         }
         tab = tab + 1
     }
@@ -8585,8 +8517,13 @@ func void timer_note(dir: &Vec<int>, jid: &Vec<int>, body: &Vec<int>) {
 func void show_tab(hs: &Vec<int>, rows: &Vec<int>, tab: int, dir: &Vec<int>) {
     mut set = 0
     if tab == 1 { set = 1 }
-    show_rows(hs, rows, 30, set, dir)
-    if tab != 1 { say_count("rows_tab", tab) }
+    // The whole list changes in one frame.
+    mut pack = text_bytes("BEGIN\n")
+    put_rows(&mut pack, hs, rows, 30, set, dir)
+    if tab != 1 { put_count(&mut pack, "rows_tab", tab) }
+    put_open_row(&mut pack, rows, tab, dir)
+    append_text(&mut pack, "COMMIT\n")
+    print_pack(&mut pack)
 }
 
 // Rebuilds a tab and keeps it for the next visit; it is drawn only when that tab is open.
@@ -8738,15 +8675,6 @@ func Vec<int> notification_ack(id: &Vec<int>) {
     return out
 }
 
-func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(256)
-    n = env_get_into(name, b)
-    mut out = []
-    if n > 0 { out = vec_of(b.slice(0, n)) }
-    b.free()
-    return out
-}
-
 // The pairing code key: PBKDF2-SHA256(code, salt, 2^17 rounds).
 func Vec<int> code_key(code: &Vec<int>, salt: &Vec<int>) {
     return vec_of(Crypto::pbkdf2Sha256(buf(code), buf(salt), 131072, 32))
@@ -8768,7 +8696,7 @@ func Vec<int> base_dir() {
 }
 
 // Each WhatsApp account keeps its session, history and photos apart: slot 0 in the data folder, slot N in wa<N>.
-func Vec<int> data_dir() {
+func Vec<int> account_dir() {
     mut out = base_dir()
     slot_v = env_bytes("MUI_WA_SLOT")
     slot = parse_int(&slot_v)
@@ -8843,23 +8771,6 @@ func Vec<int> receive_next(ws: WebSocket) {
 func Vec<int> rec_data(recs: &Vec<int>, at: int) {
     n = recs[at + 1] * 256 + recs[at + 2]
     return part(recs, at + 3, at + 3 + n)
-}
-
-// Whole file in 64 KiB pieces (Fs::readBytes stops at 256 KiB).
-func Vec<int> read_file(path: &str) {
-    mut out = []
-    file = File::openRead(path)
-    if !file.valid() { return out }
-    chunk = Buffer::alloc(65536)
-    mut n = file.readInto(chunk)
-    while n > 0 {
-        got = vec_of(chunk.slice(0, n))
-        append(&mut out, &got)
-        n = file.readInto(chunk)
-    }
-    chunk.free()
-    _c = file.close()
-    return out
 }
 
 // MUI_WA_DECODE=1: decrypts the frames saved as wa-frame-N.bin and prints what they hold.
@@ -9413,21 +9324,6 @@ func void iq_head(out: &mut Vec<int>, id: str, xmlns: str) {
     out.push(3)
 }
 
-// Users arrive as newline separated ids.
-func Vec<int> line_at(all: &Vec<int>, index: int) {
-    mut pos = 0
-    mut n = 0
-    while pos < all.len() {
-        mut end = pos
-        while end < all.len() && all[end] != 10 { end = end + 1 }
-        if n == index { return part(all, pos, end) }
-        n = n + 1
-        pos = end + 1
-    }
-    mut none = []
-    return none
-}
-
 func int line_total(all: &Vec<int>) {
     mut i = 0
     mut n = 0
@@ -9972,8 +9868,270 @@ func void keep_states(dir: &Vec<int>, fresh: &Vec<int>) {
         while cut < kept.len() && kept[cut] != 10 { cut = cut + 1 }
         kept = part(&kept, cut + 1, kept.len())
     }
-    append(&mut kept, fresh)
+    mut pos = 0
+    while pos < fresh.len() {
+        mut end = pos
+        while end < fresh.len() && fresh[end] != 10 { end = end + 1 }
+        line = part(fresh, pos, end)
+        pos = end + 1
+        device = word_at(&line, 0)
+        root = word_at(&line, 1)
+        ratchet = word_at(&line, 2)
+        append(&mut kept, &device)
+        kept.push(32)
+        append(&mut kept, &root)
+        kept.push(32)
+        append(&mut kept, &ratchet)
+        kept.push(10)
+        mut chain = part(&device, 0, device.len())
+        mut k = 2
+        while k < 10 {
+            chain.push(32)
+            w = word_at(&line, k)
+            append(&mut chain, &w)
+            k = k + 1
+        }
+        chain_keep(dir, &device, &chain)
+    }
     write_vec(&path, &kept)
+}
+
+// ---- Sessions already open. The next message to a device goes on in the same chain, so nothing has
+// to be asked before it leaves. One file per person, one line per device:
+// "device ratchet-priv chain counter base one-time-id signed-id identity since" (keys in hex).
+
+func Vec<int> chain_path(dir: &Vec<int>, device: &Vec<int>)
+    requires { device.len() > 0 }
+{
+    mut p = part(dir, 0, dir.len())
+    append_text(&mut p, "/wa-chain-")
+    bare = part(device, 0, colon_at(device))
+    append(&mut p, &bare)
+    append_text(&mut p, ".txt")
+    return p
+}
+
+// An empty `line` forgets the session.
+func void chain_keep(dir: &Vec<int>, device: &Vec<int>, line: &Vec<int>)
+    requires { device.len() > 0 && line.len() > 0 }
+{
+    path = chain_path(dir, device)
+    mut old = text_bytes("")
+    if Fs::exists(as_text(&path)) { old = read_file(as_text(&path)) }
+    mut out = text_bytes("")
+    mut n = 0
+    total = line_total(&old)
+    while n < total {
+        one = line_at(&old, n)
+        who = word_at(&one, 0)
+        if one.len() > 0 && same(&who, device) == 0 {
+            append(&mut out, &one)
+            out.push(10)
+        }
+        n = n + 1
+    }
+    if line.len() > 0 {
+        append(&mut out, line)
+        out.push(10)
+    }
+    write_vec(&path, &out)
+}
+
+// The session with a device, or empty when a new one is due.
+func Vec<int> chain_of(dir: &Vec<int>, device: &Vec<int>) {
+    none = text_bytes("")
+    path = chain_path(dir, device)
+    if !Fs::exists(as_text(&path)) { return none }
+    all = read_file(as_text(&path))
+    mut n = 0
+    total = line_total(&all)
+    while n < total {
+        line = line_at(&all, n)
+        who = word_at(&line, 0)
+        if same(&who, device) == 1 {
+            count = word_at(&line, 3)
+            since = word_at(&line, 8)
+            ident = word_at(&line, 7)
+            if ident.len() == 64 && parse_int(&count) < 1000 && now_secs() - parse_int(&since) < 604800 { return line }
+            return none
+        }
+        n = n + 1
+    }
+    return none
+}
+
+// Which of these devices ("user:device" lines) have no open session.
+func Vec<int> without_chain(dir: &Vec<int>, devices: &Vec<int>) {
+    mut out = text_bytes("")
+    mut n = 0
+    total = line_total(devices)
+    while n < total {
+        one = line_at(devices, n)
+        if one.len() > 0 {
+            has = chain_of(dir, &one)
+            if has.len() == 0 {
+                append(&mut out, &one)
+                out.push(10)
+            }
+        }
+        n = n + 1
+    }
+    return out
+}
+
+// The next message of an open session, or empty without one. The chain moves on before the
+// message leaves: a key never serves twice.
+func Vec<int> chain_seal(dir: &Vec<int>, device: &Vec<int>, plain: &Vec<int>, ident_priv: &Vec<int>, regid: int)
+    requires { device.len() > 0 && plain.len() > 0 && ident_priv.len() == 32 && regid >= 0 }
+{
+    mut out = text_bytes("")
+    line = chain_of(dir, device)
+    if line.len() == 0 { return out }
+    h_priv = word_at(&line, 1)
+    h_chain = word_at(&line, 2)
+    h_count = word_at(&line, 3)
+    h_base = word_at(&line, 4)
+    h_opk = word_at(&line, 5)
+    h_spk = word_at(&line, 6)
+    h_ident = word_at(&line, 7)
+    h_since = word_at(&line, 8)
+    ratchet_priv = unhex(&h_priv)
+    chain = unhex(&h_chain)
+    base = unhex(&h_base)
+    their = unhex(&h_ident)
+    if ratchet_priv.len() != 32 || chain.len() != 32 || base.len() != 32 || their.len() != 32 { return out }
+    count = parse_int(&h_count)
+    one = [1]
+    two = [2]
+    seed = hmac(&chain, &one)
+    next = hmac(&chain, &two)
+    mut moved = part(device, 0, device.len())
+    moved.push(32)
+    append(&mut moved, &h_priv)
+    moved.push(32)
+    hex_add(&mut moved, &next, 0, 32)
+    moved.push(32)
+    num(&mut moved, count + 1)
+    moved.push(32)
+    append(&mut moved, &h_base)
+    moved.push(32)
+    append(&mut moved, &h_opk)
+    moved.push(32)
+    append(&mut moved, &h_spk)
+    moved.push(32)
+    append(&mut moved, &h_ident)
+    moved.push(32)
+    append(&mut moved, &h_since)
+    chain_keep(dir, device, &moved)
+    mut zeros = []
+    mut i = 0
+    while i < 32 {
+        zeros.push(0)
+        i = i + 1
+    }
+    w_keys = text_bytes("WhisperMessageKeys")
+    mk = hkdf_info(&zeros, &seed, &w_keys, 80)
+    ck = part(&mk, 0, 32)
+    mac_key = part(&mk, 32, 64)
+    iv = part(&mk, 64, 80)
+    full = padded(plain)
+    a = buf(&ck)
+    b = buf(&iv)
+    c = buf(&full)
+    ct = vec_of(Crypto::aesCbcEncrypt(a, b, c))
+    a.free()
+    b.free()
+    c.free()
+    ratchet_pub = x_pub(&ratchet_priv)
+    ratchet_typed = with_type(&ratchet_pub)
+    mut inner = [51]
+    pb_bytes(&mut inner, 1, &ratchet_typed)
+    pb_var(&mut inner, 2, count)
+    pb_var(&mut inner, 3, 0)
+    pb_bytes(&mut inner, 4, &ct)
+    ident_pub = x_pub(ident_priv)
+    my_ident = with_type(&ident_pub)
+    their_typed = with_type(&their)
+    mut signed = part(&my_ident, 0, 33)
+    append(&mut signed, &their_typed)
+    append(&mut signed, &inner)
+    whole_mac = hmac(&mac_key, &signed)
+    mac = part(&whole_mac, 0, 8)
+    append(&mut inner, &mac)
+    out.push(51)
+    if parse_int(&h_opk) > 0 { pb_var(&mut out, 1, parse_int(&h_opk)) }
+    base_typed = with_type(&base)
+    pb_bytes(&mut out, 2, &base_typed)
+    pb_bytes(&mut out, 3, &my_ident)
+    pb_bytes(&mut out, 4, &inner)
+    pb_var(&mut out, 5, regid)
+    pb_var(&mut out, 6, parse_int(&h_spk))
+    return out
+}
+
+// The devices of a person or a room as the server last told, in wa-devs.txt: "time device device ...".
+// Empty when older than `age` seconds.
+func Vec<int> devs_get(dir: &Vec<int>, who: &Vec<int>, age: int)
+    requires { who.len() > 0 && age > 0 }
+{
+    mut out = text_bytes("")
+    f = text_bytes("wa-devs.txt")
+    line = card_get(dir, &f, who)
+    since = word_at(&line, 0)
+    if line.len() == 0 || now_secs() - parse_int(&since) > age { return out }
+    mut i = since.len() + 1
+    while i < line.len() {
+        if line[i] == 32 { out.push(10) } else { out.push(line[i]) }
+        i = i + 1
+    }
+    return out
+}
+
+func void devs_put(dir: &Vec<int>, who: &Vec<int>, devices: &Vec<int>)
+    requires { who.len() > 0 }
+{
+    f = text_bytes("wa-devs.txt")
+    mut line = text_bytes("")
+    num(&mut line, now_secs())
+    line.push(32)
+    mut i = 0
+    while i < devices.len() {
+        if devices[i] == 10 { line.push(32) } else { line.push(devices[i]) }
+        i = i + 1
+    }
+    card_put(dir, &f, who, &line)
+}
+
+func Vec<int> peer_name(peer: &Vec<int>, lid: bool) {
+    mut out = part(peer, 0, peer.len())
+    if lid { append_text(&mut out, "@lid") } else { append_text(&mut out, "@s.whatsapp.net") }
+    return out
+}
+
+func Vec<int> lines_joined(v: &Vec<int>) {
+    mut out = text_bytes("")
+    mut i = 0
+    while i < v.len() {
+        if v[i] == 10 { out.push(124) } else { out.push(v[i]) }
+        i = i + 1
+    }
+    return out
+}
+
+func Vec<int> lines_split(v: &Vec<int>) {
+    mut out = text_bytes("")
+    mut i = 0
+    while i < v.len() {
+        if v[i] == 124 { out.push(10) } else { out.push(v[i]) }
+        i = i + 1
+    }
+    return out
+}
+
+func Vec<int> devs_name(who: &Vec<int>, what: str) {
+    mut out = part(who, 0, who.len())
+    append_text(&mut out, what)
+    return out
 }
 
 // The complete key bundles of a prekey answer, one line each:
@@ -10047,7 +10205,8 @@ func Vec<int> bundles_of(tree: &Vec<int>) {
 }
 
 // Starts a session with the device of each bundle line and encrypts `plain` for it, all in one
-// request. Per line: [size, pkmsg..., size, "device root ratchet-priv" line...], sizes 0 for a
+// request. Per line: [size, pkmsg..., size, state line...], where a state is "device root ratchet-priv
+// chain counter base one-time-id signed-id identity since", with sizes 0 for a
 // device whose signature is not valid.
 func Vec<int> open_bundles(bundles: &Vec<int>, plain: &Vec<int>, ident_priv: &Vec<int>, regid: int) {
     mut out = []
@@ -10095,7 +10254,7 @@ func Vec<int> open_bundles(bundles: &Vec<int>, plain: &Vec<int>, ident_priv: &Ve
         size = made[at] + made[at + 1] * 256 + made[at + 2] * 65536
         from = at + 4
         at = from + size
-        if size < 97 {
+        if size < 129 {
             out.push(0)
             out.push(0)
         } else {
@@ -10104,7 +10263,7 @@ func Vec<int> open_bundles(bundles: &Vec<int>, plain: &Vec<int>, ident_priv: &Ve
             f5 = word_at(&line, 5)
             f6 = word_at(&line, 6)
             base = part(&made, from, from + 32)
-            inner = part(&made, from + 96, at)
+            inner = part(&made, from + 128, at)
             mut wrapper = [51]
             if f6.len() == 64 { pb_var(&mut wrapper, 1, parse_int(&f5)) }
             typed = with_type(&base)
@@ -10120,6 +10279,19 @@ func Vec<int> open_bundles(bundles: &Vec<int>, plain: &Vec<int>, ident_priv: &Ve
             hex_add(&mut state, &made, from + 32, from + 64)
             state.push(32)
             hex_add(&mut state, &made, from + 64, from + 96)
+            state.push(32)
+            hex_add(&mut state, &made, from + 96, from + 128)
+            append_text(&mut state, " 1 ")
+            hex_add(&mut state, &made, from, from + 32)
+            state.push(32)
+            if f6.len() == 64 { append(&mut state, &f5) } else { state.push(48) }
+            state.push(32)
+            append(&mut state, &f2)
+            state.push(32)
+            f1 = word_at(&line, 1)
+            append(&mut state, &f1)
+            state.push(32)
+            num(&mut state, now_secs())
             state.push(10)
             out.push(state.len())
             append(&mut out, &state)
@@ -10131,7 +10303,7 @@ func Vec<int> open_bundles(bundles: &Vec<int>, plain: &Vec<int>, ident_priv: &Ve
 // <enc v="2" type=KIND [count] [mediatype]>BYTES</enc>
 func void enc_node(out: &mut Vec<int>, kind: str, act: int, again: int, data: &Vec<int>) {
     mut attrs = 2
-    if act == 8 || act == 10 { attrs = attrs + 1 }
+    if act == 8 || act == 10 || act > 13 { attrs = attrs + 1 }
     if again > 0 { attrs = attrs + 1 }
     list_head(out, "enc", attrs, 1)
     attr_text(out, "v", "2")
@@ -10144,6 +10316,10 @@ func void enc_node(out: &mut Vec<int>, kind: str, act: int, again: int, data: &V
     }
     if act == 8 { attr_text(out, "mediatype", "sticker") }
     if act == 10 { attr_text(out, "mediatype", "gif") }
+    if act == 14 { attr_text(out, "mediatype", "image") }
+    if act == 15 { attr_text(out, "mediatype", "video") }
+    if act == 16 { attr_text(out, "mediatype", "audio") }
+    if act == 17 { attr_text(out, "mediatype", "document") }
     enc_raw(out, data)
 }
 
@@ -10577,17 +10753,82 @@ func Vec<int> room_keys_iq(devices: &Vec<int>, pairs: &Vec<int>, lid: bool) {
     return out
 }
 
-func int message_act(message: &Vec<int>) {
+func int message_act(message: &Vec<int>)
+    ensures { result == 0 || result == 8 || result == 10 || result >= 14 && result <= 17 }
+{
     a = pb_find(message, 26)
     if a.len() > 0 { return 8 }
     b = pb_find(message, 9)
-    if b.len() > 0 { return 10 }
+    if b.len() > 0 && pb_find_var(&b, 8) == 1 { return 10 }
+    return file_act(message)
+}
+
+// What kind of file a finished message carries: 14 photo, 15 film, 16 sound, 17 document, 0 none.
+func int file_act(message: &Vec<int>)
+    ensures { result == 0 || result >= 14 && result <= 17 }
+{
+    m = inner_message(message)
+    a = pb_find(&m, 3)
+    if a.len() > 0 { return 14 }
+    b = pb_find(&m, 9)
+    if b.len() > 0 { return 15 }
+    c = pb_find(&m, 8)
+    if c.len() > 0 { return 16 }
+    d = pb_find(&m, 7)
+    if d.len() > 0 { return 17 }
     return 0
 }
 
+// Asks for the pass to upload files: <iq type="set" xmlns="w:m"><media_conn/></iq>.
+func Vec<int> media_pass_iq() {
+    mut out = text_bytes("")
+    out.push(0)
+    list_head(&mut out, "iq", 4, 1)
+    attr_text(&mut out, "id", "mui-mc")
+    attr_text(&mut out, "xmlns", "w:m")
+    attr_text(&mut out, "type", "set")
+    word(&mut out, "to")
+    out.push(3)
+    list_count(&mut out, 1)
+    list_head(&mut out, "media_conn", 0, 0)
+    return out
+}
+
+// Keeps the answer for media_up.mika: "time NL auth NL seconds it is good for NL host".
+func void media_pass_keep(dir: &Vec<int>, tree: &Vec<int>) {
+    mut auth = text_bytes("")
+    mut good = text_bytes("")
+    mut host = text_bytes("")
+    mut n = 0
+    total = line_total(tree)
+    while n < total {
+        line = line_at(tree, n)
+        if tag_is(&line, "media_conn") {
+            auth = attr_of(&line, "auth")
+            good = attr_of(&line, "ttl")
+        }
+        if tag_is(&line, "host") && host.len() == 0 { host = attr_of(&line, "hostname") }
+        n = n + 1
+    }
+    if auth.len() == 0 || host.len() == 0 { return }
+    if good.len() == 0 { good = text_bytes("300") }
+    mut all = text_bytes("")
+    num(&mut all, now_secs())
+    all.push(10)
+    append(&mut all, &auth)
+    all.push(10)
+    append(&mut all, &good)
+    all.push(10)
+    append(&mut all, &host)
+    f = text_bytes("wa-media.txt")
+    path = card_path(dir, &f)
+    write_vec(&path, &all)
+}
+
+#[needs()]
 func str act_type(act: int) {
     if act == 1 { return "reaction" }
-    if act == 8 || act == 10 { return "media" }
+    if act == 8 || act == 10 || act > 13 { return "media" }
     return "text"
 }
 
@@ -10742,9 +10983,24 @@ func Vec<int> again_message(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<in
     return out
 }
 
-// Builds <message> from the prekey answer: one encrypted copy per device. Own devices get the
+func Vec<int> bundle_for(bundles: &Vec<int>, device: &Vec<int>)
+    requires { device.len() > 0 }
+{
+    mut n = 0
+    total = line_total(bundles)
+    while n < total {
+        line = line_at(bundles, n)
+        who = word_at(&line, 0)
+        if same(&who, device) == 1 { return line }
+        n = n + 1
+    }
+    return text_bytes("")
+}
+
+// Builds <message>: one encrypted copy per device, in its open session or in a new one from the prekey
+// answer. Own devices get the
 // DeviceSentMessage wrapper so the phone files it in the right chat. Empty when no device had keys.
-func Vec<int> outgoing(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int>, regid: int, identity: &Vec<int>, me: &Vec<int>, peer: &Vec<int>, peer_lid: bool, plain: &Vec<int>, id: &Vec<int>, act: int) {
+func Vec<int> outgoing(tree: &Vec<int>, devices: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int>, regid: int, identity: &Vec<int>, me: &Vec<int>, peer: &Vec<int>, peer_lid: bool, plain: &Vec<int>, id: &Vec<int>, act: int) {
     mut dest = part(peer, 0, peer.len())
     if peer_lid { append_text(&mut dest, "@lid") } else { append_text(&mut dest, "@s.whatsapp.net") }
     mut sent = []
@@ -10758,22 +11014,30 @@ func Vec<int> outgoing(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int>, r
     mut states = []
     bundles = bundles_of(tree)
     mut pos = 0
-    while pos < bundles.len() {
-        mut end = pos
-        while end < bundles.len() && bundles[end] != 10 { end = end + 1 }
-        bundle = part(&bundles, pos, end)
-        pos = end + 1
-        user = word_at(&bundle, 0)
+    total = line_total(devices)
+    while pos < total {
+        user = line_at(devices, pos)
+        pos = pos + 1
         bare = part(&user, 0, colon_at(&user))
         own = same(&bare, me) == 1
         mut body = part(plain, 0, plain.len())
         if own && act != 9 { body = part(&own_plain, 0, own_plain.len()) }
-        mut cipher = text_bytes("")
-        if act != 9 || bare.len() == user.len() { cipher = open_bundles(&bundle, &body, ident_priv, regid) }
-        if cipher.len() > 2 {
-            wire = part(&cipher, 1, 1 + cipher[0])
-            state = part(&cipher, 2 + cipher[0], cipher.len())
-            append(&mut states, &state)
+        mut wire = text_bytes("")
+        if user.len() > 0 && (act != 9 || bare.len() == user.len()) {
+            wire = chain_seal(dir, &user, &body, ident_priv, regid)
+            if wire.len() == 0 {
+                bundle = bundle_for(&bundles, &user)
+                if bundle.len() > 0 {
+                    cipher = open_bundles(&bundle, &body, ident_priv, regid)
+                    if cipher.len() > 2 {
+                        wire = part(&cipher, 1, 1 + cipher[0])
+                        state = part(&cipher, 2 + cipher[0], cipher.len())
+                        append(&mut states, &state)
+                    }
+                }
+            }
+        }
+        if wire.len() > 0 {
             if act != 9 {
                 list_head(&mut nodes, "to", 1, 1)
                 attr_jid(&mut nodes, "jid", &user, peer_lid)
@@ -10811,7 +11075,7 @@ func Vec<int> outgoing(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int>, r
     attr_text(&mut out, "id", idt)
     if act == 1 {
         attr_text(&mut out, "type", "reaction")
-    } else if act == 8 || act == 10 {
+    } else if act == 8 || act == 10 || act > 13 {
         attr_text(&mut out, "type", "media")
     } else {
         attr_text(&mut out, "type", "text")
@@ -10826,11 +11090,6 @@ func Vec<int> outgoing(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int>, r
     list_head(&mut out, "device-identity", 0, 1)
     enc_raw(&mut out, identity)
     return out
-}
-
-func void append_text(out: &mut Vec<int>, text: str) {
-    v = text_bytes(text)
-    append(out, &v)
 }
 
 // "user" or "user:device" of a raw sender attribute.
@@ -11426,7 +11685,7 @@ func void pick_gifs(dir: &Vec<int>, page: int) {
 }
 
 func void serve_picks() {
-    dir = data_dir()
+    dir = account_dir()
     open_v = env_bytes("MUI_EMOJI_OPEN")
     tab_v = env_bytes("MUI_EMOJI_TAB")
     if parse_int(&open_v) == 0 { return }
@@ -11512,8 +11771,37 @@ func void give_back(act: int, text: &Vec<int>) {
     say("draft", as_text(text))
 }
 
+func bool outbox_waits(dir: &Vec<int>) {
+    f = text_bytes("wa-outbox.txt")
+    older = card_path(dir, &f)
+    if Fs::exists(as_text(&older)) { return true }
+    g = text_bytes("wa-media-want.txt")
+    pass = card_path(dir, &g)
+    if Fs::exists(as_text(&pass)) { return true }
+    here = as_text(dir)
+    first = outbox_next(here)
+    many = first.len()
+    return many > 0
+}
+
+// What was queued stays in its conversation, marked as not sent; the rest goes back to the box.
+func void send_failed(dir: &Vec<int>, item: &Vec<int>, chat: &Vec<int>, act: int, text: &Vec<int>) {
+    if item.len() == 0 {
+        give_back(act, text)
+        return
+    }
+    folder = as_text(dir)
+    if act == 2 {
+        outbox_done(folder, item)
+        give_back(act, text)
+    } else {
+        outbox_failed(folder, item)
+    }
+    chat_refresh(dir, chat)
+}
+
 func void serve_chats() {
-    start_dir = data_dir()
+    start_dir = account_dir()
     ready = meta_path(&start_dir)
     if !Fs::exists(as_text(&ready)) {
         boot = saved_history(&start_dir)
@@ -11563,15 +11851,34 @@ func void serve_chats() {
             now_slot = parse_int(&slot_text)
             now_sel = parse_int(&sel_text)
             now_rev = parse_int(&rev_text)
-            dir = data_dir()
+            dir = account_dir()
             w_flt_name = text_bytes("wa_flt")
             flt_text = block_value(&block, &w_flt_name)
             now_flt = parse_int(&flt_text)
             w_ls_name = text_bytes("ls_n")
             ls_text = block_value(&block, &w_ls_name)
             now_ls = parse_int(&ls_text)
+            // Another tab closes the chat.
+            if now_tab != seen_tab { forget_file(&dir, "wa-sel.txt") }
             if now_tab != seen_tab || now_slot != seen_slot { open_tab_rows(&dir, now_tab) }
-            if now_flt != seen_flt { open_filter(&dir, now_flt, now_sel) }
+            // The open chat moved to another row: it is on screen already.
+            if now_tab == seen_tab && now_slot == seen_slot && now_sel != seen_sel && seen_sel > 0 && now_sel > 0 {
+                mv_mark = kept_text(&dir, "wa-sel.txt")
+                mv_jid = word_at(&mv_mark, 2)
+                mv_shown = env_bytes("MUI_SHOWN")
+                if marked_sel(&mv_mark) == now_sel && mv_jid.len() > 0 && same(&mv_jid, &mv_shown) == 1 {
+                    seen_sel = now_sel
+                    if now_sel == 99 { seen_open = now_open }
+                }
+            }
+            if now_sel == seen_sel && now_tab == seen_tab && now_slot == seen_slot && now_open == seen_open && now_sel > 0 && now_tab != 3 {
+                kp_now = env_bytes("MUI_SHOWN")
+                _kp = env_set_text("MUI_KEEP", as_text(&kp_now))
+            } else {
+                _kq = env_set_text("MUI_KEEP", "")
+                _kr = env_set_text("MUI_SHOWN", "")
+            }
+            if now_flt != seen_flt { open_filter(&dir, now_flt) }
             if now_ls != seen_ls {
                 w_lk = text_bytes("cm_k")
                 w_lt = text_bytes("cm_tab")
@@ -11623,7 +11930,7 @@ func void serve_chats() {
 }
 
 func main() {
-    mut dir = data_dir()
+    mut dir = account_dir()
     arg3 = as_text(&dir)
     _made = Fs::mkdir(arg3, true)
     mut store_path = part(&dir, 0, dir.len())
@@ -11817,7 +12124,8 @@ func main() {
         say("wa_status", "Sem conexão com o WhatsApp. Verifique a internet e toque em Conectar.")
         return
     }
-    _rt = ws.readTimeout(500)
+    // Short waits, so a message that was just written leaves at once.
+    _rt = ws.readTimeout(40)
 
     mode = text_bytes("Noise_XX_25519_AESGCM_SHA256")
     // WhatsApp pads the protocol name with zeros to 32 bytes; hash, salt and keys start as that.
@@ -11911,6 +12219,13 @@ func main() {
     mut send_peer = []
     mut send_lid = false
     mut send_chat = []
+    // The number of the queued message being sent (see outbox.mika), or empty.
+    mut send_item = text_bytes("")
+    mut have_devices = false
+    mut send_mid = text_bytes("")
+    mut warm_for = text_bytes("")
+    mut snd_ready = false
+    mut snd_keys = text_bytes("")
     mut send_devices = []
     mut last_out = []
     k_devid = text_bytes("devid=")
@@ -11959,7 +12274,12 @@ func main() {
     mut got = 0
     passive_id = text_bytes("mu-active-1")
     while idle < 600 {
-        next_msg = receive_next(ws)
+        mut next_msg = receive_next(ws)
+        mut slices = 1
+        while next_msg[0] == -4 && slices < 12 && !(logged_in && send_stage == 0 && outbox_waits(&dir)) {
+            next_msg = receive_next(ws)
+            slices = slices + 1
+        }
         rstatus = next_msg[0]
         msg_bytes = part(&next_msg, 1, next_msg.len())
         append(&mut inbox, &msg_bytes)
@@ -13084,8 +13404,11 @@ func main() {
                 snd_w_pk = text_bytes("mui-pk")
                 snd_w_gs = text_bytes("mui-gs")
                 snd_w_sp = text_bytes("mui-sp")
-                mut snd_ready = false
-                mut snd_keys = text_bytes("")
+                snd_w_mc = text_bytes("mui-mc")
+                if same(&iq_id, &snd_w_mc) == 1 {
+                    pass_tree = tree_of(&body)
+                    media_pass_keep(&dir, &pass_tree)
+                }
                 if send_stage == 11 && same(&iq_id, &snd_w_gs) == 1 || send_stage == 12 && same(&iq_id, &snd_w_sp) == 1 {
                     // Who is in the room; next, their devices.
                     room_tree = tree_of(&body)
@@ -13110,7 +13433,7 @@ func main() {
                     dlog(&mut dbg, &log_path, &room_log)
                     if room_users.len() == 0 {
                         send_stage = 0
-                        give_back(act_kind, &send_text)
+                        send_failed(&dir, &send_item, &send_chat, act_kind, &send_text)
                         if act_kind == 7 || act_kind == 12 { say("send_note", "Não publicado: não foi possível ler quem pode ver seu status.") } else { say("send_note", "Não enviado: o grupo não respondeu.") }
                     } else {
                         room_ask = room_usync(&room_users, send_lid)
@@ -13128,22 +13451,24 @@ func main() {
                     send_devices = usync_devices(&room_tree, &room_me, device_num)
                     send_pairs.truncate(0)
                     if !send_lid { send_pairs = room_pairs(&room_tree) }
-                    room_fresh = room_ready(&dir, &send_room, &send_devices)
-                    mut room_log = text_bytes("room devices=")
-                    num(&mut room_log, line_total(&send_devices))
-                    append_text(&mut room_log, " new=")
-                    num(&mut room_log, line_total(&room_fresh))
-                    append_text(&mut room_log, " pairs=")
-                    num(&mut room_log, line_total(&send_pairs))
-                    dlog(&mut dbg, &log_path, &room_log)
                     if send_devices.len() == 0 {
                         send_stage = 0
-                        give_back(act_kind, &send_text)
-                        say("send_note", "Não enviado: a lista de aparelhos não chegou.")
+                        if act_kind != 13 {
+                            send_failed(&dir, &send_item, &send_chat, act_kind, &send_text)
+                            say("send_note", "Não enviado: a lista de aparelhos não chegou.")
+                        }
                     } else {
-                        keys_left = part(&room_fresh, 0, room_fresh.len())
-                        keys_got.truncate(0)
-                        keys_next = true
+                        w_mode_lid = text_bytes("lid")
+                        mut room_mode = text_bytes("pn")
+                        if send_lid { room_mode = part(&w_mode_lid, 0, 3) }
+                        k_mode = devs_name(&send_room, "/mode")
+                        k_pairs = devs_name(&send_room, "/pairs")
+                        f_devs = text_bytes("wa-devs.txt")
+                        devs_put(&dir, &send_room, &send_devices)
+                        pairs_line = lines_joined(&send_pairs)
+                        card_put(&dir, &f_devs, &k_mode, &room_mode)
+                        card_put(&dir, &f_devs, &k_pairs, &pairs_line)
+                        have_devices = true
                     }
                 } else if send_stage == 21 && same(&iq_id, &snd_w_pk) == 1 {
                     send_stage = 0
@@ -13179,24 +13504,16 @@ func main() {
                     dlog(&mut dbg, &log_path, &snd_send_log)
                     if send_devices.len() == 0 {
                         send_stage = 0
-                    }
-                    if send_devices.len() == 0 && act_kind != 9 {
-                        give_back(act_kind, &send_text)
-                        say("send_note", "Não enviado: este contato não respondeu a lista de aparelhos.")
-                    }
-                    if send_devices.len() > 0 {
-                        mut key_from = part(&send_devices, 0, send_devices.len())
-                        if act_kind == 9 {
-                            key_from = part(&send_peer, 0, send_peer.len())
-                            key_from.push(10)
+                        if act_kind != 9 && act_kind != 13 {
+                            send_failed(&dir, &send_item, &send_chat, act_kind, &send_text)
+                            say("send_note", "Não enviado: este contato não respondeu a lista de aparelhos.")
                         }
-                        snd_ask2 = prekey_iq(&key_from, &send_peer, send_lid)
-                        snd_ask2_sealed = seal(&enc_key, write_n, &none, &snd_ask2)
-                        write_n = write_n + 1
-                        snd_ask2_frame = frame(&snd_ask2_sealed, 0)
-                        snd__a2 = send(ws, &snd_ask2_frame)
-                        send_stage = 2
-                        send_wait = 0
+                    } else {
+                        if act_kind != 9 {
+                            devs_who = peer_name(&send_peer, send_lid)
+                            devs_put(&dir, &devs_who, &send_devices)
+                        }
+                        have_devices = true
                     }
                 } else if send_stage == 2 && same(&iq_id, &snd_w_pk) == 1 {
                     snd_keys = tree_of(&body)
@@ -13205,135 +13522,6 @@ func main() {
                         keys_next = true
                     } else {
                         snd_ready = true
-                    }
-                }
-                if keys_next {
-                    keys_next = false
-                    mut room_keys = text_bytes("")
-                    while room_keys.len() == 0 && keys_left.len() > 0 {
-                        room_some = lines_until(&keys_left, 100)
-                        keys_left = part(&keys_left, room_some.len(), keys_left.len())
-                        room_keys = room_keys_iq(&room_some, &send_pairs, send_lid)
-                    }
-                    if room_keys.len() > 0 {
-                        room_keys_sealed = seal(&enc_key, write_n, &none, &room_keys)
-                        write_n = write_n + 1
-                        room_keys_frame = frame(&room_keys_sealed, 0)
-                        room__k = send(ws, &room_keys_frame)
-                        send_stage = 2
-                        send_wait = 0
-                    } else {
-                        snd_ready = true
-                        snd_keys = part(&keys_got, 0, keys_got.len())
-                    }
-                }
-                if snd_ready {
-                    send_stage = 0
-                    snd_send_tree = part(&snd_keys, 0, snd_keys.len())
-                    snd_out_id = new_message_id()
-                    mut act_chat = part(&send_peer, 0, send_peer.len())
-                    if send_lid { append_text(&mut act_chat, "@lid") } else { append_text(&mut act_chat, "@s.whatsapp.net") }
-                    if send_room.len() > 0 { act_chat = part(&send_room, 0, send_room.len()) }
-                    // Authors are named the way the room names people.
-                    w_by_lid = text_bytes("@lid")
-                    if send_room.len() > 0 && act_by.len() > 0 && ends_with(&act_by, &w_by_lid) != send_lid && hist.len() > 0 {
-                        by_other = mapped_jid(&hist, &act_by)
-                        if by_other.len() > 0 { act_by = part(&by_other, 0, by_other.len()) }
-                    }
-                    if act_kind == 4 && act_mine == 1 {
-                        act_by = part(&my_user, 0, my_user.len())
-                        if send_lid && my_lid.len() > 0 { act_by = user_part(&my_lid) }
-                        if send_lid && my_lid.len() > 0 { append_text(&mut act_by, "@lid") } else { append_text(&mut act_by, "@s.whatsapp.net") }
-                    }
-                    mut act_plain = action_body(act_kind, &act_chat, &send_text, &act_id, act_mine, &act_by, &act_said)
-                    if act_kind == 9 { act_plain = part(&gap_plain, 0, gap_plain.len()) }
-                    mut me_then = part(&my_user, 0, my_user.len())
-                    if send_lid && my_lid.len() > 0 { me_then = user_part(&my_lid) }
-                    mut snd_out_node = text_bytes("")
-                    if send_room.len() > 0 { snd_out_node = room_message(&snd_send_tree, &dir, &ident_priv, regid, &device_identity, &send_room, send_lid, &send_pairs, &act_plain, &snd_out_id, act_kind) } else { snd_out_node = outgoing(&snd_send_tree, &dir, &ident_priv, regid, &device_identity, &me_then, &send_peer, send_lid, &act_plain, &snd_out_id, act_kind) }
-                    if act_kind == 9 {
-                        mut gap_log = text_bytes("asked the phone for messages, bytes=")
-                        num(&mut gap_log, snd_out_node.len())
-                        dlog(&mut dbg, &log_path, &gap_log)
-                        if snd_out_node.len() > 0 {
-                            gap_sealed = seal(&enc_key, write_n, &none, &snd_out_node)
-                            write_n = write_n + 1
-                            gap_frame = frame(&gap_sealed, 0)
-                            gap__s = send(ws, &gap_frame)
-                        }
-                    } else if snd_out_node.len() == 0 {
-                        give_back(act_kind, &send_text)
-                        say("send_note", "Não enviado: não foi possível obter as chaves do contato.")
-                    } else {
-                        snd_node_sealed = seal(&enc_key, write_n, &none, &snd_out_node)
-                        write_n = write_n + 1
-                        snd_node_frame = frame(&snd_node_sealed, 0)
-                        snd__sm = send(ws, &snd_node_frame)
-                        mut snd_sl2 = text_bytes("sent bytes=")
-                        num(&mut snd_sl2, snd_out_node.len())
-                        dlog(&mut dbg, &log_path, &snd_sl2)
-                        say("send_note", "")
-                        last_out = part(&snd_out_id, 0, snd_out_id.len())
-                        sent_log.push(10)
-                        append(&mut sent_log, &snd_out_id)
-                        sent_log.push(32)
-                        snd_log_chat = chat_key(&hist, &send_chat)
-                        append(&mut sent_log, &snd_log_chat)
-                        snd_out_key = chat_key(&hist, &send_chat)
-                        if act_kind == 7 || act_kind == 12 {
-                            if act_kind == 7 {
-                                mut post_at = now_secs()
-                                if server_now > post_at { post_at = server_now }
-                                mut post_me = part(&my_user, 0, my_user.len())
-                                append_text(&mut post_me, "@s.whatsapp.net")
-                                live_proto_add(&dir, &send_chat, post_at, 1, &snd_out_id, &post_me, &act_plain)
-                                say("st_new_text", "")
-                                say("st_new", "0")
-                            } else {
-                                status_gone(&dir, &act_id)
-                                say("sel", "0")
-                            }
-                            if hist.len() > 0 { _pst = publish_tab(&hist, &names, 3, &dir) }
-                        } else if act_kind > 0 && act_kind < 4 {
-                            // It changes a message that is already there.
-                            mut act_mark = 82
-                            if act_kind == 2 { act_mark = 69 }
-                            if act_kind == 3 { act_mark = 68 }
-                            change_add(&dir, &act_id, act_mark, &my_user, &send_text)
-                            chat_refresh(&dir, &send_chat)
-                        } else {
-                        mut snd_stamp_out = 2000000000
-                        snd_f_sto = text_bytes("wa-live-stamp.txt")
-                        snd_sto_path = card_path(&dir, &snd_f_sto)
-                        if Fs::exists(as_text(&snd_sto_path)) {
-                            snd_sto_old = read_file(as_text(&snd_sto_path))
-                            snd_stamp_out = parse_int(&snd_sto_old) + 1
-                        }
-                        mut snd_sto_txt = text_bytes("")
-                        num(&mut snd_sto_txt, snd_stamp_out)
-                        write_vec(&snd_sto_path, &snd_sto_txt)
-                        snd_nobody = text_bytes("")
-                        live_put(&dir, &snd_out_key, snd_stamp_out, 0, 1, &send_text, &snd_nobody)
-                        time_put(&dir, &snd_out_key, now_secs())
-                        mut sent_time = now_secs()
-                        if server_now > 0 { sent_time = server_now }
-                        live_msg_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &send_text)
-                        if server_now > 0 { live_proto_add(&dir, &snd_out_key, server_now, 1, &snd_out_id, &snd_nobody, &act_plain) }
-                        if hist.len() > 0 {
-                            publish_open(&hist, &names, &dir)
-                        }
-                        mut snd_rev_out = 1
-                        snd_f_rv = text_bytes("wa-chat-rev.txt")
-                        snd_rv_path = card_path(&dir, &snd_f_rv)
-                        if Fs::exists(as_text(&snd_rv_path)) {
-                            snd_rv_old = read_file(as_text(&snd_rv_path))
-                            snd_rev_out = parse_int(&snd_rv_old) + 1
-                        }
-                        mut snd_rv_txt = text_bytes("")
-                        num(&mut snd_rv_txt, snd_rev_out)
-                        write_vec(&snd_rv_path, &snd_rv_txt)
-                        say("chat_rev", as_text(&snd_rv_txt))
-                        }
                     }
                 }
                 w_ab = text_bytes("mui-ab-")
@@ -13482,7 +13670,13 @@ func main() {
                         }
                     }
                 }
-                if logged_in && enc_types.len() > 0 && from_raw.len() > 0 {
+                // Photos and films to be seen once open only on the phone: here comes just the notice of one.
+                mut once_only = false
+                if logged_in && enc_types.len() == 0 && from_raw.len() > 0 && msg_id.len() > 0 && body.len() < 3000 {
+                    once_tree = tree_of(&body)
+                    once_only = once_notice(&once_tree)
+                }
+                if logged_in && (enc_types.len() > 0 || once_only) && from_raw.len() > 0 {
                     mut sender_raw = part(&from_raw, 0, from_raw.len())
                     if part_raw.len() > 0 { sender_raw = part(&part_raw, 0, part_raw.len()) }
                     group_txt = jid_text(&from_raw)
@@ -13574,6 +13768,7 @@ func main() {
                         }
                         ei = ei + 1
                     }
+                    if once_only { plain_live = once_message() }
                     if plain_live.len() > 0 {
                         body_live = inner_message(&plain_live)
                         react_live = pb_find(&body_live, 46)
@@ -13592,6 +13787,7 @@ func main() {
                         }
                         if hist.len() > 0 { chat_jid = chat_key(&hist, &chat_jid) }
                         mut preview_live = message_preview(&body_live)
+                        if view_once(&plain_live) { preview_live = once_label() }
                         if react_live.len() > 0 {
                             rt = pb_find(&react_live, 2)
                             if rt.len() > 0 {
@@ -13733,6 +13929,7 @@ func main() {
                     if ack_type.len() == 2 && body.len() < 3000 {
                         ask_tree = tree_of(&body)
                         many = retry_count(&ask_tree)
+                        if many > 0 { forget_file(&dir, "wa-devs.txt") }
                         if many > 0 && many < 5 {
                             hr_id = hex(&ack_id)
                             hr_from = hex(&ack_from)
@@ -13752,6 +13949,23 @@ func main() {
                         mut told_chat = part(&told_from, 0, told_from.len())
                         if hist.len() > 0 { told_chat = chat_key(&hist, &told_from) }
                         chat_refresh(&dir, &told_chat)
+                    }
+                }
+                if logged_in && stanza_tag == 9 {
+                    // A device came or went, or a group changed: the saved lists are asked again.
+                    mut w_devices = text_bytes("")
+                    word(&mut w_devices, "devices")
+                    mut w_mine = text_bytes("")
+                    word(&mut w_mine, "account_sync")
+                    mut w_rooms = text_bytes("")
+                    word(&mut w_rooms, "w:gp2")
+                    if same(&ack_type, &w_devices) == 1 || same(&ack_type, &w_mine) == 1 || ack_type.len() == 7 && ack_type[1] == 100 { forget_file(&dir, "wa-devs.txt") }
+                    if same(&ack_type, &w_rooms) == 1 {
+                        gone_room = jid_text(&ack_from)
+                        gone_list = text_bytes("")
+                        f_devs = text_bytes("wa-devs.txt")
+                        gone_had = card_get(&dir, &f_devs, &gone_room)
+                        if gone_had.len() > 0 { card_put(&dir, &f_devs, &gone_room, &gone_list) }
                     }
                 }
                 if logged_in && ack_id.len() > 0 && ack_from.len() > 0 {
@@ -13806,6 +14020,369 @@ func main() {
             drop_frame(&mut inbox)
         }
         if logged_in && got == 0 { caught_up = true }
+        snd_f_box = text_bytes("wa-outbox.txt")
+        snd_box_path = card_path(&dir, &snd_f_box)
+        mut snd_item = text_bytes("")
+        if logged_in && send_stage == 0 { snd_item = outbox_next(as_text(&dir)) }
+        mut snd_go = false
+        mut snd_problem = ""
+        mut snd_chat = text_bytes("")
+        if snd_item.len() > 0 {
+            // Written in a conversation: the queue says everything about it.
+            snd_go = true
+            send_item = part(&snd_item, 0, snd_item.len())
+            box_all = outbox_read(as_text(&dir), &snd_item)
+            snd_chat = outbox_line(&box_all, 0)
+            box_when = outbox_line(&box_all, 1)
+            box_act = outbox_line(&box_all, 2)
+            box_row = outbox_line(&box_all, 3)
+            send_mid = outbox_line(&box_all, 4)
+            send_text = outbox_said(&box_all)
+            act_kind = action_code(&box_act)
+            act_id = tab_field(&box_row, 1)
+            act_m = tab_field(&box_row, 2)
+            act_mine = parse_int(&act_m)
+            act_by = tab_field(&box_row, 3)
+            act_said = tab_field(&box_row, 5)
+            w_file = text_bytes("file")
+            if same(&box_act, &w_file) == 1 {
+                file_hex = tab_field(&box_row, 4)
+                act_said = unhex(&file_hex)
+                act_kind = file_act(&act_said)
+                act_by = text_bytes("")
+                file_in = inner_message(&act_said)
+                send_text = message_preview(&file_in)
+                if view_once(&act_said) { send_text = once_label() }
+                if act_kind == 0 { snd_problem = "O arquivo não ficou pronto para enviar." }
+            } else if act_kind > 0 && act_id.len() == 0 {
+                snd_problem = "Essa mensagem não pode ser alterada."
+            }
+            // After a long time without a connection it is not sent by surprise.
+            if now_secs() - parse_int(&box_when) > 600 { snd_problem = "Não enviado: ficou muito tempo sem conexão." }
+        } else if logged_in && send_stage == 0 && Fs::exists(as_text(&snd_box_path)) {
+            snd_go = true
+            send_item = text_bytes("")
+            snd_queued = read_file(as_text(&snd_box_path))
+            _snd_rm = Fs::removeFile(as_text(&snd_box_path))
+            mut snd_cut = 0
+            while snd_cut < snd_queued.len() && snd_queued[snd_cut] != 10 { snd_cut = snd_cut + 1 }
+            // "row", or "row action slot" for what the message menu asked.
+            snd_head = part(&snd_queued, 0, snd_cut)
+            snd_want = word_at(&snd_head, 0)
+            act_name = word_at(&snd_head, 1)
+            act_kind = action_code(&act_name)
+            act_id = text_bytes("")
+            if act_kind == 6 {
+                act_id = word_at(&snd_head, 2)
+                act_mine = 0
+                act_feed = status_feed(&dir)
+                act_said = status_message(&act_feed, &act_id)
+            } else if act_kind == 7 || act_kind == 12 {
+                act_id = word_at(&snd_head, 2)
+                act_mine = 1
+                act_by = text_bytes("")
+            } else if act_kind == 8 || act_kind == 10 {
+                act_by = text_bytes("")
+                act_id = word_at(&snd_head, 2)
+                act_mine = 0
+                if act_kind == 8 { act_said = sticker_message(&dir, &act_id) } else { act_said = gif_message(&dir, &act_id) }
+                if act_said.len() == 0 { act_id = text_bytes("") }
+            } else if act_kind > 0 {
+                act_slot = word_at(&snd_head, 2)
+                act_f = text_bytes("wa-slots.txt")
+                act_p = card_path(&dir, &act_f)
+                if Fs::exists(as_text(&act_p)) {
+                    act_all = read_file(as_text(&act_p))
+                    act_line = line_at(&act_all, parse_int(&act_slot) - 1)
+                    act_id = tab_field(&act_line, 1)
+                    act_m = tab_field(&act_line, 2)
+                    act_mine = parse_int(&act_m)
+                    act_by = tab_field(&act_line, 3)
+                    act_said = tab_field(&act_line, 5)
+                }
+            }
+            // wa-sel.txt is "tab row jid"; it has to describe the row that was on screen.
+            mut snd_opened = -1
+            f_sel_s = text_bytes("wa-sel.txt")
+            snd_sel_s = card_path(&dir, &f_sel_s)
+            if Fs::exists(as_text(&snd_sel_s)) {
+                snd_mark_s = read_file(as_text(&snd_sel_s))
+                if snd_mark_s.len() > 4 {
+                    mut snd_end = 2
+                    while snd_end < snd_mark_s.len() && snd_mark_s[snd_end] != 32 { snd_end = snd_end + 1 }
+                    snd_row = part(&snd_mark_s, 2, snd_end)
+                    snd_opened = parse_int(&snd_row)
+                    if snd_mark_s[0] == 49 { snd_opened = snd_opened + 100 }
+                    snd_chat = part(&snd_mark_s, snd_end + 1, snd_mark_s.len())
+                }
+            }
+            send_text = part(&snd_queued, snd_cut + 1, snd_queued.len())
+            if act_kind == 8 { send_text = text_bytes("Figurinha") }
+            if act_kind == 10 { send_text = text_bytes("GIF") }
+            if act_kind == 6 { act_by = part(&snd_chat, 0, snd_chat.len()) }
+            if act_kind == 7 || act_kind == 12 {
+                snd_chat = text_bytes("status@broadcast")
+                snd_opened = parse_int(&snd_want)
+            }
+            if snd_opened != parse_int(&snd_want) { snd_problem = "A conversa ainda está abrindo. Envie de novo." }
+            if act_kind > 0 && act_id.len() == 0 { snd_problem = "Essa mensagem não pode ser alterada." }
+        }
+        if snd_go {
+            w_snd_cast = text_bytes("status@broadcast")
+            if snd_chat.len() == 0 { snd_problem = "Abra uma conversa antes de enviar." }
+            if device_identity.len() == 0 { snd_problem = "Para enviar, remova este aparelho no celular e leia o QR de novo." }
+            if act_kind == 7 && send_text.len() == 0 { snd_problem = "Escreva algo para publicar." }
+            if act_kind == 5 && act_id.len() > 0 && snd_chat.len() > 0 {
+                // Only this app stops showing it.
+                w_hide = text_bytes("hide")
+                change_add(&dir, &act_id, 72, &my_user, &w_hide)
+                chat_refresh(&dir, &snd_chat)
+            } else if snd_problem == "" && (jid_is_group(&snd_chat) || same(&snd_chat, &w_snd_cast) == 1) {
+                send_chat = part(&snd_chat, 0, snd_chat.len())
+                send_room = part(&snd_chat, 0, snd_chat.len())
+                kept_devs = devs_get(&dir, &send_room, 3600)
+                mut who_ask = text_bytes("")
+                if kept_devs.len() > 0 {
+                    k_mode = devs_name(&send_room, "/mode")
+                    k_pairs = devs_name(&send_room, "/pairs")
+                    f_devs = text_bytes("wa-devs.txt")
+                    room_mode = card_get(&dir, &f_devs, &k_mode)
+                    pairs_line = card_get(&dir, &f_devs, &k_pairs)
+                    send_lid = room_mode.len() == 3
+                    send_pairs = lines_split(&pairs_line)
+                    send_devices = part(&kept_devs, 0, kept_devs.len())
+                    have_devices = true
+                    send_stage = 1
+                } else if jid_is_group(&snd_chat) {
+                    w_gs = text_bytes("mui-gs")
+                    who_ask = group_iq(&w_gs, &snd_chat)
+                    send_stage = 11
+                } else {
+                    who_ask = privacy_iq()
+                    send_stage = 12
+                }
+                send_wait = 0
+                if who_ask.len() > 0 {
+                    who_none = text_bytes("")
+                    who_sealed = seal(&enc_key, write_n, &who_none, &who_ask)
+                    write_n = write_n + 1
+                    who_frame = frame(&who_sealed, 0)
+                    who__s = send(ws, &who_frame)
+                }
+            } else if snd_problem == "" {
+                send_chat = part(&snd_chat, 0, snd_chat.len())
+                mut snd_target = part(&snd_chat, 0, snd_chat.len())
+                snd_w_lid_s = text_bytes("@lid")
+                // Accounts go by their internal number: the server refuses key requests by phone number.
+                if !ends_with(&snd_target, &snd_w_lid_s) && hist.len() > 0 && my_lid.len() > 0 {
+                    snd_other = mapped_jid(&hist, &snd_target)
+                    if ends_with(&snd_other, &snd_w_lid_s) { snd_target = part(&snd_other, 0, snd_other.len()) }
+                }
+                send_lid = ends_with(&snd_target, &snd_w_lid_s)
+                send_peer = user_part(&snd_target)
+                mut snd_me = part(&my_user, 0, my_user.len())
+                if send_lid && my_lid.len() > 0 { snd_me = user_part(&my_lid) }
+                kept_who = peer_name(&send_peer, send_lid)
+                kept_devs = devs_get(&dir, &kept_who, 86400)
+                if kept_devs.len() > 0 {
+                    send_devices = part(&kept_devs, 0, kept_devs.len())
+                    have_devices = true
+                } else {
+                    snd_ask = usync_iq(&send_peer, send_lid, &snd_me)
+                    mut snd_none = text_bytes("")
+                    snd_ask_sealed = seal(&enc_key, write_n, &snd_none, &snd_ask)
+                    write_n = write_n + 1
+                    snd_ask_frame = frame(&snd_ask_sealed, 0)
+                    snd__aq = send(ws, &snd_ask_frame)
+                }
+                send_room.truncate(0)
+                send_stage = 1
+                send_wait = 0
+            } else {
+                if act_kind != 1 && act_kind != 3 { send_failed(&dir, &send_item, &snd_chat, act_kind, &send_text) }
+                say("send_note", snd_problem)
+            }
+        }
+        go_none = text_bytes("")
+        f_pass = text_bytes("wa-media-want.txt")
+        pass_path = card_path(&dir, &f_pass)
+        if logged_in && Fs::exists(as_text(&pass_path)) {
+            _pw = Fs::removeFile(as_text(&pass_path))
+            pass_ask = media_pass_iq()
+            pass_sealed = seal(&enc_key, write_n, &go_none, &pass_ask)
+            write_n = write_n + 1
+            pass_frame = frame(&pass_sealed, 0)
+            pass__s = send(ws, &pass_frame)
+        }
+        if have_devices {
+            // The devices are known: next, keys for those without an open session.
+            have_devices = false
+            if act_kind == 13 {
+                send_stage = 0
+            } else if send_room.len() > 0 {
+                keys_left = room_ready(&dir, &send_room, &send_devices)
+                mut room_log = text_bytes("room devices=")
+                num(&mut room_log, line_total(&send_devices))
+                append_text(&mut room_log, " new=")
+                num(&mut room_log, line_total(&keys_left))
+                append_text(&mut room_log, " pairs=")
+                num(&mut room_log, line_total(&send_pairs))
+                dlog(&mut dbg, &log_path, &room_log)
+                keys_got.truncate(0)
+                keys_next = true
+            } else {
+                if act_kind == 9 {
+                    send_devices = part(&send_peer, 0, send_peer.len())
+                    send_devices.push(10)
+                }
+                key_from = without_chain(&dir, &send_devices)
+                if key_from.len() == 0 {
+                    snd_ready = true
+                    snd_keys = text_bytes("")
+                } else {
+                    snd_ask2 = prekey_iq(&key_from, &send_peer, send_lid)
+                    snd_ask2_sealed = seal(&enc_key, write_n, &go_none, &snd_ask2)
+                    write_n = write_n + 1
+                    snd_ask2_frame = frame(&snd_ask2_sealed, 0)
+                    snd__a2 = send(ws, &snd_ask2_frame)
+                    send_stage = 2
+                    send_wait = 0
+                }
+            }
+        }
+        if keys_next {
+            keys_next = false
+            mut room_keys = text_bytes("")
+            while room_keys.len() == 0 && keys_left.len() > 0 {
+                room_some = lines_until(&keys_left, 100)
+                keys_left = part(&keys_left, room_some.len(), keys_left.len())
+                room_keys = room_keys_iq(&room_some, &send_pairs, send_lid)
+            }
+            if room_keys.len() > 0 {
+                room_keys_sealed = seal(&enc_key, write_n, &go_none, &room_keys)
+                write_n = write_n + 1
+                room_keys_frame = frame(&room_keys_sealed, 0)
+                room__k = send(ws, &room_keys_frame)
+                send_stage = 2
+                send_wait = 0
+            } else {
+                snd_ready = true
+                snd_keys = part(&keys_got, 0, keys_got.len())
+            }
+        }
+        if snd_ready {
+            snd_ready = false
+            send_stage = 0
+            snd_send_tree = part(&snd_keys, 0, snd_keys.len())
+            mut snd_out_id = new_message_id()
+            if send_item.len() > 0 && send_mid.len() > 0 { snd_out_id = part(&send_mid, 0, send_mid.len()) }
+            mut act_chat = part(&send_peer, 0, send_peer.len())
+            if send_lid { append_text(&mut act_chat, "@lid") } else { append_text(&mut act_chat, "@s.whatsapp.net") }
+            if send_room.len() > 0 { act_chat = part(&send_room, 0, send_room.len()) }
+            // Authors are named the way the room names people.
+            w_by_lid = text_bytes("@lid")
+            if send_room.len() > 0 && act_by.len() > 0 && ends_with(&act_by, &w_by_lid) != send_lid && hist.len() > 0 {
+                by_other = mapped_jid(&hist, &act_by)
+                if by_other.len() > 0 { act_by = part(&by_other, 0, by_other.len()) }
+            }
+            if act_kind == 4 && act_mine == 1 {
+                act_by = part(&my_user, 0, my_user.len())
+                if send_lid && my_lid.len() > 0 { act_by = user_part(&my_lid) }
+                if send_lid && my_lid.len() > 0 { append_text(&mut act_by, "@lid") } else { append_text(&mut act_by, "@s.whatsapp.net") }
+            }
+            mut act_plain = action_body(act_kind, &act_chat, &send_text, &act_id, act_mine, &act_by, &act_said)
+            if act_kind == 9 { act_plain = part(&gap_plain, 0, gap_plain.len()) }
+            mut me_then = part(&my_user, 0, my_user.len())
+            if send_lid && my_lid.len() > 0 { me_then = user_part(&my_lid) }
+            mut snd_out_node = text_bytes("")
+            if send_room.len() > 0 { snd_out_node = room_message(&snd_send_tree, &dir, &ident_priv, regid, &device_identity, &send_room, send_lid, &send_pairs, &act_plain, &snd_out_id, act_kind) } else { snd_out_node = outgoing(&snd_send_tree, &send_devices, &dir, &ident_priv, regid, &device_identity, &me_then, &send_peer, send_lid, &act_plain, &snd_out_id, act_kind) }
+            if act_kind == 9 {
+                mut gap_log = text_bytes("asked the phone for messages, bytes=")
+                num(&mut gap_log, snd_out_node.len())
+                dlog(&mut dbg, &log_path, &gap_log)
+                if snd_out_node.len() > 0 {
+                    gap_sealed = seal(&enc_key, write_n, &go_none, &snd_out_node)
+                    write_n = write_n + 1
+                    gap_frame = frame(&gap_sealed, 0)
+                    gap__s = send(ws, &gap_frame)
+                }
+            } else if snd_out_node.len() == 0 {
+                send_failed(&dir, &send_item, &send_chat, act_kind, &send_text)
+                say("send_note", "Não enviado: não foi possível obter as chaves do contato.")
+            } else {
+                snd_node_sealed = seal(&enc_key, write_n, &go_none, &snd_out_node)
+                write_n = write_n + 1
+                snd_node_frame = frame(&snd_node_sealed, 0)
+                snd__sm = send(ws, &snd_node_frame)
+                // In the conversation from here on, no longer in the queue.
+                if send_item.len() > 0 { outbox_done(as_text(&dir), &send_item) }
+                mut snd_sl2 = text_bytes("sent bytes=")
+                num(&mut snd_sl2, snd_out_node.len())
+                dlog(&mut dbg, &log_path, &snd_sl2)
+                say("send_note", "")
+                last_out = part(&snd_out_id, 0, snd_out_id.len())
+                sent_log.push(10)
+                append(&mut sent_log, &snd_out_id)
+                sent_log.push(32)
+                snd_log_chat = chat_key(&hist, &send_chat)
+                append(&mut sent_log, &snd_log_chat)
+                snd_out_key = chat_key(&hist, &send_chat)
+                if act_kind == 7 || act_kind == 12 {
+                    if act_kind == 7 {
+                        mut post_at = now_secs()
+                        if server_now > post_at { post_at = server_now }
+                        mut post_me = part(&my_user, 0, my_user.len())
+                        append_text(&mut post_me, "@s.whatsapp.net")
+                        live_proto_add(&dir, &send_chat, post_at, 1, &snd_out_id, &post_me, &act_plain)
+                        say("st_new_text", "")
+                        say("st_new", "0")
+                    } else {
+                        status_gone(&dir, &act_id)
+                        say("sel", "0")
+                    }
+                    if hist.len() > 0 { _pst = publish_tab(&hist, &names, 3, &dir) }
+                } else if act_kind > 0 && act_kind < 4 {
+                    // It changes a message that is already there.
+                    mut act_mark = 82
+                    if act_kind == 2 { act_mark = 69 }
+                    if act_kind == 3 { act_mark = 68 }
+                    change_add(&dir, &act_id, act_mark, &my_user, &send_text)
+                    chat_refresh(&dir, &send_chat)
+                } else {
+                mut snd_stamp_out = 2000000000
+                snd_f_sto = text_bytes("wa-live-stamp.txt")
+                snd_sto_path = card_path(&dir, &snd_f_sto)
+                if Fs::exists(as_text(&snd_sto_path)) {
+                    snd_sto_old = read_file(as_text(&snd_sto_path))
+                    snd_stamp_out = parse_int(&snd_sto_old) + 1
+                }
+                mut snd_sto_txt = text_bytes("")
+                num(&mut snd_sto_txt, snd_stamp_out)
+                write_vec(&snd_sto_path, &snd_sto_txt)
+                snd_nobody = text_bytes("")
+                live_put(&dir, &snd_out_key, snd_stamp_out, 0, 1, &send_text, &snd_nobody)
+                time_put(&dir, &snd_out_key, now_secs())
+                mut sent_time = now_secs()
+                if server_now > 0 { sent_time = server_now }
+                live_msg_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &send_text)
+                if server_now > 0 { live_proto_add(&dir, &snd_out_key, server_now, 1, &snd_out_id, &snd_nobody, &act_plain) }
+                if hist.len() > 0 {
+                    publish_open(&hist, &names, &dir)
+                }
+                mut snd_rev_out = 1
+                snd_f_rv = text_bytes("wa-chat-rev.txt")
+                snd_rv_path = card_path(&dir, &snd_f_rv)
+                if Fs::exists(as_text(&snd_rv_path)) {
+                    snd_rv_old = read_file(as_text(&snd_rv_path))
+                    snd_rev_out = parse_int(&snd_rv_old) + 1
+                }
+                mut snd_rv_txt = text_bytes("")
+                num(&mut snd_rv_txt, snd_rev_out)
+                write_vec(&snd_rv_path, &snd_rv_txt)
+                say("chat_rev", as_text(&snd_rv_txt))
+                }
+            }
+        }
         if send_stage > 0 {
             send_wait = send_wait + 1
             if send_stage == 2 && send_room.len() > 0 && send_wait > 20 {
@@ -13827,8 +14404,8 @@ func main() {
             }
             if send_wait > 60 {
                 send_stage = 0
-                if act_kind != 9 && act_kind != 11 {
-                    give_back(act_kind, &send_text)
+                if act_kind != 9 && act_kind != 11 && act_kind != 13 {
+                    send_failed(&dir, &send_item, &send_chat, act_kind, &send_text)
                     say("send_note", "Não enviado: o WhatsApp não respondeu.")
                 }
             }
@@ -13918,6 +14495,36 @@ func main() {
                             send_wait = 0
                         }
                     }
+                }
+            }
+            // The devices of the chat that is open, before anything is written there.
+            warm_mark = kept_text(&dir, "wa-sel.txt")
+            warm_chat = word_at(&warm_mark, 2)
+            if send_stage == 0 && inf_tick > 6 && warm_chat.len() > 0 && same(&warm_chat, &warm_for) == 0 && hist.len() > 0 && my_lid.len() > 0 {
+                warm_for = part(&warm_chat, 0, warm_chat.len())
+                mut warm_to = part(&warm_chat, 0, warm_chat.len())
+                w_warm_lid = text_bytes("@lid")
+                w_warm_pn = text_bytes("@s.whatsapp.net")
+                if ends_with(&warm_to, &w_warm_pn) {
+                    warm_other = mapped_jid(&hist, &warm_to)
+                    if ends_with(&warm_other, &w_warm_lid) { warm_to = part(&warm_other, 0, warm_other.len()) }
+                }
+                warm_had = devs_get(&dir, &warm_to, 3600)
+                if warm_had.len() == 0 && (ends_with(&warm_to, &w_warm_lid) || ends_with(&warm_to, &w_warm_pn)) {
+                    act_kind = 13
+                    send_item = text_bytes("")
+                    send_lid = ends_with(&warm_to, &w_warm_lid)
+                    send_peer = user_part(&warm_to)
+                    mut warm_me = part(&my_user, 0, my_user.len())
+                    if send_lid { warm_me = user_part(&my_lid) }
+                    warm_ask = usync_iq(&send_peer, send_lid, &warm_me)
+                    warm_as = seal(&enc_key, write_n, &inf_none, &warm_ask)
+                    write_n = write_n + 1
+                    warm_af = frame(&warm_as, 0)
+                    warm__a = send(ws, &warm_af)
+                    send_room.truncate(0)
+                    send_stage = 1
+                    send_wait = 0
                 }
             }
             stk_f_want = text_bytes("wa-stk-want.txt")
@@ -14213,128 +14820,6 @@ func main() {
                 act_kind = 11
                 send_stage = 21
                 send_wait = 0
-            }
-        }
-        snd_f_box = text_bytes("wa-outbox.txt")
-        snd_box_path = card_path(&dir, &snd_f_box)
-        if logged_in && send_stage == 0 && Fs::exists(as_text(&snd_box_path)) {
-            snd_queued = read_file(as_text(&snd_box_path))
-            _snd_rm = Fs::removeFile(as_text(&snd_box_path))
-            mut snd_cut = 0
-            while snd_cut < snd_queued.len() && snd_queued[snd_cut] != 10 { snd_cut = snd_cut + 1 }
-            // "row", or "row action slot" for what the message menu asked.
-            snd_head = part(&snd_queued, 0, snd_cut)
-            snd_want = word_at(&snd_head, 0)
-            act_name = word_at(&snd_head, 1)
-            act_kind = action_code(&act_name)
-            act_id = text_bytes("")
-            if act_kind == 6 {
-                act_id = word_at(&snd_head, 2)
-                act_mine = 0
-                act_feed = status_feed(&dir)
-                act_said = status_message(&act_feed, &act_id)
-            } else if act_kind == 7 || act_kind == 12 {
-                act_id = word_at(&snd_head, 2)
-                act_mine = 1
-                act_by = text_bytes("")
-            } else if act_kind == 8 || act_kind == 10 {
-                act_by = text_bytes("")
-                act_id = word_at(&snd_head, 2)
-                act_mine = 0
-                if act_kind == 8 { act_said = sticker_message(&dir, &act_id) } else { act_said = gif_message(&dir, &act_id) }
-                if act_said.len() == 0 { act_id = text_bytes("") }
-            } else if act_kind > 0 {
-                act_slot = word_at(&snd_head, 2)
-                act_f = text_bytes("wa-slots.txt")
-                act_p = card_path(&dir, &act_f)
-                if Fs::exists(as_text(&act_p)) {
-                    act_all = read_file(as_text(&act_p))
-                    act_line = line_at(&act_all, parse_int(&act_slot) - 1)
-                    act_id = tab_field(&act_line, 1)
-                    act_m = tab_field(&act_line, 2)
-                    act_mine = parse_int(&act_m)
-                    act_by = tab_field(&act_line, 3)
-                    act_said = tab_field(&act_line, 5)
-                }
-            }
-            // wa-sel.txt is "tab row jid"; it has to describe the row that was on screen.
-            mut snd_chat = text_bytes("")
-            mut snd_opened = -1
-            f_sel_s = text_bytes("wa-sel.txt")
-            snd_sel_s = card_path(&dir, &f_sel_s)
-            if Fs::exists(as_text(&snd_sel_s)) {
-                snd_mark_s = read_file(as_text(&snd_sel_s))
-                if snd_mark_s.len() > 4 {
-                    mut snd_end = 2
-                    while snd_end < snd_mark_s.len() && snd_mark_s[snd_end] != 32 { snd_end = snd_end + 1 }
-                    snd_row = part(&snd_mark_s, 2, snd_end)
-                    snd_opened = parse_int(&snd_row)
-                    if snd_mark_s[0] == 49 { snd_opened = snd_opened + 100 }
-                    snd_chat = part(&snd_mark_s, snd_end + 1, snd_mark_s.len())
-                }
-            }
-            send_text = part(&snd_queued, snd_cut + 1, snd_queued.len())
-            if act_kind == 8 { send_text = text_bytes("Figurinha") }
-            if act_kind == 10 { send_text = text_bytes("GIF") }
-            if act_kind == 6 { act_by = part(&snd_chat, 0, snd_chat.len()) }
-            if act_kind == 7 || act_kind == 12 {
-                snd_chat = text_bytes("status@broadcast")
-                snd_opened = parse_int(&snd_want)
-            }
-            w_snd_cast = text_bytes("status@broadcast")
-            mut snd_problem = ""
-            if snd_chat.len() == 0 { snd_problem = "Abra uma conversa antes de enviar." }
-            if snd_opened != parse_int(&snd_want) { snd_problem = "A conversa ainda está abrindo. Envie de novo." }
-            if device_identity.len() == 0 { snd_problem = "Para enviar, remova este aparelho no celular e leia o QR de novo." }
-            if act_kind == 7 && send_text.len() == 0 { snd_problem = "Escreva algo para publicar." }
-            if act_kind > 0 && act_id.len() == 0 { snd_problem = "Essa mensagem não pode ser alterada." }
-            if act_kind == 5 && act_id.len() > 0 && snd_chat.len() > 0 {
-                // Only this app stops showing it.
-                change_add(&dir, &act_id, 72, &my_user, &act_name)
-                chat_refresh(&dir, &snd_chat)
-            } else if snd_problem == "" && (jid_is_group(&snd_chat) || same(&snd_chat, &w_snd_cast) == 1) {
-                send_chat = part(&snd_chat, 0, snd_chat.len())
-                send_room = part(&snd_chat, 0, snd_chat.len())
-                mut who_ask = text_bytes("")
-                if jid_is_group(&snd_chat) {
-                    w_gs = text_bytes("mui-gs")
-                    who_ask = group_iq(&w_gs, &snd_chat)
-                    send_stage = 11
-                } else {
-                    who_ask = privacy_iq()
-                    send_stage = 12
-                }
-                send_wait = 0
-                who_none = text_bytes("")
-                who_sealed = seal(&enc_key, write_n, &who_none, &who_ask)
-                write_n = write_n + 1
-                who_frame = frame(&who_sealed, 0)
-                who__s = send(ws, &who_frame)
-            } else if snd_problem == "" {
-                send_chat = part(&snd_chat, 0, snd_chat.len())
-                mut snd_target = part(&snd_chat, 0, snd_chat.len())
-                snd_w_lid_s = text_bytes("@lid")
-                // Accounts go by their internal number: the server refuses key requests by phone number.
-                if !ends_with(&snd_target, &snd_w_lid_s) && hist.len() > 0 && my_lid.len() > 0 {
-                    snd_other = mapped_jid(&hist, &snd_target)
-                    if ends_with(&snd_other, &snd_w_lid_s) { snd_target = part(&snd_other, 0, snd_other.len()) }
-                }
-                send_lid = ends_with(&snd_target, &snd_w_lid_s)
-                send_peer = user_part(&snd_target)
-                mut snd_me = part(&my_user, 0, my_user.len())
-                if send_lid && my_lid.len() > 0 { snd_me = user_part(&my_lid) }
-                snd_ask = usync_iq(&send_peer, send_lid, &snd_me)
-                mut snd_none = text_bytes("")
-                snd_ask_sealed = seal(&enc_key, write_n, &snd_none, &snd_ask)
-                write_n = write_n + 1
-                snd_ask_frame = frame(&snd_ask_sealed, 0)
-                snd__aq = send(ws, &snd_ask_frame)
-                send_room.truncate(0)
-                send_stage = 1
-                send_wait = 0
-            } else {
-                if act_kind != 1 && act_kind != 3 { give_back(act_kind, &send_text) }
-                say("send_note", snd_problem)
             }
         }
         // Each incoming frame moves the bar; ~1.5 s of quiet means the server backlog is in.

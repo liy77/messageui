@@ -7,8 +7,7 @@
 // Output alternates between wall-a.png and wall-b.png so the new path always
 // differs from the one on screen (decoded images are cached by path).
 
-import { Buffer } from @buffer
-import { env_get_into } from @io
+import { append, text_bytes, as_text, parse_int, env_bytes } from bytes
 import { Image } from @image
 
 func void say(name: &str, value: &str) {
@@ -20,59 +19,8 @@ func void fail(msg: &str) {
     say("wall_msg", msg)
 }
 
-func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    if n > 0 {
-        return b.slice(0, n).toBytes()
-    }
-    return []
-}
-
-func Vec<int> text_bytes(s: &str) {
-    mut out = []
-    mut i = 0
-    while i < s.byte_len() {
-        out.push(s.byte_at(i))
-        i = i + 1
-    }
-    return out
-}
-
-func void append(dst: &mut Vec<int>, src: &Vec<int>) {
-    mut i = 0
-    while i < src.len() {
-        dst.push(src[i])
-        i = i + 1
-    }
-}
-
-func int parse_int(v: &Vec<int>) {
-    mut n = 0
-    mut i = 0
-    while i < v.len() {
-        c = v[i]
-        if c >= 48 && c <= 57 {
-            n = n * 10 + (c - 48)
-        }
-        i = i + 1
-    }
-    return n
-}
-
 func bool ends_with_a(v: &Vec<int>) {
     return v.len() >= 5 && v[v.len() - 5] == 97
-}
-
-func str as_text(v: &Vec<int>) {
-    mut c = []
-    mut i = 0
-    while i < v.len() {
-        c.push(v[i])
-        i = i + 1
-    }
-    b = Buffer::fromBytes(c)
-    return b.toString()
 }
 
 func void hex2(out: &mut Vec<int>, v: int) {

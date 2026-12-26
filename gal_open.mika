@@ -1,46 +1,7 @@
 // Opens what was tapped in "Mídia, links e docs": 1-24 a photo or video, 101-112 a
 // link, 201-212 a document.
-import { Buffer } from @buffer
-import { env_get_into } from @io
-import { Command, Child } from @process
-
-func str env_text(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    mut out = ""
-    if n > 0 {
-        piece = b.slice(0, n)
-        out = piece.toString()
-        piece.free()
-    }
-    b.free()
-    return out
-}
-
-func Vec<int> vec_of(b: Buffer) {
-    out = b.toBytes()
-    b.free()
-    return out
-}
-
-func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(4096)
-    n = env_get_into(name, b)
-    mut out = []
-    if n > 0 { out = vec_of(b.slice(0, n)) }
-    b.free()
-    return out
-}
-
-func Vec<int> text_bytes(value: &str) {
-    mut out = []
-    mut i = 0
-    while i < value.byte_len() {
-        out.push(value.byte_at(i))
-        i = i + 1
-    }
-    return out
-}
+import { env_text, env_bytes, text_bytes } from bytes
+import { Command } from @process
 
 // Whether v begins (at_end false) or ends (at_end true) with mark, ignoring ASCII case.
 func bool edge_is(v: &Vec<int>, mark: &Vec<int>, at_end: bool) {

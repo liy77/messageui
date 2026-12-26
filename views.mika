@@ -1,0 +1,94 @@
+// The last picture of each chat, so opening it again shows its messages at once. What the
+// history says now replaces it a moment later.
+//
+// One file per chat, <dir>/wa-v-<chat in hex>.bin: the lines for the interface, a zero byte,
+// what the right-click menu acts on, a zero byte, and where each reply points.
+import { text_bytes, append, append_text, part, hex, buf, as_text, read_file } from bytes
+import { Fs } from @io
+
+// Texts printed at once stay under the 64 KB a text may have.
+func int view_chunk()
+    ensures { result > 0 && result < 65536 }
+{ return 30000 }
+
+func Vec<int> view_path(dir: &Vec<int>, chat: &Vec<int>)
+    requires { chat.len() > 0 }
+    ensures { result.len() > dir.len() }
+{
+    mut path = part(dir, 0, dir.len())
+    append_text(&mut path, "/wa-v-")
+    name = hex(chat)
+    append(&mut path, &name)
+    append_text(&mut path, ".bin")
+    return path
+}
+
+func void put_file(path: &Vec<int>, data: &Vec<int>) {
+    raw = buf(data)
+    _w = Fs::writeBytes(as_text(path), raw)
+    raw.free()
+}
+
+// First zero byte at or after `from`, or the length of `v`.
+func int zero_at(v: &Vec<int>, from: int)
+    requires { from >= 0 }
+    ensures { result >= from }
+{
+    mut i = from
+    while i < v.len() && v[i] != 0 { i = i + 1 }
+    return i
+}
+
+// Prints whole lines of `v` before `end`, a chunk at a time.
+func void print_lines(v: &Vec<int>, end: int)
+    requires { end >= 0 }
+{
+    mut from = 0
+    while from < end {
+        mut to = from + view_chunk()
+        if to >= end {
+            to = end
+        } else {
+            while to > from && v[to] != 10 { to = to - 1 }
+            // One line longer than a chunk cannot be split.
+            if to == from { return }
+        }
+        some = part(v, from, to)
+        println(as_text(&some))
+        from = to + 1
+    }
+}
+
+// Prints the kept picture of a chat, inside the block the caller opened. False when there is none.
+pub func bool view_show(dir: &Vec<int>, chat: &Vec<int>, slots_path: &Vec<int>, quotes_path: &Vec<int>)
+    requires { dir.len() > 0 }
+{
+    if chat.len() == 0 { return false }
+    path = view_path(dir, chat)
+    if !Fs::exists(as_text(&path)) { return false }
+    all = read_file(as_text(&path))
+    lines_end = zero_at(&all, 0)
+    if lines_end == 0 || lines_end >= all.len() { return false }
+    slots_end = zero_at(&all, lines_end + 1)
+    if slots_end >= all.len() { return false }
+    print_lines(&all, lines_end)
+    slots = part(&all, lines_end + 1, slots_end)
+    put_file(slots_path, &slots)
+    quotes = part(&all, slots_end + 1, all.len())
+    put_file(quotes_path, &quotes)
+    return true
+}
+
+// Keeps what a chat shows now. `lines` holds "SET name value" lines without the last line end.
+pub func void view_keep(dir: &Vec<int>, chat: &Vec<int>, lines: &Vec<int>, slots: &Vec<int>, quotes: &Vec<int>)
+    requires { dir.len() > 0 }
+{
+    if chat.len() == 0 || lines.len() == 0 { return }
+    mut all = part(lines, 0, lines.len())
+    all.push(0)
+    append(&mut all, slots)
+    all.push(0)
+    append(&mut all, quotes)
+    path = view_path(dir, chat)
+    put_file(&path, &all)
+}

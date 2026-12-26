@@ -1,0 +1,173 @@
+// Protocol buffers, as far as WhatsApp's messages need them.
+import { append, part } from bytes
+
+// Adds a number in base 128, lowest group first.
+pub func void varint(out: &mut Vec<int>, value: int)
+    requires { value >= 0 }
+{
+    mut n = value
+    while n >= 128 {
+        out.push(n % 128 + 128)
+        n = n / 128
+    }
+    out.push(n)
+}
+
+// Adds a text, bytes or message field; an empty one is written too.
+pub func void pb_bytes(out: &mut Vec<int>, field: int, data: &Vec<int>)
+    requires { field > 0 }
+{
+    varint(out, field * 8 + 2)
+    varint(out, data.len())
+    append(out, data)
+}
+
+// Adds a number field.
+pub func void pb_var(out: &mut Vec<int>, field: int, value: int)
+    requires { field > 0 && value >= 0 }
+{
+    varint(out, field * 8)
+    varint(out, value)
+}
+
+// Reads a varint at pos; returns value * 65536 + bytes used (values here stay small).
+pub func int read_varint(v: &Vec<int>, pos: int)
+    requires { pos >= 0 }
+    ensures { result >= -1 }
+{
+    mut value = 0
+    mut mul = 1
+    mut i = pos
+    while i < v.len() {
+        b = v[i]
+        // Minus one and other 64-bit values do not fit beside the length: they read as "huge".
+        if i - pos < 6 {
+            value = value + (b % 128) * mul
+            mul = mul * 128
+        } else if b % 128 > 0 {
+            value = 70368744177663
+        }
+        i = i + 1
+        if b < 128 { return value * 65536 + (i - pos) }
+    }
+    return -1
+}
+
+// Length-delimited field `field` of a protobuf message, or empty.
+pub func Vec<int> pb_find(v: &Vec<int>, field: int)
+    requires { field > 0 }
+    ensures { result.len() <= v.len() }
+{
+    mut pos = 0
+    while pos < v.len() {
+        r = read_varint(v, pos)
+        if r < 0 { break }
+        key = r / 65536
+        pos = pos + r % 65536
+        wire = key % 8
+        if wire == 0 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            pos = pos + r2 % 65536
+        } else if wire == 2 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { break }
+            len = r2 / 65536
+            pos = pos + r2 % 65536
+            if key / 8 == field { return part(v, pos, pos + len) }
+            pos = pos + len
+        } else if wire == 5 {
+            pos = pos + 4
+        } else if wire == 1 {
+            pos = pos + 8
+        } else {
+            break
+        }
+    }
+    mut none = []
+    return none
+}
+
+// The number in field `field`, or -1.
+pub func int pb_find_var(v: &Vec<int>, field: int)
+    requires { field > 0 }
+    ensures { result >= -1 }
+{
+    mut pos = 0
+    while pos < v.len() {
+        r = read_varint(v, pos)
+        if r < 0 { return -1 }
+        key = r / 65536
+        pos = pos + r % 65536
+        wire = key % 8
+        if wire == 0 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { return -1 }
+            if key / 8 == field { return r2 / 65536 }
+            pos = pos + r2 % 65536
+        } else if wire == 2 {
+            r2 = read_varint(v, pos)
+            if r2 < 0 { return -1 }
+            pos = pos + r2 % 65536 + r2 / 65536
+        } else if wire == 5 {
+            pos = pos + 4
+        } else if wire == 1 {
+            pos = pos + 8
+        } else {
+            return -1
+        }
+    }
+    return -1
+}
+
+// Field at pos inside v[..end]: [field, wire, value or data start, data end, next pos],
+// or empty when the message ends or is malformed.
+pub func Vec<int> pb_next(v: &Vec<int>, pos: int, end: int)
+    requires { pos >= 0 && end <= v.len() }
+    ensures { result.len() == 0 || result.len() == 5 }
+{
+    mut none = []
+    if pos >= end { return none }
+    r = read_varint(v, pos)
+    if r < 0 { return none }
+    key = r / 65536
+    mut p = pos + r % 65536
+    wire = key % 8
+    mut out = []
+    out.push(key / 8)
+    out.push(wire)
+    if wire == 0 {
+        r2 = read_varint(v, p)
+        if r2 < 0 { return none }
+        p = p + r2 % 65536
+        out.push(r2 / 65536)
+        out.push(p)
+    } else if wire == 2 {
+        r2 = read_varint(v, p)
+        if r2 < 0 { return none }
+        start = p + r2 % 65536
+        p = start + r2 / 65536
+        if p > end { return none }
+        out.push(start)
+        out.push(p)
+    } else if wire == 5 {
+        out.push(p)
+        p = p + 4
+        out.push(p)
+    } else if wire == 1 {
+        out.push(p)
+        p = p + 8
+        out.push(p)
+    } else {
+        return none
+    }
+    out.push(p)
+    return out
+}
+
+// Like pb_bytes, but leaves out a field without content.
+pub func void pb_put(out: &mut Vec<int>, field: int, data: &Vec<int>)
+    requires { field > 0 }
+{
+    if data.len() > 0 { pb_bytes(out, field, data) }
+}

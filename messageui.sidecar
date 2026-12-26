@@ -17,7 +17,8 @@ emoji_tab(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services
 stk_pg(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
 gif_pg(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
 stk_rev(emoji_open, emoji_tab, stk_pg, gif_pg, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
-send_n(send_n, draft, wa_slot, account, sel, pend_act, pend_slot): mikasa run --services send_msg.mika
+send_n@(send_n, snd_at, snd_text, snd_act, snd_slot, snd_once, fx_n, fx_src, fx_rm, wa_slot, account, sel, out_n, out_i, out_do): mikasa run --services --timeout-seconds 0 send_msg.mika
+up_n@(up_n, wa_slot): mikasa run --services --timeout-seconds 0 media_up.mika
 gal_n(gal_n, gal_i, gp1, gv1, gp2, gv2, gp3, gv3, gp4, gv4, gp5, gv5, gp6, gv6, gp7, gv7, gp8, gv8, gp9, gv9, gp10, gv10, gp11, gv11, gp12, gv12, gp13, gv13, gp14, gv14, gp15, gv15, gp16, gv16, gp17, gv17, gp18, gv18, gp19, gv19, gp20, gv20, gp21, gv21, gp22, gv22, gp23, gv23, gp24, gv24, gl1, gd1, gl2, gd2, gl3, gd3, gl4, gd4, gl5, gd5, gl6, gd6, gl7, gd7, gl8, gd8, gl9, gd9, gl10, gd10, gl11, gd11, gl12, gd12): mikasa run --services gal_open.mika
 act_n(act_n, act, act_emoji, menu_i, wa_slot, sel, mt1, mt2, mt3, mt4, mt5, mt6, mt7, mt8, mt9, mt10, mt11, mt12, mt13, mt14, mt15, mt16, mt17, mt18, mt19, mt20, mt21, mt22, mt23, mt24, mt25, mt26, mt27, mt28, mt29, mt30): mikasa run --services act_msg.mika
 ch_n(ch_n, ch_act, cm_k, cm_tab, cm_name, ls_new, wa_slot): mikasa run --services chat_act.mika

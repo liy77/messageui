@@ -1,22 +1,7 @@
 // Filters the chat list by the sidebar search. Prints SET wfN / afN (1 visible)
 // and search_miss. Empty query shows every row.
+import { env_bytes } from bytes
 import { Buffer } from @buffer
-import { env_get_into } from @io
-
-func Vec<int> vec_of(b: Buffer) {
-    out = b.toBytes()
-    b.free()
-    return out
-}
-
-func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(512)
-    n = env_get_into(name, b)
-    mut out = []
-    if n > 0 { out = vec_of(b.slice(0, n)) }
-    b.free()
-    return out
-}
 
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
