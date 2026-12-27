@@ -3284,8 +3284,8 @@ func Vec<int> live_pick(all: &Vec<int>, jid: &Vec<int>, mapped: &Vec<int>) {
     return best
 }
 
-// Keeps when a chat last had a message, as "T:jid<TAB>seconds".
-// Saves a downloaded profile photo where the lists look for it.
+// Saves a downloaded profile photo where the lists look for it. When it is another photo than
+// the one kept, the large one of before goes away, so it is asked for again.
 func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>) {
     if jid.len() == 0 || data.len() < 32 { return false }
     file = pic_path(dir, jid)
@@ -3293,9 +3293,17 @@ func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>) {
     tail = text_bytes(".jpg")
     append(&mut jpg, &tail)
     write_vec(&jpg, data)
+    mut before = text_bytes("")
+    if Fs::exists(as_text(&file)) { before = read_file(as_text(&file)) }
     _made = photo_png(as_text(&jpg), as_text(&file))
     _gone = Fs::remove_file(as_text(&jpg))
-    return Fs::exists(as_text(&file))
+    if !Fs::exists(as_text(&file)) { return false }
+    if before.len() > 0 {
+        after = read_file(as_text(&file))
+        large = big_pic_path(dir, jid)
+        if same(&before, &after) == 0 && Fs::exists(as_text(&large)) { _old = Fs::remove_file(as_text(&large)) }
+    }
+    return true
 }
 
 // The first person or group in a tab's saved rows without a photo that was not asked for yet.
