@@ -353,7 +353,11 @@ func void main() {
                     rm_v = value(&block, "fx_rm")
                     if rm_v.len() == 0 {
                         picked = value(&block, "fx_src")
-                        if picked.len() > 0 { take_files(&mut ready, &picked, dir) }
+                        if picked.len() > 0 {
+                            // The pass to upload them is here by the time they are sent.
+                            _w2 = Fs::write_text(dir + "/wa-media-want.txt", "1")
+                            take_files(&mut ready, &picked, dir)
+                        }
                     } else {
                         mut left = text_bytes("")
                         total = line_count(&ready)

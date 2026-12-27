@@ -1974,6 +1974,24 @@ func Vec<int> stars_now(dir: &Vec<int>) {
     return out
 }
 
+// The favourites of one chat, which the account may name by either address.
+func Vec<int> stars_of(stars: &Vec<int>, hs: &Vec<int>, jid: &Vec<int>) {
+    mut out = text_bytes("")
+    other = mapped_jid(hs, jid)
+    total = line_total(stars)
+    mut i = 0
+    while i < total {
+        line = line_at(stars, i)
+        i = i + 1
+        chat = tab_field(&line, 1)
+        if same(&chat, jid) == 1 || other.len() > 0 && same(&chat, &other) == 1 {
+            append(&mut out, &line)
+            out.push(10)
+        }
+    }
+    return out
+}
+
 // Favourites found in the history on disk (wa-star-old.bin) that belong to a chat, by either address.
 func Vec<int> star_old(all: &Vec<int>, chat: &Vec<int>, jid: &Vec<int>) {
     mut out = text_bytes("")
@@ -2012,7 +2030,10 @@ func int star_time(dir: &Vec<int>, id: &Vec<int>) {
 
 // The favourite messages, newest first, with their chats. Which message each row is goes to wa-star-rows.txt.
 func Vec<int> star_rows(hs: &Vec<int>, names: &Vec<int>, max: int, dir: &Vec<int>) {
-    stars = stars_now(dir)
+    mut stars = stars_now(dir)
+    // Only those of one chat, when they were asked for in its details.
+    only = kept_text(dir, "wa-star-of.txt")
+    if only.len() > 0 { stars = stars_of(&stars, hs, &only) }
     old_stars = kept_text(dir, "wa-star-old.bin")
     total = line_total(&stars)
     // "id TAB chat TAB text", with the time of each beside it.
@@ -3224,23 +3245,14 @@ func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>) {
 
 // The first person or group in a tab's saved rows without a photo that was not asked for yet.
 // Someone in the open group whose photo is not here yet ("jid" per line).
-func Vec<int> face_missing(dir: &Vec<int>, tried: &Vec<int>) {
+func Vec<int> face_missing(dir: &Vec<int>, tried: &Vec<int>, sure: &Vec<int>) {
     all = kept_text(dir, "wa-faceless.txt")
     total = line_total(&all)
     mut i = 0
     while i < total {
         jid = line_at(&all, i)
         file = pic_path(dir, &jid)
-        if jid.len() > 4 && !Fs::exists(as_text(&file)) {
-            mark = bytes_hash(&jid)
-            mut asked = false
-            mut t = 0
-            while t < tried.len() {
-                if tried[t] == mark { asked = true }
-                t = t + 1
-            }
-            if !asked { return jid }
-        }
+        if jid.len() > 4 && !was_tried(tried, &jid) && (!Fs::exists(as_text(&file)) || !in_lines(sure, &jid)) { return jid }
         i = i + 1
     }
     return text_bytes("")
@@ -3266,7 +3278,67 @@ func void face_show(dir: &Vec<int>, jid: &Vec<int>) {
     }
 }
 
-func Vec<int> photo_missing(dir: &Vec<int>, tab: int, tried: &Vec<int>) {
+// The id of a question about someone says who: an answer may come after another question was made.
+func Vec<int> ask_id(head: str, jid: &Vec<int>) {
+    mut out = text_bytes(head)
+    append(&mut out, jid)
+    return out
+}
+
+// Who a question with this kind of id was about, or empty for any other id.
+func Vec<int> asked_who(id: &Vec<int>, head: str) {
+    mark = text_bytes(head)
+    if !starts_with(id, &mark) { return text_bytes("") }
+    return part(id, mark.len(), id.len())
+}
+
+// Photos known to be of the right person, asked again after three days: "jid TAB day" lines.
+func Vec<int> photos_sure(dir: &Vec<int>) {
+    all = kept_text(dir, "wa-pic-ok.txt")
+    total = line_total(&all)
+    today = now_secs() / 86400
+    mut out = text_bytes("\n")
+    mut i = 0
+    while i < total {
+        line = line_at(&all, i)
+        i = i + 1
+        day = tab_field(&line, 1)
+        if parse_int(&day) + 3 <= today { continue }
+        who = tab_field(&line, 0)
+        append(&mut out, &who)
+        out.push(10)
+    }
+    return out
+}
+
+func void photo_is_sure(dir: &Vec<int>, who: &Vec<int>) {
+    mut line = part(who, 0, who.len())
+    line.push(9)
+    num(&mut line, now_secs() / 86400)
+    line.push(10)
+    f = text_bytes("wa-pic-ok.txt")
+    path = card_path(dir, &f)
+    append_vec(&path, &line)
+}
+
+func bool in_lines(all: &Vec<int>, one: &Vec<int>) {
+    mut mark = [10]
+    append(&mut mark, one)
+    mark.push(10)
+    return has_bytes(all, &mark)
+}
+
+func bool was_tried(tried: &Vec<int>, jid: &Vec<int>) {
+    mark = bytes_hash(jid)
+    mut i = 0
+    while i < tried.len() {
+        if tried[i] == mark { return true }
+        i = i + 1
+    }
+    return false
+}
+
+func Vec<int> photo_missing(dir: &Vec<int>, tab: int, tried: &Vec<int>, sure: &Vec<int>) {
     path = rows_path(dir, tab)
     if !Fs::exists(as_text(&path)) { return text_bytes("") }
     rows = read_file(as_text(&path))
@@ -3274,16 +3346,7 @@ func Vec<int> photo_missing(dir: &Vec<int>, tab: int, tried: &Vec<int>) {
     while k <= rows[0] {
         jid = row_get(&rows, k, 2)
         file = pic_path(dir, &jid)
-        if jid.len() > 4 && !Fs::exists(as_text(&file)) {
-            mark = bytes_hash(&jid)
-            mut asked = false
-            mut i = 0
-            while i < tried.len() {
-                if tried[i] == mark { asked = true }
-                i = i + 1
-            }
-            if !asked { return jid }
-        }
+        if jid.len() > 4 && !was_tried(tried, &jid) && (!Fs::exists(as_text(&file)) || !in_lines(sure, &jid)) { return jid }
         k = k + 1
     }
     return text_bytes("")
@@ -3813,24 +3876,33 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
 }
 
 // Message wrappers (ephemeral 40, view-once 37/55/59, document with caption 53) hold the real Message in field 1.
+// The fields of a message that hold another message: disappearing 40, seen once 37, 55 and 59, a
+// document with words 53, an edit 58, group mentions 62, for a bot 67, an animated (Lottie) sticker 74,
+// a photo of an album 91, a group status 96 and 103, passed on by a bot 104, hidden 118, a sticker with sound 134.
+func bool is_wrap(field: int) {
+    if field == 40 || field == 37 || field == 55 || field == 59 || field == 53 || field == 58 { return true }
+    if field == 62 || field == 67 || field == 74 || field == 91 || field == 96 { return true }
+    return field == 103 || field == 104 || field == 118 || field == 134
+}
+
 func Vec<int> inner_message(m: &Vec<int>) {
     mut cur = part(m, 0, m.len())
     mut depth = 0
     while depth < 4 {
         mut found = false
-        wraps = [40, 37, 55, 59, 53, 58]
-        mut wi = 0
-        while wi < wraps.len() && !found {
-            wrap_box = pb_find(&cur, wraps[wi])
-            if wrap_box.len() > 0 {
-                inner_msg = pb_find(&wrap_box, 1)
-                if inner_msg.len() > 0 {
-                    cur.truncate(0)
-                    append(&mut cur, &inner_msg)
-                    found = true
-                }
+        mut at = 0
+        while at < cur.len() && !found {
+            f = pb_next(&cur, at, cur.len())
+            if f.len() == 0 { break }
+            at = f[4]
+            if f[1] != 2 || !is_wrap(f[0]) { continue }
+            wrap_box = part(&cur, f[2], f[3])
+            inner_msg = pb_find(&wrap_box, 1)
+            if inner_msg.len() > 0 {
+                cur.truncate(0)
+                append(&mut cur, &inner_msg)
+                found = true
             }
-            wi = wi + 1
         }
         if !found { break }
         depth = depth + 1
@@ -4025,8 +4097,12 @@ func Vec<int> preview_png(png: &Vec<int>, bytes: &Vec<int>) {
 }
 
 // Voice notes are Opus in Ogg, which the system player does not open: the same sound as AAC.
-func int audio_clip(ogg: &str, m4a: &str) {
-    ff = Command::new("ffmpeg").arg("-y").arg("-loglevel").arg("error").arg("-i").arg(ogg).arg("-vn").arg("-c:a").arg("aac").arg("-b:a").arg("96k").arg(m4a)
+func int audio_clip(ogg: str, m4a: str, again: int)
+    requires { again >= 0 && again < 10 }
+{
+    mut more = text_bytes("")
+    num(&mut more, again)
+    ff = Command::new("ffmpeg").arg("-y").arg("-loglevel").arg("error").arg("-stream_loop").arg(as_text(&more)).arg("-i").arg(ogg).arg("-vn").arg("-c:a").arg("aac").arg("-b:a").arg("96k").arg(m4a)
     done_ff = ff.output(20000)
     _wf = done_ff.wait(20000)
     _cf = done_ff.close()
@@ -4327,6 +4403,8 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
                 append(&mut thumb_path, &cover)
             }
             secs_txt = length_label(pb_find_var(&vid_msg, 5))
+            // Marked as a GIF by who sent it: it plays in its place.
+            if pb_find_var(&vid_msg, 8) == 1 { secs_txt = text_bytes("GIF") }
             append(&mut vid_path, &vp)
             if !Fs::exists(as_text(&vp)) || !Fs::exists(as_text(&poster)) {
                 append(&mut vid_key, &vid_mk)
@@ -4397,6 +4475,20 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
                 sthumb = pb_find(&stk, 16)
                 if !Fs::exists(as_text(&spng)) && sthumb.len() > 8 { _sp = preview_png(&spng, &sthumb) }
                 if Fs::exists(as_text(&spng)) { append(&mut thumb_path, &spng) }
+            }
+            // Its sound, which starts silent: a voice message inside the sticker.
+            hum = pb_find(&stk, 26)
+            hum_key = pb_find(&hum, 7)
+            hum_dp = pb_find(&hum, 9)
+            if hum_key.len() == 32 && hum_dp.len() > 0 {
+                vid_path = part(&spng, 0, spng.len() - 4)
+                append_text(&mut vid_path, ".m4a")
+                vid_key.truncate(0)
+                vid_dp.truncate(0)
+                if !Fs::exists(as_text(&vid_path)) {
+                    append(&mut vid_key, &hum_key)
+                    append(&mut vid_dp, &hum_dp)
+                }
             }
             w_stk = text_bytes("Figurinha")
             if thumb_path.len() > 0 && same(&text, &w_stk) == 1 { text.truncate(0) }
@@ -5044,12 +5136,16 @@ func int msg_kind(lines: &Vec<int>, at: int) {
     w_aud_mark = text_bytes("/wa-aud-")
     w_stk_mark = text_bytes("/wa-stk-")
     if pic.len() > 0 && find_from(&pic, &w_stk_mark, 0, pic.len()) >= 0 { return 3 }
+    if clip.len() > 0 && find_from(&clip, &w_stk_mark, 0, clip.len()) >= 0 { return 3 }
     if clip.len() == 0 {
         said = msg_field(lines, at, 0)
         if pic.len() == 0 && is_once_label(&said) { return 4 }
         return 0
     }
     if find_from(&clip, &w_aud_mark, 0, clip.len()) >= 0 { return 1 }
+    w_gif_mark = text_bytes("GIF")
+    long = msg_field(lines, at, 11)
+    if same(&long, &w_gif_mark) == 1 { return 5 }
     return 2
 }
 
@@ -5146,6 +5242,7 @@ func void fetch_clips(lines: &Vec<int>, sound: bool) {
     w_vid_info = text_bytes("WhatsApp Video Keys")
     w_aud_info = text_bytes("WhatsApp Audio Keys")
     w_mark = text_bytes("/wa-aud-")
+    w_hum = text_bytes("/wa-stk-")
     places = msg_places(lines)
     mut n = places.len()
     while n > 0 {
@@ -5153,7 +5250,8 @@ func void fetch_clips(lines: &Vec<int>, sound: bool) {
         at = places[n - 1]
         key = msg_field(lines, at, 7)
         file = msg_field(lines, at, 6)
-        voice = file.len() > 0 && find_from(&file, &w_mark, 0, file.len()) >= 0
+        hum = file.len() > 0 && find_from(&file, &w_hum, 0, file.len()) >= 0
+        voice = hum || file.len() > 0 && find_from(&file, &w_mark, 0, file.len()) >= 0
         if key.len() == 32 && file.len() > 0 && voice == sound {
             dp = msg_field(lines, at, 8)
             if voice {
@@ -5164,7 +5262,12 @@ func void fetch_clips(lines: &Vec<int>, sound: bool) {
                     heard = media_open(&key, &dp, &w_aud_info)
                     if heard.len() > 0 { write_vec(&ogg, &heard) }
                 }
-                if Fs::exists(as_text(&ogg)) { _ac = audio_clip(as_text(&ogg), as_text(&file)) }
+                if Fs::exists(as_text(&ogg)) {
+                    // As in WhatsApp, the sound of a sticker is heard three times.
+                    mut again = 0
+                    if hum { again = 2 }
+                    _ac = audio_clip(as_text(&ogg), as_text(&file), again)
+                }
                 if Fs::exists(as_text(&file)) { say_msg_text("mv", n, &file) }
             } else {
                 if !Fs::exists(as_text(&file)) {
@@ -5193,7 +5296,17 @@ func Vec<int> action_body(act: int, chat: &Vec<int>, text: &Vec<int>, about: &Ve
         return out
     }
     if act == 8 {
-        pb_bytes(&mut out, 26, quoted)
+        sound = pb_find(quoted, 26)
+        if sound.len() == 0 {
+            pb_bytes(&mut out, 26, quoted)
+            return out
+        }
+        // One with sound travels inside audioStickerMessage.
+        mut figure = text_bytes("")
+        pb_bytes(&mut figure, 26, quoted)
+        mut box = text_bytes("")
+        pb_bytes(&mut box, 1, &figure)
+        pb_bytes(&mut out, 134, &box)
         return out
     }
     if act == 10 {
@@ -5799,6 +5912,9 @@ func void show_chat(dir: &Vec<int>) {
     at_text.push(32)
     append(&mut at_text, &jid)
     say("chat_at", as_text(&at_text))
+    // The sound of a sticker stays in its chat.
+    shown_was = env_bytes("MUI_SHOWN")
+    if same(&shown_was, &jid) == 0 { say("sk_on", "0") }
     say("sn", as_text(&sel_name))
     sel_ini = initials(&sel_name)
     sel_pic = sender_pic(&hist, dir, &jid)
@@ -6122,6 +6238,12 @@ func void show_chat(dir: &Vec<int>) {
     _sh = env_set_text("MUI_SHOWN", as_text(&jid))
     write_vec(&slots_path, &slots)
     write_vec(&quotes_path, &quotes)
+    if env_text("MUI_TO_END") == "1" {
+        // "Voltar às mais recentes": the newest rows are here, now down to the last of them.
+        _te = env_set_text("MUI_TO_END", "")
+        say("jp_to", "-1")
+        say_count("jp_go", System::monotonic_millis() % 1000000)
+    }
     if going_to.len() == 0 { view_keep(dir, &jid, &drawn, &slots, &quotes) }
     f_faces = text_bytes("wa-faceless.txt")
     faces_path = card_path(dir, &f_faces)
@@ -6771,6 +6893,11 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         key = tag_code(&s)
         value_at = s[0]
         read_string(d, &mut s)
+        // Posts of a status say their type too, for their confirmation.
+        if depth == 0 && tag == 11 && key == 4 {
+            raw_kind = part(d, value_at, s[0])
+            record(out, 43, &raw_kind)
+        }
         // Receipts, notifications and calls: id 40, from 41, participant 42, type 43, recipient 45.
         if depth == 0 && (tag == 7 || tag == 9 || tag == 100) {
             mut ack_kind = 0
@@ -6811,7 +6938,8 @@ func void read_node(d: &Vec<int>, out: &mut Vec<int>, depth: int) {
         if key == 8 && tag == 9 && depth == 0 && s[1] == 3 { record_text(out, 10, &s) }
         if key == 112 && tag == 168 && s[1] == 3 { record_text(out, 14, &s) }
         if key == 26 && tag == 25 && depth == 0 && s[1] == 3 { record_text(out, 17, &s) }
-        if key == 26 && tag == 19 && depth == 0 && s[1] == 3 { record_text(out, 46, &s) }
+        // Posts of a status come as <status>, not as <message>.
+        if key == 26 && (tag == 19 || tag == 11) && depth == 0 && s[1] == 3 { record_text(out, 46, &s) }
         if key == 4 && tag == 29 && s[1] == 1 {
             mut enc_type = []
             enc_type.push(s[2])
@@ -7047,6 +7175,69 @@ func Vec<int> pic_iq(id: &Vec<int>, jid: &Vec<int>) {
     w_prev = text_bytes("preview")
     enc_raw(&mut out, &w_prev)
     return out
+}
+
+// A community gives its photo itself, not the profile service:
+// <iq id xmlns="w:g2" type="get" to=HOME><pictures>
+//   <picture query="url" type="preview" parent_group_jid=HOME/></pictures></iq>
+func Vec<int> home_pic_iq(id: &Vec<int>, jid: &Vec<int>, whole: bool) {
+    mut out = [0, 248, 10, 25, 8]
+    enc_raw(&mut out, id)
+    out.push(22)
+    w_ns = text_bytes("w:g2")
+    enc_raw(&mut out, &w_ns)
+    out.push(4)
+    w_get = text_bytes("get")
+    enc_raw(&mut out, &w_get)
+    out.push(17)
+    enc_jid(&mut out, jid)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(2)
+    w_all = text_bytes("pictures")
+    enc_raw(&mut out, &w_all)
+    out.push(248)
+    out.push(1)
+    out.push(248)
+    out.push(7)
+    w_pic = text_bytes("picture")
+    enc_raw(&mut out, &w_pic)
+    w_query = text_bytes("query")
+    enc_raw(&mut out, &w_query)
+    w_url = text_bytes("url")
+    enc_raw(&mut out, &w_url)
+    out.push(4)
+    mut w_size = text_bytes("preview")
+    if whole { w_size = text_bytes("image") }
+    enc_raw(&mut out, &w_size)
+    w_home = text_bytes("parent_group_jid")
+    enc_raw(&mut out, &w_home)
+    enc_jid(&mut out, jid)
+    return out
+}
+
+// Is this chat the community itself, a "P" line of wa-communities.txt?
+func bool is_home(dir: &Vec<int>, jid: &Vec<int>) {
+    if !jid_is_group(jid) { return false }
+    all = kept_text(dir, "wa-communities.txt")
+    total = line_total(&all)
+    mut i = 0
+    while i < total {
+        line = line_at(&all, i)
+        if line.len() > 2 && line[0] == 80 {
+            home = tab_field(&line, 1)
+            if same(&home, jid) == 1 { return true }
+        }
+        i = i + 1
+    }
+    return false
+}
+
+// The request for the small photo of anyone: a person, a group or a community.
+func Vec<int> photo_ask(dir: &Vec<int>, id: &Vec<int>, jid: &Vec<int>) {
+    if is_home(dir, jid) { return home_pic_iq(id, jid, false) }
+    return pic_iq(id, jid)
 }
 
 // <iq id xmlns="w:g2" type="get" to=GROUP><query request="interactive"/></iq>
@@ -7409,6 +7600,10 @@ func void show_card(dir: &Vec<int>, jid: &Vec<int>, hist: &Vec<int>, row_tab: in
         say("s_grp_h", "Grupos em comum")
     }
     say("sd", as_text(&about))
+    say("sj", as_text(jid))
+    all_stars = stars_now(dir)
+    their_stars = stars_of(&all_stars, hist, jid)
+    say_count("stn", line_total(&their_stars))
     mut grp = []
     mut grp_n = 0
     // Groups without a photo here, as rows, so the connection fetches them.
@@ -7505,7 +7700,8 @@ func void show_card(dir: &Vec<int>, jid: &Vec<int>, hist: &Vec<int>, row_tab: in
     mut grp_txt = text_bytes("")
     num(&mut grp_txt, grp_n)
     say("cg_n", as_text(&grp_txt))
-    grp_file = rows_path(dir, 6)
+    // Not 6, which is the list of favourite messages.
+    grp_file = rows_path(dir, 7)
     if grp_bare[0] > 0 { write_vec(&grp_file, &grp_bare) }
     // Another chat was clicked meanwhile: its panel replaces this one.
     if stdin_pending() > 0 { return }
@@ -7519,7 +7715,7 @@ func void show_card(dir: &Vec<int>, jid: &Vec<int>, hist: &Vec<int>, row_tab: in
         kind_c = msg_kind(&lines, at)
         pic_c = msg_field(&lines, at, 2)
         if kind_c == 3 { figs = figs + 1 }
-        if kind_c == 2 { videos = videos + 1 }
+        if kind_c == 2 || kind_c == 5 { videos = videos + 1 }
         if kind_c == 0 && pic_c.len() > 0 { photos = photos + 1 }
         at = msg_next(&lines, at)
         n = n + 1
@@ -7570,7 +7766,7 @@ func Vec<int> extra_iqs(rows: &Vec<int>, tab: int, dir: &Vec<int>) {
         pp = pic_path(dir, &jid)
         if !Fs::exists(as_text(&pp)) {
             pid = extra_name("mui-pic-", tab, k)
-            node = pic_iq(&pid, &jid)
+            node = photo_ask(dir, &pid, &jid)
             out.push(node.len() / 256)
             out.push(node.len() % 256)
             append(&mut out, &node)
@@ -8974,7 +9170,7 @@ func void show_status(dir: &Vec<int>, hist: &Vec<int>, names: &Vec<int>, rows: &
                 raw = media_open(&m_key, &m_dp, &w_ainfo)
                 if raw.len() > 0 {
                     write_vec(&ogg, &raw)
-                    _ac = audio_clip(as_text(&ogg), as_text(&ready))
+                    _ac = audio_clip(as_text(&ogg), as_text(&ready), 0)
                 }
             }
         }
@@ -9760,15 +9956,18 @@ func Vec<int> hist_receipt(id: &Vec<int>, user: &Vec<int>) {
     return out
 }
 
-// <ack class="message" id=ID to=FROM [participant=P]/>: the server stops redelivering it.
-func Vec<int> message_ack(id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec<int>) {
+// <ack class="message|status" id=ID to=FROM [participant=P] [type=T]/>: the server stops redelivering
+// it. `tag` is the stanza being confirmed: 19 a message, 11 a post of a status, which repeats its type.
+func Vec<int> message_ack(tag: int, id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec<int>, type_raw: &Vec<int>) {
     mut size = 7
     if part_raw.len() > 0 { size = size + 2 }
+    typed = tag == 11 && type_raw.len() > 0
+    if typed { size = size + 2 }
     mut out = [0, 248]
     out.push(size)
     out.push(27)
     out.push(21)
-    out.push(19)
+    if tag == 11 { out.push(11) } else { out.push(19) }
     out.push(8)
     enc_raw(&mut out, id)
     out.push(17)
@@ -9776,6 +9975,10 @@ func Vec<int> message_ack(id: &Vec<int>, from_raw: &Vec<int>, part_raw: &Vec<int
     if part_raw.len() > 0 {
         out.push(5)
         append(&mut out, part_raw)
+    }
+    if typed {
+        out.push(4)
+        append(&mut out, type_raw)
     }
     return out
 }
@@ -10296,6 +10499,15 @@ func Vec<int> token_name(s: &Vec<int>) {
     if s[1] == 1 && s[2] == 158 { return text_bytes("key") }
     if s[1] == 1 && s[2] == 212 { return text_bytes("signature") }
     if s[1] == 2 && s[2] == 45 { return text_bytes("skey") }
+    // The pass to upload files, and where to.
+    if s[1] == 1 && s[2] == 58 { return text_bytes("media_conn") }
+    if s[1] == 1 && s[2] == 169 { return text_bytes("auth") }
+    if s[1] == 1 && s[2] == 189 { return text_bytes("ttl") }
+    if s[1] == 1 && s[2] == 190 { return text_bytes("300") }
+    if s[1] == 1 && s[2] == 114 { return text_bytes("host") }
+    if s[1] == 1 && s[2] == 70 { return text_bytes("hostname") }
+    if s[1] == 1 && s[2] == 134 { return text_bytes("mmg-fallback.whatsapp.net") }
+    if s[1] == 1 && s[2] == 139 { return text_bytes("mmg.whatsapp.net") }
     if s[1] == 3 { return part(s, 3, s.len()) }
     mut digits = []
     n = token_number(s)
@@ -10690,12 +10902,12 @@ func Vec<int> usync_devices(tree: &Vec<int>, me: &Vec<int>, my_device: int) {
 
 // ---- Info panel: about text, large photo and the groups this account is in.
 
-func Vec<int> about_ask(peer: &Vec<int>, peer_lid: bool) {
+func Vec<int> about_ask(id: &Vec<int>, peer: &Vec<int>, peer_lid: bool) {
     mut out = []
-    iq_head(&mut out, "mui-st", "usync")
+    iq_head(&mut out, as_text(id), "usync")
     list_count(&mut out, 1)
     list_head(&mut out, "usync", 5, 1)
-    attr_text(&mut out, "sid", "mui-st")
+    attr_text(&mut out, "sid", as_text(id))
     attr_text(&mut out, "mode", "query")
     attr_text(&mut out, "last", "true")
     attr_text(&mut out, "index", "0")
@@ -10760,7 +10972,8 @@ func Vec<int> channels_ask() {
 // The latest posts of one channel.
 func Vec<int> channel_posts_ask(jid: &Vec<int>) {
     mut out = []
-    iq_head(&mut out, "mui-nm", "newsletter")
+    id = ask_id("mui-nm:", jid)
+    iq_head(&mut out, as_text(&id), "newsletter")
     list_count(&mut out, 1)
     list_head(&mut out, "messages", 3, 0)
     attr_text(&mut out, "type", "jid")
@@ -10992,7 +11205,8 @@ func Vec<int> communities_of(tree: &Vec<int>) {
 }
 
 // The full size picture: pic_iq asks for the small one.
-func Vec<int> big_pic_ask(id: &Vec<int>, jid: &Vec<int>) {
+func Vec<int> big_pic_ask(dir: &Vec<int>, id: &Vec<int>, jid: &Vec<int>) {
+    if is_home(dir, jid) { return home_pic_iq(id, jid, true) }
     small = pic_iq(id, jid)
     tail = text_bytes("preview")
     mut out = part(&small, 0, small.len() - tail.len() - 2)
@@ -11004,7 +11218,8 @@ func Vec<int> big_pic_ask(id: &Vec<int>, jid: &Vec<int>) {
 func Vec<int> big_pic_path(dir: &Vec<int>, jid: &Vec<int>) {
     small = pic_path(dir, jid)
     mut out = part(&small, 0, small.len() - 4)
-    tail = text_bytes("-g.png")
+    // The "-g" files of older versions may show someone else.
+    tail = text_bytes("-f.png")
     append(&mut out, &tail)
     return out
 }
@@ -12056,7 +12271,8 @@ func int message_act(message: &Vec<int>)
     ensures { result == 0 || result == 8 || result == 10 || result >= 14 && result <= 17 }
 {
     a = pb_find(message, 26)
-    if a.len() > 0 { return 8 }
+    a_sound = pb_find(message, 134)
+    if a.len() > 0 || a_sound.len() > 0 { return 8 }
     b = pb_find(message, 9)
     if b.len() > 0 && pb_find_var(&b, 8) == 1 { return 10 }
     return file_act(message)
@@ -12307,6 +12523,8 @@ func Vec<int> outgoing(tree: &Vec<int>, devices: &Vec<int>, dir: &Vec<int>, iden
     pb_bytes(&mut sent, 2, plain)
     mut own_plain = []
     pb_bytes(&mut own_plain, 31, &sent)
+    // The conversation with oneself has no devices but one's own.
+    to_self = same(me, peer) == 1
     mut nodes = []
     mut count = 0
     mut reached = 0
@@ -12344,7 +12562,7 @@ func Vec<int> outgoing(tree: &Vec<int>, devices: &Vec<int>, dir: &Vec<int>, iden
             }
             enc_node(&mut nodes, "pkmsg", act, 0, &wire)
             count = count + 1
-            if !own || act == 9 { reached = reached + 1 }
+            if !own || act == 9 || to_self { reached = reached + 1 }
         }
     }
     mut out = []
@@ -12600,6 +12818,13 @@ func Vec<int> sticker_message(dir: &Vec<int>, name: &Vec<int>) {
             }
             pos = f[4]
         }
+        heard = pb_find(&out, 26)
+        if heard.len() == 0 {
+            old_favs = kept_text(dir, "wa-fav-stickers.txt")
+            old_fav = pick_body(&old_favs, name)
+            old_sound = pb_find(&old_fav, 14)
+            if old_sound.len() > 0 { pb_bytes(&mut out, 26, &old_sound) }
+        }
         return out
     }
     favs = kept_text(dir, "wa-fav-stickers.txt")
@@ -12631,6 +12856,9 @@ func Vec<int> sticker_message(dir: &Vec<int>, name: &Vec<int>) {
         // VP8X with the animation bit.
         if head.len() > 21 && head[15] == 88 && head[20] / 2 % 2 == 1 { pb_var(&mut out, 13, 1) }
     }
+    // Its sound is described with the same numbers in a favourite and in a message.
+    sound = pb_find(&fav, 14)
+    if sound.len() > 0 { pb_bytes(&mut out, 26, &sound) }
     return out
 }
 
@@ -12739,7 +12967,11 @@ func void pick_stickers(dir: &Vec<int>, page: int, show: bool, ahead: bool) {
                 all_names.push(10)
                 if shown >= page * 20 && slot < 20 {
                     slot = slot + 1
-                    if show { say_msg_text("sh", slot, &name) }
+                    if show {
+                        say_msg_text("sh", slot, &name)
+                        sound = pb_find(&body, 14)
+                        if sound.len() > 0 { say_msg("sa", slot, 1) } else { say_msg("sa", slot, 0) }
+                    }
                     small = pick_file(dir, "wa-fs-", &name, ".png")
                     if show && Fs::exists(as_text(&small)) { say_msg_text("sk", slot, &small) }
                     if show && !Fs::exists(as_text(&small)) { say_msg_text("sk", slot, &blank) }
@@ -13122,6 +13354,96 @@ func Vec<int> sticker_ask(names: &Vec<int>) {
     return out
 }
 
+// Asks this account's own phone for messages this device only has the notice of: "chat TAB mine TAB
+// id TAB author" lines, the author only in groups.
+func Vec<int> resend_ask(rows: &Vec<int>) {
+    mut ask = text_bytes("")
+    pb_var(&mut ask, 1, 4)
+    mut i = 0
+    while i < line_total(rows) && i < 40 {
+        row = line_at(rows, i)
+        i = i + 1
+        chat = tab_field(&row, 0)
+        mine = tab_field(&row, 1)
+        id = tab_field(&row, 2)
+        who = tab_field(&row, 3)
+        if chat.len() > 0 && id.len() > 0 {
+            mut key = text_bytes("")
+            pb_bytes(&mut key, 1, &chat)
+            pb_var(&mut key, 2, parse_int(&mine))
+            pb_bytes(&mut key, 3, &id)
+            if who.len() > 0 { pb_bytes(&mut key, 4, &who) }
+            mut one = text_bytes("")
+            pb_bytes(&mut one, 1, &key)
+            pb_bytes(&mut ask, 5, &one)
+        }
+    }
+    mut proto = text_bytes("")
+    pb_var(&mut proto, 2, 16)
+    pb_bytes(&mut proto, 16, &ask)
+    mut out = text_bytes("")
+    pb_bytes(&mut out, 12, &proto)
+    return out
+}
+
+func void resend_want(dir: &Vec<int>, chat: &Vec<int>, mine: int, id: &Vec<int>, who: &Vec<int>) {
+    if chat.len() == 0 || id.len() == 0 { return }
+    mut row = part(chat, 0, chat.len())
+    row.push(9)
+    num(&mut row, mine)
+    row.push(9)
+    append(&mut row, id)
+    row.push(9)
+    append(&mut row, who)
+    row.push(10)
+    f = text_bytes("wa-resend.txt")
+    path = card_path(dir, &f)
+    append_vec(&path, &row)
+}
+
+// The messages the phone sent again go into their conversations; how many came.
+func int resend_answers(dir: &Vec<int>, brief: &Vec<int>, answer: &Vec<int>) {
+    mut count = 0
+    mut pos = 0
+    while pos < answer.len() {
+        f = pb_next(answer, pos, answer.len())
+        if f.len() == 0 { break }
+        if f[0] == 3 && f[1] == 2 {
+            one = part(answer, f[2], f[3])
+            given = pb_find(&one, 4)
+            info = pb_find(&given, 1)
+            key = pb_find(&info, 1)
+            message = pb_find(&info, 2)
+            id = pb_find(&key, 3)
+            said_in = pb_find(&key, 1)
+            if message.len() > 0 && id.len() > 0 && said_in.len() > 0 {
+                chat = chat_key(brief, &said_in)
+                mut who = pb_find(&info, 5)
+                if who.len() == 0 { who = pb_find(&key, 4) }
+                mut entry = text_bytes("")
+                pb_bytes(&mut entry, 1, &info)
+                mark = history_msg_id(&entry)
+                here = live_marks(&chat, dir)
+                mut known = false
+                mut i = 0
+                while i < here.len() {
+                    if here[i] == mark { known = true }
+                    i = i + 1
+                }
+                mut mine = pb_find_var(&key, 2)
+                if mine < 0 { mine = 0 }
+                if !known {
+                    live_proto_add(dir, &chat, history_msg_stamp(&entry), mine, &id, &who, &message)
+                    count = count + 1
+                }
+                ask_done(dir, &id)
+            }
+        }
+        pos = f[4]
+    }
+    return count
+}
+
 func int sticker_answers(dir: &Vec<int>, answer: &Vec<int>) {
     mut lines = text_bytes("")
     mut count = 0
@@ -13217,6 +13539,7 @@ func void serve_chats() {
     mut seen_open = -1
     mut seen_post = -1
     mut seen_flt = 0
+    mut seen_star = -1
     mut seen_ls = 0
     mut seen_jump = 0
     while n > 0 {
@@ -13259,7 +13582,18 @@ func void serve_chats() {
             now_ls = parse_int(&ls_text)
             // Another tab closes the chat.
             if now_tab != seen_tab { forget_file(&dir, "wa-sel.txt") }
-            if now_tab != seen_tab || now_slot != seen_slot { open_tab_rows(&dir, now_tab) }
+            w_so_name = text_bytes("star_of")
+            so_text = block_value(&block, &w_so_name)
+            now_star = bytes_hash(&so_text)
+            if now_star != seen_star {
+                f_so = text_bytes("wa-star-of.txt")
+                so_path = card_path(&dir, &f_so)
+                write_vec(&so_path, &so_text)
+                // The kept rows are of another choice.
+                forget_file(&dir, "wa-rows8-6.bin")
+            }
+            if now_tab != seen_tab || now_slot != seen_slot || now_tab == 6 && now_star != seen_star { open_tab_rows(&dir, now_tab) }
+            seen_star = now_star
             // The open chat moved to another row: it is on screen already.
             if now_tab == seen_tab && now_slot == seen_slot && now_sel != seen_sel && seen_sel > 0 && now_sel > 0 {
                 mv_mark = kept_text(&dir, "wa-sel.txt")
@@ -13300,6 +13634,7 @@ func void serve_chats() {
                 ji_text = block_value(&block, &w_ji_name)
                 if parse_int(&ji_text) == 0 {
                     browse_end()
+                    _te = env_set_text("MUI_TO_END", "1")
                     jumped = true
                 } else if parse_int(&ji_text) > 100 {
                     // 101: scrolled near the first message on screen, 102: near the last one.
@@ -13639,7 +13974,9 @@ func main() {
     mut pic_tried = [0]
     mut pic_scan = 0
     mut pic_other = text_bytes("")
-    mut pic_second = false
+    mut pic_sure = photos_sure(&dir)
+    pic_gone1 = text_bytes("404")
+    pic_gone2 = text_bytes("401")
     mut inf_pace = 0
     mut inf_hold = false
     mut send_stage = 0
@@ -14644,9 +14981,7 @@ func main() {
                         if Fs::exists(as_text(&my_png)) { say("me_p", as_text(&my_png)) }
                     }
                 }
-                inf_w_st = text_bytes("mui-st")
                 inf_w_gl = text_bytes("mui-gl")
-                inf_w_bp = text_bytes("mui-bp")
                 inf_mine = text_bytes("mui-")
                 if inf_open > 0 && starts_with(&iq_id, &inf_mine) {
                     // Answered: the question was harmless.
@@ -14656,12 +14991,13 @@ func main() {
                     if Fs::exists(as_text(&inf_done)) { inf__fd = Fs::remove_file(as_text(&inf_done)) }
                 }
                 mut inf_redraw = false
-                if same(&iq_id, &inf_w_st) == 1 && inf_jid.len() > 0 {
+                inf_said = asked_who(&iq_id, "mui-st:")
+                if inf_said.len() > 0 {
                     inf_at = tree_of(&body)
                     inf_about = about_of(&inf_at)
                     inf_f_ab = text_bytes("wa-about.txt")
-                    card_put(&dir, &inf_f_ab, &inf_jid, &inf_about)
-                    inf_redraw = true
+                    card_put(&dir, &inf_f_ab, &inf_said, &inf_about)
+                    inf_redraw = same(&inf_said, &inf_jid) == 1
                 }
                 if same(&iq_id, &inf_w_gl) == 1 {
                     inf_gt = tree_of(&body)
@@ -14702,33 +15038,46 @@ func main() {
                     chan_state = 3
                     chan_next = 0
                 }
-                chan_w_nm = text_bytes("mui-nm")
-                if same(&iq_id, &chan_w_nm) == 1 && chan_jid.len() > 0 {
+                chan_who = asked_who(&iq_id, "mui-nm:")
+                if chan_who.len() > 0 {
                     chan_posts = tree_of(&body)
-                    chan_new = channel_store(&chan_posts, &dir, &chan_jid)
+                    chan_new = channel_store(&chan_posts, &dir, &chan_who)
                     if chan_new > 0 {
                         chan__q = publish_tab(&brief, &names, 4, &dir)
-                        chat_refresh(&dir, &chan_jid)
+                        chat_refresh(&dir, &chan_who)
                     }
-                    chan_jid = text_bytes("")
+                    if same(&chan_who, &chan_jid) == 1 { chan_jid = text_bytes("") }
                 }
-                pic_w = text_bytes("mui-pq")
-                if same(&iq_id, &pic_w) == 1 && pic_jid.len() > 0 {
+                pic_who = asked_who(&iq_id, "mui-pq:")
+                if pic_who.len() > 0 {
                     if pic_url.len() > 0 {
                         pic_data = download(as_text(&pic_url))
-                        pic_made = photo_store(&dir, &pic_jid, &pic_data)
+                        pic_made = photo_store(&dir, &pic_who, &pic_data)
                         pic_open = current_tab(&dir)
-                        if pic_made { face_show(&dir, &pic_jid) }
+                        if pic_made {
+                            face_show(&dir, &pic_who)
+                            photo_is_sure(&dir, &pic_who)
+                            append(&mut pic_sure, &pic_who)
+                            pic_sure.push(10)
+                        }
                         if pic_made && pic_open > 1 { publish_any(&hist, &brief, &names, pic_open, &dir) }
                         if pic_made && pic_open < 2 { chats_due = true }
                     } else {
                         // One more try, under the other address or the community.
-                        if !pic_second { pic_other = photo_owner(&brief, &dir, &pic_jid) }
+                        pic_next = photo_owner(&brief, &dir, &pic_who)
+                        if pic_next.len() > 0 && !was_tried(&pic_tried, &pic_next) {
+                            append(&mut pic_other, &pic_next)
+                            pic_other.push(10)
+                        }
+                        // Hidden or taken away: what is kept here is not this person's photo.
+                        if same(&error_code, &pic_gone1) == 1 || same(&error_code, &pic_gone2) == 1 {
+                            pic_file = pic_path(&dir, &pic_who)
+                            if Fs::exists(as_text(&pic_file)) { _pg = Fs::remove_file(as_text(&pic_file)) }
+                        }
                         mut pic_none = text_bytes("no photo for ")
-                        append(&mut pic_none, &pic_jid)
+                        append(&mut pic_none, &pic_who)
                         dlog(&mut dbg, &log_path, &pic_none)
                     }
-                    pic_jid = text_bytes("")
                 }
                 inf_w_gm = text_bytes("mui-gm")
                 if same(&iq_id, &inf_w_gm) == 1 {
@@ -14745,10 +15094,11 @@ func main() {
                         if same(&inf_who, &inf_jid) == 1 || inf_ask >= inf_list.len() { inf_redraw = true }
                     }
                 }
-                if same(&iq_id, &inf_w_bp) == 1 && pic_url.len() > 0 && inf_jid.len() > 0 {
+                inf_face = asked_who(&iq_id, "mui-bp:")
+                if inf_face.len() > 0 && pic_url.len() > 0 {
                     inf_photo = download(as_text(&pic_url))
                     if inf_photo.len() > 0 {
-                        inf_png = big_pic_path(&dir, &inf_jid)
+                        inf_png = big_pic_path(&dir, &inf_face)
                         mut inf_jpg = part(&inf_png, 0, inf_png.len() - 4)
                         inf_t_jpg = text_bytes(".jpg")
                         append(&mut inf_jpg, &inf_t_jpg)
@@ -14757,7 +15107,12 @@ func main() {
                         inf_pb.free()
                         inf_ok = photo_png(as_text(&inf_jpg), as_text(&inf_png))
                         inf__rm = Fs::remove_file(as_text(&inf_jpg))
-                        if inf_ok == 0 { say("spb", as_text(&inf_png)) }
+                        if inf_ok == 0 {
+                            photo_is_sure(&dir, &iq_id)
+                            append(&mut pic_sure, &iq_id)
+                            pic_sure.push(10)
+                            if same(&inf_face, &inf_jid) == 1 { say("spb", as_text(&inf_png)) }
+                        }
                     }
                 }
                 if inf_redraw && inf_jid.len() > 0 {
@@ -14899,6 +15254,11 @@ func main() {
                 if same(&iq_id, &snd_w_mc) == 1 {
                     pass_tree = tree_of(&body)
                     media_pass_keep(&dir, &pass_tree)
+                    pass_kept = kept_text(&dir, "wa-media.txt")
+                    if pass_kept.len() == 0 {
+                        pass_bad = text_bytes("no upload pass in the answer")
+                        dlog(&mut dbg, &log_path, &pass_bad)
+                    }
                 }
                 if send_stage == 11 && same(&iq_id, &snd_w_gs) == 1 || send_stage == 12 && same(&iq_id, &snd_w_sp) == 1 {
                     // Who is in the room; next, their devices.
@@ -15243,6 +15603,14 @@ func main() {
                                 num(&mut stk_line, peer_said.len())
                                 dlog(&mut dbg, &log_path, &stk_line)
                                 if stk_got > 0 { say_count("stk_rev", now_secs() % 1000000) }
+                                back_got = resend_answers(&dir, &brief, &peer_said)
+                                if back_got > 0 {
+                                    mut back_line = text_bytes("messages sent again by the phone: ")
+                                    num(&mut back_line, back_got)
+                                    dlog(&mut dbg, &log_path, &back_line)
+                                    chats_due = true
+                                    view_due = true
+                                }
                             }
                             chg_key = pb_find(&proto_one, 1)
                             chg_id = pb_find(&chg_key, 3)
@@ -15294,6 +15662,12 @@ func main() {
                             ask_frame = frame(&ask_sealed, 0)
                             _ask = send(ws, &ask_frame)
                             ask_again = true
+                            // The sender did not help so far: this account's phone may have it.
+                            if ask_many == 3 {
+                                back_chat = jid_text(&from_raw)
+                                back_who = jid_text(&part_raw)
+                                resend_want(&dir, &back_chat, 0, &msg_id, &back_who)
+                            }
                         }
                     }
                     if plain_live.len() > 0 {
@@ -15326,7 +15700,16 @@ func main() {
                         if same(&chat_jid, &w_status_chat) == 1 || ends_with(&from_txt, &w_status_chat) {
                             mut who_st = jid_text(&sender_raw)
                             if who_st.len() == 0 { who_st = part(&sender_txt, 0, sender_txt.len()) }
-                            if msg_t > 0 && react_live.len() == 0 { live_proto_add(&dir, &w_status_chat, msg_t, mine_live, &msg_id, &who_st, &plain_live) }
+                            mut post_t = msg_t
+                            if post_t <= 0 { post_t = now_secs() }
+                            if react_live.len() == 0 { live_proto_add(&dir, &w_status_chat, post_t, mine_live, &msg_id, &who_st, &plain_live) }
+                            mut post_log = text_bytes("status post, id=")
+                            num(&mut post_log, msg_id.len())
+                            append_text(&mut post_log, " t=")
+                            num(&mut post_log, msg_t)
+                            append_text(&mut post_log, " bytes=")
+                            num(&mut post_log, plain_live.len())
+                            dlog(&mut dbg, &log_path, &post_log)
                             if mine_live == 0 && react_live.len() == 0 { rail_stamp(&dir, "wa-news-", 3) }
                             news_due = true
                             chat_jid.truncate(0)
@@ -15503,7 +15886,7 @@ func main() {
                         rc_frame = frame(&rc_sealed, 0)
                         _rs = send(ws, &rc_frame)
                     }
-                    ak = message_ack(&msg_id, &from_raw, &part_raw)
+                    ak = message_ack(stanza_tag, &msg_id, &from_raw, &part_raw, &ack_type)
                     ak_sealed = seal(&enc_key, write_n, &none, &ak)
                     write_n = write_n + 1
                     ak_frame = frame(&ak_sealed, 0)
@@ -15895,7 +16278,7 @@ func main() {
                 mut sent_time = now_secs()
                 if server_now > 0 { sent_time = server_now }
                 live_msg_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &send_text)
-                if server_now > 0 { live_proto_add(&dir, &snd_out_key, server_now, 1, &snd_out_id, &snd_nobody, &act_plain) }
+                live_proto_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &snd_nobody, &act_plain)
                 if hist.len() > 0 {
                     publish_open(&hist, &brief, &names, &dir)
                 }
@@ -16107,6 +16490,23 @@ func main() {
                 send_stage = 1
                 send_wait = 0
             }
+            back_rows = kept_text(&dir, "wa-resend.txt")
+            if !inf_hold && inf_tick > 14 && device_identity.len() > 0 && send_stage == 0 && back_rows.len() > 0 {
+                forget_file(&dir, "wa-resend.txt")
+                gap_plain = resend_ask(&back_rows)
+                act_kind = 9
+                send_peer = user_part(&my_lid)
+                send_lid = send_peer.len() > 0
+                if !send_lid { send_peer = part(&my_user, 0, my_user.len()) }
+                back_ask = usync_iq(&send_peer, send_lid, &send_peer)
+                back_as = seal(&enc_key, write_n, &inf_none, &back_ask)
+                write_n = write_n + 1
+                back_af = frame(&back_as, 0)
+                back__a = send(ws, &back_af)
+                send_room.truncate(0)
+                send_stage = 1
+                send_wait = 0
+            }
             // Channels once the groups are known, then their latest posts and photos, one per turn.
             if chan_state == 1 && !inf_hold {
                 chan_state = 2
@@ -16143,21 +16543,27 @@ func main() {
             pic_scan = pic_scan + 1
             if !inf_hold && inf_tick > 12 && pic_scan > 5 {
                 pic_scan = 0
-                // The same person under the other kind of address, when the first one has no photo.
-                pic_jid = part(&pic_other, 0, pic_other.len())
-                pic_second = pic_jid.len() > 0
-                pic_other.truncate(0)
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 0, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 1, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 3, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = face_missing(&dir, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 6, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 5, &pic_tried) }
-                if pic_jid.len() == 0 { pic_jid = photo_missing(&dir, 2, &pic_tried) }
-                if pic_jid.len() > 0 {
+                mut pic_left = 4
+                while pic_left > 0 {
+                    pic_left = pic_left - 1
+                    // The same person under the other kind of address, when the first one has no photo.
+                    pic_jid = line_at(&pic_other, 0)
+                    if pic_jid.len() > 0 { pic_other = part(&pic_other, pic_jid.len() + 1, pic_other.len()) }
+                    // Chats, archived, statuses, people of the open group, the groups of the panel, then the rest.
+                    pic_tabs = [0, 1, 3, 99, 7, 6, 5, 2]
+                    mut pic_t = 0
+                    while pic_t < pic_tabs.len() && pic_jid.len() == 0 {
+                        if pic_tabs[pic_t] == 99 {
+                            pic_jid = face_missing(&dir, &pic_tried, &pic_sure)
+                        } else {
+                            pic_jid = photo_missing(&dir, pic_tabs[pic_t], &pic_tried, &pic_sure)
+                        }
+                        pic_t = pic_t + 1
+                    }
+                    if pic_jid.len() == 0 { break }
                     pic_tried.push(bytes_hash(&pic_jid))
-                    pic_id = text_bytes("mui-pq")
-                    pic_ask = pic_iq(&pic_id, &pic_jid)
+                    pic_id = ask_id("mui-pq:", &pic_jid)
+                    pic_ask = photo_ask(&dir, &pic_id, &pic_jid)
                     pic_seal = seal(&enc_key, write_n, &inf_none, &pic_ask)
                     write_n = write_n + 1
                     pic_frame = frame(&pic_seal, 0)
@@ -16206,18 +16612,18 @@ func main() {
                     }
                     inf_lid = ends_with(&inf_peer, &inf_w_lid)
                     inf_user = user_part(&inf_peer)
-                    inf_aa = about_ask(&inf_user, inf_lid)
+                    inf_aid = ask_id("mui-st:", &inf_jid)
+                    inf_aa = about_ask(&inf_aid, &inf_user, inf_lid)
                     inf_as = seal(&enc_key, write_n, &inf_none, &inf_aa)
                     write_n = write_n + 1
                     inf_af = frame(&inf_as, 0)
                     inf__a = send(ws, &inf_af)
                 }
                 inf_big = big_pic_path(&dir, &inf_jid)
-                if Fs::exists(as_text(&inf_big)) {
-                    say("spb", as_text(&inf_big))
-                } else {
-                    inf_bid = text_bytes("mui-bp")
-                    inf_ba = big_pic_ask(&inf_bid, &inf_jid)
+                inf_bid = ask_id("mui-bp:", &inf_jid)
+                if Fs::exists(as_text(&inf_big)) { say("spb", as_text(&inf_big)) }
+                if !Fs::exists(as_text(&inf_big)) || !in_lines(&pic_sure, &inf_bid) {
+                    inf_ba = big_pic_ask(&dir, &inf_bid, &inf_jid)
                     inf_bs = seal(&enc_key, write_n, &inf_none, &inf_ba)
                     write_n = write_n + 1
                     inf_bf = frame(&inf_bs, 0)

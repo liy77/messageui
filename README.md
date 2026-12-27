@@ -59,6 +59,16 @@ mui-native messageui.mika
 
 The native host refuses an `app.bundle` next to the interface.
 
+### As a program
+
+```sh
+mikasa build --backend native messageui.mika -o MessageUI.exe
+```
+
+This makes `MessageUI.exe`, with its icon, and the `runtime` folder with the background programs already compiled. Keep both beside `assets`; the person who runs it needs neither Mikasa nor Mocida, only `ffmpeg`. `mikasa-rt.exe` and `mui-native.exe` have to be beside `mikasa.exe` when building, or name the host in `MUI_NATIVE_BIN`.
+
+The X sends the window to the tray, where the app goes on receiving messages. Opening it again brings that window back.
+
 ## Accounts
 
 ### WhatsApp

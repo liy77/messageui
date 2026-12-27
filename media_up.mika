@@ -1,12 +1,13 @@
 // Resident job (up_n@ in the sidecar): encrypts and uploads the files queued in <data>/out, then hands
 // the finished message to the connected job (wa_qr.mika), which sends it. Uploads can take long, so
 // they run here and never hold a message or a chat back.
-import { text_bytes, append, part, split_at, parse_int, as_text, hex, read_file, env_text, data_dir, now_secs } from bytes
+import { text_bytes, append, append_text, num, part, split_at, parse_int, as_text, hex, read_file, env_text, data_dir, now_secs } from bytes
 import { pb_put, pb_var } from proto
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { stdin_read_into, Fs, File } from @io
 import { sleep_ms } from @time
+import { System } from @system
 import { Image } from @image
 import { Command } from @process
 import { HttpRequest } from @http
@@ -192,6 +193,65 @@ func Vec<int> tiny(path: str, dir: str)
 }
 
 // Encrypts, uploads and gives back the finished message; empty when it did not work.
+// Why an upload did not work and how long each part took; never the pass itself.
+func void note(dir: str, words: str) {
+    mut line = text_bytes("")
+    num(&mut line, now_secs())
+    append_text(&mut line, " " + words + "\n")
+    _a = Fs::append_text(dir + "/media-up.log", as_text(&line))
+}
+
+func str count_text(n: int) {
+    mut v = text_bytes("")
+    num(&mut v, n)
+    return as_text(&v)
+}
+
+// Sends the encrypted file once. The answer of the server, empty when it did not take it.
+func Vec<int> post_file(dir: str, url: str, sealed: str) {
+    mut answer = [0]
+    answer.truncate(0)
+    began = System::monotonic_millis()
+    req = HttpRequest::post(url)
+    _h1 = req.header("Origin", "https://web.whatsapp.com")
+    _h2 = req.header("Referer", "https://web.whatsapp.com/")
+    _h3 = req.header("Content-Type", "application/octet-stream")
+    _t = req.timeout(300000)
+    _b = req.body_file(sealed)
+    resp = req.send()
+    mut code = 0
+    if resp.valid() {
+        code = resp.status()
+        if resp.ok() {
+            room = Buffer::alloc(16384)
+            n = resp.receive(room)
+            if n > 0 {
+                piece = room.slice(0, n)
+                answer = piece.to_bytes()
+                piece.free()
+            }
+            room.free()
+        }
+    }
+    _c1 = resp.close()
+    _c2 = req.close()
+    note(dir, "upload answer=" + count_text(code) + " ms=" + count_text(System::monotonic_millis() - began))
+    return answer
+}
+
+// The sent video stays here under the name of its message, so the conversation plays it at once
+// instead of downloading it back.
+func void keep_own(dir: str, about: &Vec<int>, id: &Vec<int>) {
+    kind_v = split_at(about, 0, 9)
+    if as_text(&kind_v) != "video" || id.len() == 0 { return }
+    path_v = split_at(about, 1, 9)
+    pic_v = split_at(about, 3, 9)
+    name = hex(id)
+    base = dir + "/wa-vid-" + as_text(&name)
+    if pic_v.len() > 0 { _p = Fs::copy(as_text(&pic_v), base + ".png") }
+    _v = Fs::copy(as_text(&path_v), base + ".mp4")
+}
+
 func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: str)
     requires { about.len() > 0 }
 {
@@ -210,10 +270,12 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     kind = as_text(&base)
     mut source = as_text(&path_v)
     if !Fs::exists(source) { return none }
-    pass = upload_pass(dir)
-    if pass.len() == 0 { return none }
-    auth = split_at(&pass, 1, 10)
-    host = split_at(&pass, 3, 10)
+    began = System::monotonic_millis()
+    mut pass = upload_pass(dir)
+    if pass.len() == 0 {
+        note(dir, "no upload pass")
+        return none
+    }
     mut wide = 0
     mut high = 0
     mut secs = 0
@@ -281,30 +343,26 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     plain_sum = part(&sums_v, 0, 32)
     sealed_sum = part(&sums_v, 32, 64)
     token = b64_url(&sealed_sum)
-    pass_url = escaped(&auth)
-    mut url = "https://" + as_text(&host)
-    if host_over != "" { url = host_over }
-    url = url + "/mms/" + place + "/" + as_text(&token) + "?auth=" + as_text(&pass_url) + "&token=" + as_text(&token)
-    req = HttpRequest::post(url)
-    _h1 = req.header("Origin", "https://web.whatsapp.com")
-    _h2 = req.header("Referer", "https://web.whatsapp.com/")
-    _h3 = req.header("Content-Type", "application/octet-stream")
-    _t = req.timeout(300000)
-    _b = req.body_file(sealed)
-    resp = req.send()
+    note(dir, "ready bytes=" + count_text(size) + " ms=" + count_text(System::monotonic_millis() - began))
     mut answer = part(&none, 0, 0)
-    if resp.valid() && resp.ok() {
-        room = Buffer::alloc(16384)
-        n = resp.receive(room)
-        if n > 0 {
-            piece = room.slice(0, n)
-            answer = piece.to_bytes()
-            piece.free()
+    mut tries = 0
+    while answer.len() == 0 && tries < 2 {
+        if tries == 1 {
+            // The pass may have run out, or its host may be gone: once more, with a new one.
+            _old = Fs::remove_file(dir + "/wa-media.txt")
+            pass = upload_pass(dir)
         }
-        room.free()
+        tries = tries + 1
+        if pass.len() > 0 {
+            auth = split_at(&pass, 1, 10)
+            host = split_at(&pass, 3, 10)
+            pass_url = escaped(&auth)
+            mut url = "https://" + as_text(&host)
+            if host_over != "" { url = host_over }
+            url = url + "/mms/" + place + "/" + as_text(&token) + "?auth=" + as_text(&pass_url) + "&token=" + as_text(&token)
+            answer = post_file(dir, url, sealed)
+        }
     }
-    _c1 = resp.close()
-    _c2 = req.close()
     _r1 = Fs::remove_file(sealed)
     if kind == "image" { _r2 = Fs::remove_file(made) }
     link = json_text(&answer, "url")
@@ -406,6 +464,8 @@ func void work(dir: str) {
         message = uploaded(dir, &about, &said, over)
         if message.len() > 0 {
             h = hex(&message)
+            sent_id = outbox_line(&all, 4)
+            keep_own(dir, &about, &sent_id)
             outbox_uploaded(dir, &name, &h)
         } else {
             outbox_upload_failed(dir, &name)

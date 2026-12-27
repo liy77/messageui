@@ -12,3 +12,7 @@ wa-session.txt
 dist/
 wa_qr_check.mika
 _t_*.mika
+
+# The app built by `mikasa build -o MessageUI.exe`
+/MessageUI.exe
+/runtime/
