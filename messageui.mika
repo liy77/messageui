@@ -15544,10 +15544,10 @@ view MessageApp() {
                             }
                             if ma1 == 0 && mi1 != "" {
                               if mt1 == "" {
-                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh1, ticks: mk1)
+                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh1, ticks: mk1, onClick: { view_img = mi1 })
                               }
                               if mt1 != "" {
-                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi1 })
                               }
                             }
                             if ma1 == 5 {
@@ -15764,10 +15764,10 @@ view MessageApp() {
                             }
                             if ma1 == 0 && mi1 != "" {
                               if mt1 == "" {
-                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh1)
+                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh1, onClick: { view_img = mi1 })
                               }
                               if mt1 != "" {
-                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi1 })
                               }
                             }
                             if ma1 == 5 {
@@ -15976,10 +15976,10 @@ view MessageApp() {
                             }
                             if ma2 == 0 && mi2 != "" {
                               if mt2 == "" {
-                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh2, ticks: mk2)
+                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh2, ticks: mk2, onClick: { view_img = mi2 })
                               }
                               if mt2 != "" {
-                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi2 })
                               }
                             }
                             if ma2 == 5 {
@@ -16196,10 +16196,10 @@ view MessageApp() {
                             }
                             if ma2 == 0 && mi2 != "" {
                               if mt2 == "" {
-                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh2)
+                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh2, onClick: { view_img = mi2 })
                               }
                               if mt2 != "" {
-                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi2 })
                               }
                             }
                             if ma2 == 5 {
@@ -16408,10 +16408,10 @@ view MessageApp() {
                             }
                             if ma3 == 0 && mi3 != "" {
                               if mt3 == "" {
-                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh3, ticks: mk3)
+                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh3, ticks: mk3, onClick: { view_img = mi3 })
                               }
                               if mt3 != "" {
-                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi3 })
                               }
                             }
                             if ma3 == 5 {
@@ -16628,10 +16628,10 @@ view MessageApp() {
                             }
                             if ma3 == 0 && mi3 != "" {
                               if mt3 == "" {
-                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh3)
+                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh3, onClick: { view_img = mi3 })
                               }
                               if mt3 != "" {
-                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi3 })
                               }
                             }
                             if ma3 == 5 {
@@ -16840,10 +16840,10 @@ view MessageApp() {
                             }
                             if ma4 == 0 && mi4 != "" {
                               if mt4 == "" {
-                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh4, ticks: mk4)
+                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh4, ticks: mk4, onClick: { view_img = mi4 })
                               }
                               if mt4 != "" {
-                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi4 })
                               }
                             }
                             if ma4 == 5 {
@@ -17060,10 +17060,10 @@ view MessageApp() {
                             }
                             if ma4 == 0 && mi4 != "" {
                               if mt4 == "" {
-                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh4)
+                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh4, onClick: { view_img = mi4 })
                               }
                               if mt4 != "" {
-                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi4 })
                               }
                             }
                             if ma4 == 5 {
@@ -17272,10 +17272,10 @@ view MessageApp() {
                             }
                             if ma5 == 0 && mi5 != "" {
                               if mt5 == "" {
-                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh5, ticks: mk5)
+                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh5, ticks: mk5, onClick: { view_img = mi5 })
                               }
                               if mt5 != "" {
-                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi5 })
                               }
                             }
                             if ma5 == 5 {
@@ -17492,10 +17492,10 @@ view MessageApp() {
                             }
                             if ma5 == 0 && mi5 != "" {
                               if mt5 == "" {
-                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh5)
+                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh5, onClick: { view_img = mi5 })
                               }
                               if mt5 != "" {
-                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi5 })
                               }
                             }
                             if ma5 == 5 {
@@ -17704,10 +17704,10 @@ view MessageApp() {
                             }
                             if ma6 == 0 && mi6 != "" {
                               if mt6 == "" {
-                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh6, ticks: mk6)
+                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh6, ticks: mk6, onClick: { view_img = mi6 })
                               }
                               if mt6 != "" {
-                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi6 })
                               }
                             }
                             if ma6 == 5 {
@@ -17924,10 +17924,10 @@ view MessageApp() {
                             }
                             if ma6 == 0 && mi6 != "" {
                               if mt6 == "" {
-                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh6)
+                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh6, onClick: { view_img = mi6 })
                               }
                               if mt6 != "" {
-                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi6 })
                               }
                             }
                             if ma6 == 5 {
@@ -18136,10 +18136,10 @@ view MessageApp() {
                             }
                             if ma7 == 0 && mi7 != "" {
                               if mt7 == "" {
-                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh7, ticks: mk7)
+                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh7, ticks: mk7, onClick: { view_img = mi7 })
                               }
                               if mt7 != "" {
-                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi7 })
                               }
                             }
                             if ma7 == 5 {
@@ -18356,10 +18356,10 @@ view MessageApp() {
                             }
                             if ma7 == 0 && mi7 != "" {
                               if mt7 == "" {
-                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh7)
+                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh7, onClick: { view_img = mi7 })
                               }
                               if mt7 != "" {
-                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi7, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi7 })
                               }
                             }
                             if ma7 == 5 {
@@ -18568,10 +18568,10 @@ view MessageApp() {
                             }
                             if ma8 == 0 && mi8 != "" {
                               if mt8 == "" {
-                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh8, ticks: mk8)
+                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh8, ticks: mk8, onClick: { view_img = mi8 })
                               }
                               if mt8 != "" {
-                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi8 })
                               }
                             }
                             if ma8 == 5 {
@@ -18788,10 +18788,10 @@ view MessageApp() {
                             }
                             if ma8 == 0 && mi8 != "" {
                               if mt8 == "" {
-                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh8)
+                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh8, onClick: { view_img = mi8 })
                               }
                               if mt8 != "" {
-                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi8, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi8 })
                               }
                             }
                             if ma8 == 5 {
@@ -19000,10 +19000,10 @@ view MessageApp() {
                             }
                             if ma9 == 0 && mi9 != "" {
                               if mt9 == "" {
-                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh9, ticks: mk9)
+                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh9, ticks: mk9, onClick: { view_img = mi9 })
                               }
                               if mt9 != "" {
-                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi9 })
                               }
                             }
                             if ma9 == 5 {
@@ -19220,10 +19220,10 @@ view MessageApp() {
                             }
                             if ma9 == 0 && mi9 != "" {
                               if mt9 == "" {
-                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh9)
+                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh9, onClick: { view_img = mi9 })
                               }
                               if mt9 != "" {
-                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi9, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi9 })
                               }
                             }
                             if ma9 == 5 {
@@ -19432,10 +19432,10 @@ view MessageApp() {
                             }
                             if ma10 == 0 && mi10 != "" {
                               if mt10 == "" {
-                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh10, ticks: mk10)
+                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh10, ticks: mk10, onClick: { view_img = mi10 })
                               }
                               if mt10 != "" {
-                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi10 })
                               }
                             }
                             if ma10 == 5 {
@@ -19652,10 +19652,10 @@ view MessageApp() {
                             }
                             if ma10 == 0 && mi10 != "" {
                               if mt10 == "" {
-                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh10)
+                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh10, onClick: { view_img = mi10 })
                               }
                               if mt10 != "" {
-                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi10, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi10 })
                               }
                             }
                             if ma10 == 5 {
@@ -19864,10 +19864,10 @@ view MessageApp() {
                             }
                             if ma11 == 0 && mi11 != "" {
                               if mt11 == "" {
-                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh11, ticks: mk11)
+                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh11, ticks: mk11, onClick: { view_img = mi11 })
                               }
                               if mt11 != "" {
-                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi11 })
                               }
                             }
                             if ma11 == 5 {
@@ -20084,10 +20084,10 @@ view MessageApp() {
                             }
                             if ma11 == 0 && mi11 != "" {
                               if mt11 == "" {
-                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh11)
+                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh11, onClick: { view_img = mi11 })
                               }
                               if mt11 != "" {
-                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi11, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi11 })
                               }
                             }
                             if ma11 == 5 {
@@ -20296,10 +20296,10 @@ view MessageApp() {
                             }
                             if ma12 == 0 && mi12 != "" {
                               if mt12 == "" {
-                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh12, ticks: mk12)
+                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh12, ticks: mk12, onClick: { view_img = mi12 })
                               }
                               if mt12 != "" {
-                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi12 })
                               }
                             }
                             if ma12 == 5 {
@@ -20516,10 +20516,10 @@ view MessageApp() {
                             }
                             if ma12 == 0 && mi12 != "" {
                               if mt12 == "" {
-                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh12)
+                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh12, onClick: { view_img = mi12 })
                               }
                               if mt12 != "" {
-                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi12, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi12 })
                               }
                             }
                             if ma12 == 5 {
@@ -20728,10 +20728,10 @@ view MessageApp() {
                             }
                             if ma13 == 0 && mi13 != "" {
                               if mt13 == "" {
-                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh13, ticks: mk13)
+                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh13, ticks: mk13, onClick: { view_img = mi13 })
                               }
                               if mt13 != "" {
-                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi13 })
                               }
                             }
                             if ma13 == 5 {
@@ -20948,10 +20948,10 @@ view MessageApp() {
                             }
                             if ma13 == 0 && mi13 != "" {
                               if mt13 == "" {
-                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh13)
+                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh13, onClick: { view_img = mi13 })
                               }
                               if mt13 != "" {
-                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi13, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi13 })
                               }
                             }
                             if ma13 == 5 {
@@ -21160,10 +21160,10 @@ view MessageApp() {
                             }
                             if ma14 == 0 && mi14 != "" {
                               if mt14 == "" {
-                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh14, ticks: mk14)
+                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh14, ticks: mk14, onClick: { view_img = mi14 })
                               }
                               if mt14 != "" {
-                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi14 })
                               }
                             }
                             if ma14 == 5 {
@@ -21380,10 +21380,10 @@ view MessageApp() {
                             }
                             if ma14 == 0 && mi14 != "" {
                               if mt14 == "" {
-                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh14)
+                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh14, onClick: { view_img = mi14 })
                               }
                               if mt14 != "" {
-                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi14, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi14 })
                               }
                             }
                             if ma14 == 5 {
@@ -21592,10 +21592,10 @@ view MessageApp() {
                             }
                             if ma15 == 0 && mi15 != "" {
                               if mt15 == "" {
-                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh15, ticks: mk15)
+                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh15, ticks: mk15, onClick: { view_img = mi15 })
                               }
                               if mt15 != "" {
-                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi15 })
                               }
                             }
                             if ma15 == 5 {
@@ -21812,10 +21812,10 @@ view MessageApp() {
                             }
                             if ma15 == 0 && mi15 != "" {
                               if mt15 == "" {
-                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh15)
+                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh15, onClick: { view_img = mi15 })
                               }
                               if mt15 != "" {
-                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi15, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi15 })
                               }
                             }
                             if ma15 == 5 {
@@ -22024,10 +22024,10 @@ view MessageApp() {
                             }
                             if ma16 == 0 && mi16 != "" {
                               if mt16 == "" {
-                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh16, ticks: mk16)
+                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh16, ticks: mk16, onClick: { view_img = mi16 })
                               }
                               if mt16 != "" {
-                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi16 })
                               }
                             }
                             if ma16 == 5 {
@@ -22244,10 +22244,10 @@ view MessageApp() {
                             }
                             if ma16 == 0 && mi16 != "" {
                               if mt16 == "" {
-                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh16)
+                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh16, onClick: { view_img = mi16 })
                               }
                               if mt16 != "" {
-                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi16, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi16 })
                               }
                             }
                             if ma16 == 5 {
@@ -22456,10 +22456,10 @@ view MessageApp() {
                             }
                             if ma17 == 0 && mi17 != "" {
                               if mt17 == "" {
-                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh17, ticks: mk17)
+                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh17, ticks: mk17, onClick: { view_img = mi17 })
                               }
                               if mt17 != "" {
-                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi17 })
                               }
                             }
                             if ma17 == 5 {
@@ -22676,10 +22676,10 @@ view MessageApp() {
                             }
                             if ma17 == 0 && mi17 != "" {
                               if mt17 == "" {
-                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh17)
+                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh17, onClick: { view_img = mi17 })
                               }
                               if mt17 != "" {
-                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi17, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi17 })
                               }
                             }
                             if ma17 == 5 {
@@ -22888,10 +22888,10 @@ view MessageApp() {
                             }
                             if ma18 == 0 && mi18 != "" {
                               if mt18 == "" {
-                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh18, ticks: mk18)
+                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh18, ticks: mk18, onClick: { view_img = mi18 })
                               }
                               if mt18 != "" {
-                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi18 })
                               }
                             }
                             if ma18 == 5 {
@@ -23108,10 +23108,10 @@ view MessageApp() {
                             }
                             if ma18 == 0 && mi18 != "" {
                               if mt18 == "" {
-                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh18)
+                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh18, onClick: { view_img = mi18 })
                               }
                               if mt18 != "" {
-                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi18, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi18 })
                               }
                             }
                             if ma18 == 5 {
@@ -23320,10 +23320,10 @@ view MessageApp() {
                             }
                             if ma19 == 0 && mi19 != "" {
                               if mt19 == "" {
-                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh19, ticks: mk19)
+                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh19, ticks: mk19, onClick: { view_img = mi19 })
                               }
                               if mt19 != "" {
-                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi19 })
                               }
                             }
                             if ma19 == 5 {
@@ -23540,10 +23540,10 @@ view MessageApp() {
                             }
                             if ma19 == 0 && mi19 != "" {
                               if mt19 == "" {
-                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh19)
+                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh19, onClick: { view_img = mi19 })
                               }
                               if mt19 != "" {
-                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi19, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi19 })
                               }
                             }
                             if ma19 == 5 {
@@ -23752,10 +23752,10 @@ view MessageApp() {
                             }
                             if ma20 == 0 && mi20 != "" {
                               if mt20 == "" {
-                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh20, ticks: mk20)
+                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh20, ticks: mk20, onClick: { view_img = mi20 })
                               }
                               if mt20 != "" {
-                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi20 })
                               }
                             }
                             if ma20 == 5 {
@@ -23972,10 +23972,10 @@ view MessageApp() {
                             }
                             if ma20 == 0 && mi20 != "" {
                               if mt20 == "" {
-                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh20)
+                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh20, onClick: { view_img = mi20 })
                               }
                               if mt20 != "" {
-                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi20, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi20 })
                               }
                             }
                             if ma20 == 5 {
@@ -24184,10 +24184,10 @@ view MessageApp() {
                             }
                             if ma21 == 0 && mi21 != "" {
                               if mt21 == "" {
-                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh21, ticks: mk21)
+                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh21, ticks: mk21, onClick: { view_img = mi21 })
                               }
                               if mt21 != "" {
-                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi21 })
                               }
                             }
                             if ma21 == 5 {
@@ -24404,10 +24404,10 @@ view MessageApp() {
                             }
                             if ma21 == 0 && mi21 != "" {
                               if mt21 == "" {
-                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh21)
+                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh21, onClick: { view_img = mi21 })
                               }
                               if mt21 != "" {
-                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi21, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi21 })
                               }
                             }
                             if ma21 == 5 {
@@ -24616,10 +24616,10 @@ view MessageApp() {
                             }
                             if ma22 == 0 && mi22 != "" {
                               if mt22 == "" {
-                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh22, ticks: mk22)
+                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh22, ticks: mk22, onClick: { view_img = mi22 })
                               }
                               if mt22 != "" {
-                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi22 })
                               }
                             }
                             if ma22 == 5 {
@@ -24836,10 +24836,10 @@ view MessageApp() {
                             }
                             if ma22 == 0 && mi22 != "" {
                               if mt22 == "" {
-                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh22)
+                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh22, onClick: { view_img = mi22 })
                               }
                               if mt22 != "" {
-                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi22, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi22 })
                               }
                             }
                             if ma22 == 5 {
@@ -25048,10 +25048,10 @@ view MessageApp() {
                             }
                             if ma23 == 0 && mi23 != "" {
                               if mt23 == "" {
-                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh23, ticks: mk23)
+                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh23, ticks: mk23, onClick: { view_img = mi23 })
                               }
                               if mt23 != "" {
-                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi23 })
                               }
                             }
                             if ma23 == 5 {
@@ -25268,10 +25268,10 @@ view MessageApp() {
                             }
                             if ma23 == 0 && mi23 != "" {
                               if mt23 == "" {
-                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh23)
+                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh23, onClick: { view_img = mi23 })
                               }
                               if mt23 != "" {
-                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi23, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi23 })
                               }
                             }
                             if ma23 == 5 {
@@ -25480,10 +25480,10 @@ view MessageApp() {
                             }
                             if ma24 == 0 && mi24 != "" {
                               if mt24 == "" {
-                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh24, ticks: mk24)
+                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh24, ticks: mk24, onClick: { view_img = mi24 })
                               }
                               if mt24 != "" {
-                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi24 })
                               }
                             }
                             if ma24 == 5 {
@@ -25700,10 +25700,10 @@ view MessageApp() {
                             }
                             if ma24 == 0 && mi24 != "" {
                               if mt24 == "" {
-                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh24)
+                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh24, onClick: { view_img = mi24 })
                               }
                               if mt24 != "" {
-                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi24, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi24 })
                               }
                             }
                             if ma24 == 5 {
@@ -25912,10 +25912,10 @@ view MessageApp() {
                             }
                             if ma25 == 0 && mi25 != "" {
                               if mt25 == "" {
-                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh25, ticks: mk25)
+                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh25, ticks: mk25, onClick: { view_img = mi25 })
                               }
                               if mt25 != "" {
-                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi25 })
                               }
                             }
                             if ma25 == 5 {
@@ -26132,10 +26132,10 @@ view MessageApp() {
                             }
                             if ma25 == 0 && mi25 != "" {
                               if mt25 == "" {
-                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh25)
+                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh25, onClick: { view_img = mi25 })
                               }
                               if mt25 != "" {
-                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi25, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi25 })
                               }
                             }
                             if ma25 == 5 {
@@ -26344,10 +26344,10 @@ view MessageApp() {
                             }
                             if ma26 == 0 && mi26 != "" {
                               if mt26 == "" {
-                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh26, ticks: mk26)
+                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh26, ticks: mk26, onClick: { view_img = mi26 })
                               }
                               if mt26 != "" {
-                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi26 })
                               }
                             }
                             if ma26 == 5 {
@@ -26564,10 +26564,10 @@ view MessageApp() {
                             }
                             if ma26 == 0 && mi26 != "" {
                               if mt26 == "" {
-                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh26)
+                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh26, onClick: { view_img = mi26 })
                               }
                               if mt26 != "" {
-                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi26, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi26 })
                               }
                             }
                             if ma26 == 5 {
@@ -26776,10 +26776,10 @@ view MessageApp() {
                             }
                             if ma27 == 0 && mi27 != "" {
                               if mt27 == "" {
-                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh27, ticks: mk27)
+                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh27, ticks: mk27, onClick: { view_img = mi27 })
                               }
                               if mt27 != "" {
-                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi27 })
                               }
                             }
                             if ma27 == 5 {
@@ -26996,10 +26996,10 @@ view MessageApp() {
                             }
                             if ma27 == 0 && mi27 != "" {
                               if mt27 == "" {
-                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh27)
+                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh27, onClick: { view_img = mi27 })
                               }
                               if mt27 != "" {
-                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi27, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi27 })
                               }
                             }
                             if ma27 == 5 {
@@ -27208,10 +27208,10 @@ view MessageApp() {
                             }
                             if ma28 == 0 && mi28 != "" {
                               if mt28 == "" {
-                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh28, ticks: mk28)
+                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh28, ticks: mk28, onClick: { view_img = mi28 })
                               }
                               if mt28 != "" {
-                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi28 })
                               }
                             }
                             if ma28 == 5 {
@@ -27428,10 +27428,10 @@ view MessageApp() {
                             }
                             if ma28 == 0 && mi28 != "" {
                               if mt28 == "" {
-                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh28)
+                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh28, onClick: { view_img = mi28 })
                               }
                               if mt28 != "" {
-                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi28, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi28 })
                               }
                             }
                             if ma28 == 5 {
@@ -27640,10 +27640,10 @@ view MessageApp() {
                             }
                             if ma29 == 0 && mi29 != "" {
                               if mt29 == "" {
-                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh29, ticks: mk29)
+                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh29, ticks: mk29, onClick: { view_img = mi29 })
                               }
                               if mt29 != "" {
-                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi29 })
                               }
                             }
                             if ma29 == 5 {
@@ -27860,10 +27860,10 @@ view MessageApp() {
                             }
                             if ma29 == 0 && mi29 != "" {
                               if mt29 == "" {
-                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh29)
+                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh29, onClick: { view_img = mi29 })
                               }
                               if mt29 != "" {
-                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi29, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi29 })
                               }
                             }
                             if ma29 == 5 {
@@ -28072,10 +28072,10 @@ view MessageApp() {
                             }
                             if ma30 == 0 && mi30 != "" {
                               if mt30 == "" {
-                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh30, ticks: mk30)
+                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh30, ticks: mk30, onClick: { view_img = mi30 })
                               }
                               if mt30 != "" {
-                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi30 })
                               }
                             }
                             if ma30 == 5 {
@@ -28292,10 +28292,10 @@ view MessageApp() {
                             }
                             if ma30 == 0 && mi30 != "" {
                               if mt30 == "" {
-                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh30)
+                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: mh30, onClick: { view_img = mi30 })
                               }
                               if mt30 != "" {
-                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover)
+                                Image(mi30, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, onClick: { view_img = mi30 })
                               }
                             }
                             if ma30 == 5 {
@@ -33848,9 +33848,12 @@ view MessageApp() {
     // A photo opened from "Mídia": tap anywhere to close it.
     if view_img != "" {
       ZStack(width: Window.width, height: Window.height, alignment: center, animateIn: "menu") {
-        Rectangle(width: Window.width, height: Window.height, fill: #000000E6)
-        Image(view_img, width: Window.width - 140, height: Window.height - 140, fillMode: fit)
+        Rectangle(width: Window.width, height: Window.height, fill: #000000)
+        Image(view_img, width: Window.width, height: Window.height, fillMode: fit)
         MouseArea(width: Window.width, height: Window.height, onClick: { view_img = "" })
+        VStack(alignment: start, spacing: 0, width: Window.width, height: Window.height, paddingLeft: 16, paddingTop: 16) {
+          Button("", material: "liquid-glass", radius: 19, width: 38, height: 38, size: 14, onClick: { view_img = "" })
+        }
       }
     }
     // A status fills the window; the app comes back when it closes.
