@@ -15555,8 +15555,11 @@ view MessageApp() {
                                 if mi1 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi1 != "" {
+                                if mi1 != "" && mv1 == "" {
                                   Image(mi1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh1, ticks: mk1)
+                                }
+                                if mi1 != "" && mv1 != "" {
+                                  Image(mi1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv1 != "" {
                                   Image(mv1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh1, ticks: mk1)
@@ -15775,8 +15778,11 @@ view MessageApp() {
                                 if mi1 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi1 != "" {
+                                if mi1 != "" && mv1 == "" {
                                   Image(mi1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh1)
+                                }
+                                if mi1 != "" && mv1 != "" {
+                                  Image(mi1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv1 != "" {
                                   Image(mv1, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh1)
@@ -15987,8 +15993,11 @@ view MessageApp() {
                                 if mi2 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi2 != "" {
+                                if mi2 != "" && mv2 == "" {
                                   Image(mi2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh2, ticks: mk2)
+                                }
+                                if mi2 != "" && mv2 != "" {
+                                  Image(mi2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv2 != "" {
                                   Image(mv2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh2, ticks: mk2)
@@ -16207,8 +16216,11 @@ view MessageApp() {
                                 if mi2 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi2 != "" {
+                                if mi2 != "" && mv2 == "" {
                                   Image(mi2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh2)
+                                }
+                                if mi2 != "" && mv2 != "" {
+                                  Image(mi2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv2 != "" {
                                   Image(mv2, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh2)
@@ -16419,8 +16431,11 @@ view MessageApp() {
                                 if mi3 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi3 != "" {
+                                if mi3 != "" && mv3 == "" {
                                   Image(mi3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh3, ticks: mk3)
+                                }
+                                if mi3 != "" && mv3 != "" {
+                                  Image(mi3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv3 != "" {
                                   Image(mv3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh3, ticks: mk3)
@@ -16639,8 +16654,11 @@ view MessageApp() {
                                 if mi3 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi3 != "" {
+                                if mi3 != "" && mv3 == "" {
                                   Image(mi3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh3)
+                                }
+                                if mi3 != "" && mv3 != "" {
+                                  Image(mi3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv3 != "" {
                                   Image(mv3, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh3)
@@ -16851,8 +16869,11 @@ view MessageApp() {
                                 if mi4 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi4 != "" {
+                                if mi4 != "" && mv4 == "" {
                                   Image(mi4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh4, ticks: mk4)
+                                }
+                                if mi4 != "" && mv4 != "" {
+                                  Image(mi4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv4 != "" {
                                   Image(mv4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh4, ticks: mk4)
@@ -17071,8 +17092,11 @@ view MessageApp() {
                                 if mi4 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi4 != "" {
+                                if mi4 != "" && mv4 == "" {
                                   Image(mi4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh4)
+                                }
+                                if mi4 != "" && mv4 != "" {
+                                  Image(mi4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv4 != "" {
                                   Image(mv4, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh4)
@@ -17283,8 +17307,11 @@ view MessageApp() {
                                 if mi5 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi5 != "" {
+                                if mi5 != "" && mv5 == "" {
                                   Image(mi5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh5, ticks: mk5)
+                                }
+                                if mi5 != "" && mv5 != "" {
+                                  Image(mi5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv5 != "" {
                                   Image(mv5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh5, ticks: mk5)
@@ -17503,8 +17530,11 @@ view MessageApp() {
                                 if mi5 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi5 != "" {
+                                if mi5 != "" && mv5 == "" {
                                   Image(mi5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh5)
+                                }
+                                if mi5 != "" && mv5 != "" {
+                                  Image(mi5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv5 != "" {
                                   Image(mv5, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh5)
@@ -17715,8 +17745,11 @@ view MessageApp() {
                                 if mi6 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi6 != "" {
+                                if mi6 != "" && mv6 == "" {
                                   Image(mi6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh6, ticks: mk6)
+                                }
+                                if mi6 != "" && mv6 != "" {
+                                  Image(mi6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv6 != "" {
                                   Image(mv6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh6, ticks: mk6)
@@ -17935,8 +17968,11 @@ view MessageApp() {
                                 if mi6 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi6 != "" {
+                                if mi6 != "" && mv6 == "" {
                                   Image(mi6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh6)
+                                }
+                                if mi6 != "" && mv6 != "" {
+                                  Image(mi6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv6 != "" {
                                   Image(mv6, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh6)
@@ -18147,8 +18183,11 @@ view MessageApp() {
                                 if mi7 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi7 != "" {
+                                if mi7 != "" && mv7 == "" {
                                   Image(mi7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh7, ticks: mk7)
+                                }
+                                if mi7 != "" && mv7 != "" {
+                                  Image(mi7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv7 != "" {
                                   Image(mv7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh7, ticks: mk7)
@@ -18367,8 +18406,11 @@ view MessageApp() {
                                 if mi7 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi7 != "" {
+                                if mi7 != "" && mv7 == "" {
                                   Image(mi7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh7)
+                                }
+                                if mi7 != "" && mv7 != "" {
+                                  Image(mi7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv7 != "" {
                                   Image(mv7, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh7)
@@ -18579,8 +18621,11 @@ view MessageApp() {
                                 if mi8 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi8 != "" {
+                                if mi8 != "" && mv8 == "" {
                                   Image(mi8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh8, ticks: mk8)
+                                }
+                                if mi8 != "" && mv8 != "" {
+                                  Image(mi8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv8 != "" {
                                   Image(mv8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh8, ticks: mk8)
@@ -18799,8 +18844,11 @@ view MessageApp() {
                                 if mi8 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi8 != "" {
+                                if mi8 != "" && mv8 == "" {
                                   Image(mi8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh8)
+                                }
+                                if mi8 != "" && mv8 != "" {
+                                  Image(mi8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv8 != "" {
                                   Image(mv8, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh8)
@@ -19011,8 +19059,11 @@ view MessageApp() {
                                 if mi9 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi9 != "" {
+                                if mi9 != "" && mv9 == "" {
                                   Image(mi9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh9, ticks: mk9)
+                                }
+                                if mi9 != "" && mv9 != "" {
+                                  Image(mi9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv9 != "" {
                                   Image(mv9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh9, ticks: mk9)
@@ -19231,8 +19282,11 @@ view MessageApp() {
                                 if mi9 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi9 != "" {
+                                if mi9 != "" && mv9 == "" {
                                   Image(mi9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh9)
+                                }
+                                if mi9 != "" && mv9 != "" {
+                                  Image(mi9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv9 != "" {
                                   Image(mv9, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh9)
@@ -19443,8 +19497,11 @@ view MessageApp() {
                                 if mi10 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi10 != "" {
+                                if mi10 != "" && mv10 == "" {
                                   Image(mi10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh10, ticks: mk10)
+                                }
+                                if mi10 != "" && mv10 != "" {
+                                  Image(mi10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv10 != "" {
                                   Image(mv10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh10, ticks: mk10)
@@ -19663,8 +19720,11 @@ view MessageApp() {
                                 if mi10 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi10 != "" {
+                                if mi10 != "" && mv10 == "" {
                                   Image(mi10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh10)
+                                }
+                                if mi10 != "" && mv10 != "" {
+                                  Image(mi10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv10 != "" {
                                   Image(mv10, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh10)
@@ -19875,8 +19935,11 @@ view MessageApp() {
                                 if mi11 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi11 != "" {
+                                if mi11 != "" && mv11 == "" {
                                   Image(mi11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh11, ticks: mk11)
+                                }
+                                if mi11 != "" && mv11 != "" {
+                                  Image(mi11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv11 != "" {
                                   Image(mv11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh11, ticks: mk11)
@@ -20095,8 +20158,11 @@ view MessageApp() {
                                 if mi11 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi11 != "" {
+                                if mi11 != "" && mv11 == "" {
                                   Image(mi11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh11)
+                                }
+                                if mi11 != "" && mv11 != "" {
+                                  Image(mi11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv11 != "" {
                                   Image(mv11, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh11)
@@ -20307,8 +20373,11 @@ view MessageApp() {
                                 if mi12 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi12 != "" {
+                                if mi12 != "" && mv12 == "" {
                                   Image(mi12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh12, ticks: mk12)
+                                }
+                                if mi12 != "" && mv12 != "" {
+                                  Image(mi12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv12 != "" {
                                   Image(mv12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh12, ticks: mk12)
@@ -20527,8 +20596,11 @@ view MessageApp() {
                                 if mi12 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi12 != "" {
+                                if mi12 != "" && mv12 == "" {
                                   Image(mi12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh12)
+                                }
+                                if mi12 != "" && mv12 != "" {
+                                  Image(mi12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv12 != "" {
                                   Image(mv12, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh12)
@@ -20739,8 +20811,11 @@ view MessageApp() {
                                 if mi13 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi13 != "" {
+                                if mi13 != "" && mv13 == "" {
                                   Image(mi13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh13, ticks: mk13)
+                                }
+                                if mi13 != "" && mv13 != "" {
+                                  Image(mi13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv13 != "" {
                                   Image(mv13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh13, ticks: mk13)
@@ -20959,8 +21034,11 @@ view MessageApp() {
                                 if mi13 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi13 != "" {
+                                if mi13 != "" && mv13 == "" {
                                   Image(mi13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh13)
+                                }
+                                if mi13 != "" && mv13 != "" {
+                                  Image(mi13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv13 != "" {
                                   Image(mv13, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh13)
@@ -21171,8 +21249,11 @@ view MessageApp() {
                                 if mi14 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi14 != "" {
+                                if mi14 != "" && mv14 == "" {
                                   Image(mi14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh14, ticks: mk14)
+                                }
+                                if mi14 != "" && mv14 != "" {
+                                  Image(mi14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv14 != "" {
                                   Image(mv14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh14, ticks: mk14)
@@ -21391,8 +21472,11 @@ view MessageApp() {
                                 if mi14 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi14 != "" {
+                                if mi14 != "" && mv14 == "" {
                                   Image(mi14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh14)
+                                }
+                                if mi14 != "" && mv14 != "" {
+                                  Image(mi14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv14 != "" {
                                   Image(mv14, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh14)
@@ -21603,8 +21687,11 @@ view MessageApp() {
                                 if mi15 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi15 != "" {
+                                if mi15 != "" && mv15 == "" {
                                   Image(mi15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh15, ticks: mk15)
+                                }
+                                if mi15 != "" && mv15 != "" {
+                                  Image(mi15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv15 != "" {
                                   Image(mv15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh15, ticks: mk15)
@@ -21823,8 +21910,11 @@ view MessageApp() {
                                 if mi15 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi15 != "" {
+                                if mi15 != "" && mv15 == "" {
                                   Image(mi15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh15)
+                                }
+                                if mi15 != "" && mv15 != "" {
+                                  Image(mi15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv15 != "" {
                                   Image(mv15, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh15)
@@ -22035,8 +22125,11 @@ view MessageApp() {
                                 if mi16 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi16 != "" {
+                                if mi16 != "" && mv16 == "" {
                                   Image(mi16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh16, ticks: mk16)
+                                }
+                                if mi16 != "" && mv16 != "" {
+                                  Image(mi16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv16 != "" {
                                   Image(mv16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh16, ticks: mk16)
@@ -22255,8 +22348,11 @@ view MessageApp() {
                                 if mi16 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi16 != "" {
+                                if mi16 != "" && mv16 == "" {
                                   Image(mi16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh16)
+                                }
+                                if mi16 != "" && mv16 != "" {
+                                  Image(mi16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv16 != "" {
                                   Image(mv16, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh16)
@@ -22467,8 +22563,11 @@ view MessageApp() {
                                 if mi17 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi17 != "" {
+                                if mi17 != "" && mv17 == "" {
                                   Image(mi17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh17, ticks: mk17)
+                                }
+                                if mi17 != "" && mv17 != "" {
+                                  Image(mi17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv17 != "" {
                                   Image(mv17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh17, ticks: mk17)
@@ -22687,8 +22786,11 @@ view MessageApp() {
                                 if mi17 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi17 != "" {
+                                if mi17 != "" && mv17 == "" {
                                   Image(mi17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh17)
+                                }
+                                if mi17 != "" && mv17 != "" {
+                                  Image(mi17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv17 != "" {
                                   Image(mv17, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh17)
@@ -22899,8 +23001,11 @@ view MessageApp() {
                                 if mi18 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi18 != "" {
+                                if mi18 != "" && mv18 == "" {
                                   Image(mi18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh18, ticks: mk18)
+                                }
+                                if mi18 != "" && mv18 != "" {
+                                  Image(mi18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv18 != "" {
                                   Image(mv18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh18, ticks: mk18)
@@ -23119,8 +23224,11 @@ view MessageApp() {
                                 if mi18 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi18 != "" {
+                                if mi18 != "" && mv18 == "" {
                                   Image(mi18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh18)
+                                }
+                                if mi18 != "" && mv18 != "" {
+                                  Image(mi18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv18 != "" {
                                   Image(mv18, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh18)
@@ -23331,8 +23439,11 @@ view MessageApp() {
                                 if mi19 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi19 != "" {
+                                if mi19 != "" && mv19 == "" {
                                   Image(mi19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh19, ticks: mk19)
+                                }
+                                if mi19 != "" && mv19 != "" {
+                                  Image(mi19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv19 != "" {
                                   Image(mv19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh19, ticks: mk19)
@@ -23551,8 +23662,11 @@ view MessageApp() {
                                 if mi19 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi19 != "" {
+                                if mi19 != "" && mv19 == "" {
                                   Image(mi19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh19)
+                                }
+                                if mi19 != "" && mv19 != "" {
+                                  Image(mi19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv19 != "" {
                                   Image(mv19, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh19)
@@ -23763,8 +23877,11 @@ view MessageApp() {
                                 if mi20 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi20 != "" {
+                                if mi20 != "" && mv20 == "" {
                                   Image(mi20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh20, ticks: mk20)
+                                }
+                                if mi20 != "" && mv20 != "" {
+                                  Image(mi20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv20 != "" {
                                   Image(mv20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh20, ticks: mk20)
@@ -23983,8 +24100,11 @@ view MessageApp() {
                                 if mi20 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi20 != "" {
+                                if mi20 != "" && mv20 == "" {
                                   Image(mi20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh20)
+                                }
+                                if mi20 != "" && mv20 != "" {
+                                  Image(mi20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv20 != "" {
                                   Image(mv20, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh20)
@@ -24195,8 +24315,11 @@ view MessageApp() {
                                 if mi21 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi21 != "" {
+                                if mi21 != "" && mv21 == "" {
                                   Image(mi21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh21, ticks: mk21)
+                                }
+                                if mi21 != "" && mv21 != "" {
+                                  Image(mi21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv21 != "" {
                                   Image(mv21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh21, ticks: mk21)
@@ -24415,8 +24538,11 @@ view MessageApp() {
                                 if mi21 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi21 != "" {
+                                if mi21 != "" && mv21 == "" {
                                   Image(mi21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh21)
+                                }
+                                if mi21 != "" && mv21 != "" {
+                                  Image(mi21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv21 != "" {
                                   Image(mv21, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh21)
@@ -24627,8 +24753,11 @@ view MessageApp() {
                                 if mi22 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi22 != "" {
+                                if mi22 != "" && mv22 == "" {
                                   Image(mi22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh22, ticks: mk22)
+                                }
+                                if mi22 != "" && mv22 != "" {
+                                  Image(mi22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv22 != "" {
                                   Image(mv22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh22, ticks: mk22)
@@ -24847,8 +24976,11 @@ view MessageApp() {
                                 if mi22 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi22 != "" {
+                                if mi22 != "" && mv22 == "" {
                                   Image(mi22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh22)
+                                }
+                                if mi22 != "" && mv22 != "" {
+                                  Image(mi22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv22 != "" {
                                   Image(mv22, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh22)
@@ -25059,8 +25191,11 @@ view MessageApp() {
                                 if mi23 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi23 != "" {
+                                if mi23 != "" && mv23 == "" {
                                   Image(mi23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh23, ticks: mk23)
+                                }
+                                if mi23 != "" && mv23 != "" {
+                                  Image(mi23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv23 != "" {
                                   Image(mv23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh23, ticks: mk23)
@@ -25279,8 +25414,11 @@ view MessageApp() {
                                 if mi23 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi23 != "" {
+                                if mi23 != "" && mv23 == "" {
                                   Image(mi23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh23)
+                                }
+                                if mi23 != "" && mv23 != "" {
+                                  Image(mi23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv23 != "" {
                                   Image(mv23, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh23)
@@ -25491,8 +25629,11 @@ view MessageApp() {
                                 if mi24 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi24 != "" {
+                                if mi24 != "" && mv24 == "" {
                                   Image(mi24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh24, ticks: mk24)
+                                }
+                                if mi24 != "" && mv24 != "" {
+                                  Image(mi24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv24 != "" {
                                   Image(mv24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh24, ticks: mk24)
@@ -25711,8 +25852,11 @@ view MessageApp() {
                                 if mi24 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi24 != "" {
+                                if mi24 != "" && mv24 == "" {
                                   Image(mi24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh24)
+                                }
+                                if mi24 != "" && mv24 != "" {
+                                  Image(mi24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv24 != "" {
                                   Image(mv24, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh24)
@@ -25923,8 +26067,11 @@ view MessageApp() {
                                 if mi25 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi25 != "" {
+                                if mi25 != "" && mv25 == "" {
                                   Image(mi25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh25, ticks: mk25)
+                                }
+                                if mi25 != "" && mv25 != "" {
+                                  Image(mi25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv25 != "" {
                                   Image(mv25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh25, ticks: mk25)
@@ -26143,8 +26290,11 @@ view MessageApp() {
                                 if mi25 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi25 != "" {
+                                if mi25 != "" && mv25 == "" {
                                   Image(mi25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh25)
+                                }
+                                if mi25 != "" && mv25 != "" {
+                                  Image(mi25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv25 != "" {
                                   Image(mv25, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh25)
@@ -26355,8 +26505,11 @@ view MessageApp() {
                                 if mi26 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi26 != "" {
+                                if mi26 != "" && mv26 == "" {
                                   Image(mi26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh26, ticks: mk26)
+                                }
+                                if mi26 != "" && mv26 != "" {
+                                  Image(mi26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv26 != "" {
                                   Image(mv26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh26, ticks: mk26)
@@ -26575,8 +26728,11 @@ view MessageApp() {
                                 if mi26 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi26 != "" {
+                                if mi26 != "" && mv26 == "" {
                                   Image(mi26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh26)
+                                }
+                                if mi26 != "" && mv26 != "" {
+                                  Image(mi26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv26 != "" {
                                   Image(mv26, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh26)
@@ -26787,8 +26943,11 @@ view MessageApp() {
                                 if mi27 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi27 != "" {
+                                if mi27 != "" && mv27 == "" {
                                   Image(mi27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh27, ticks: mk27)
+                                }
+                                if mi27 != "" && mv27 != "" {
+                                  Image(mi27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv27 != "" {
                                   Image(mv27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh27, ticks: mk27)
@@ -27007,8 +27166,11 @@ view MessageApp() {
                                 if mi27 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi27 != "" {
+                                if mi27 != "" && mv27 == "" {
                                   Image(mi27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh27)
+                                }
+                                if mi27 != "" && mv27 != "" {
+                                  Image(mi27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv27 != "" {
                                   Image(mv27, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh27)
@@ -27219,8 +27381,11 @@ view MessageApp() {
                                 if mi28 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi28 != "" {
+                                if mi28 != "" && mv28 == "" {
                                   Image(mi28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh28, ticks: mk28)
+                                }
+                                if mi28 != "" && mv28 != "" {
+                                  Image(mi28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv28 != "" {
                                   Image(mv28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh28, ticks: mk28)
@@ -27439,8 +27604,11 @@ view MessageApp() {
                                 if mi28 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi28 != "" {
+                                if mi28 != "" && mv28 == "" {
                                   Image(mi28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh28)
+                                }
+                                if mi28 != "" && mv28 != "" {
+                                  Image(mi28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv28 != "" {
                                   Image(mv28, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh28)
@@ -27651,8 +27819,11 @@ view MessageApp() {
                                 if mi29 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi29 != "" {
+                                if mi29 != "" && mv29 == "" {
                                   Image(mi29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh29, ticks: mk29)
+                                }
+                                if mi29 != "" && mv29 != "" {
+                                  Image(mi29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv29 != "" {
                                   Image(mv29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh29, ticks: mk29)
@@ -27871,8 +28042,11 @@ view MessageApp() {
                                 if mi29 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi29 != "" {
+                                if mi29 != "" && mv29 == "" {
                                   Image(mi29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh29)
+                                }
+                                if mi29 != "" && mv29 != "" {
+                                  Image(mi29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv29 != "" {
                                   Image(mv29, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh29)
@@ -28083,8 +28257,11 @@ view MessageApp() {
                                 if mi30 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi30 != "" {
+                                if mi30 != "" && mv30 == "" {
                                   Image(mi30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh30, ticks: mk30)
+                                }
+                                if mi30 != "" && mv30 != "" {
+                                  Image(mi30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv30 != "" {
                                   Image(mv30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh30, ticks: mk30)
@@ -28303,8 +28480,11 @@ view MessageApp() {
                                 if mi30 == "" {
                                   Rectangle(width: 300, height: 170, fill: #000000A0)
                                 }
-                                if mi30 != "" {
+                                if mi30 != "" && mv30 == "" {
                                   Image(mi30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh30)
+                                }
+                                if mi30 != "" && mv30 != "" {
+                                  Image(mi30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover)
                                 }
                                 if mv30 != "" {
                                   Image(mv30, width: 300, minHeight: 170, maxHeight: 390, fillMode: cover, note: mh30)
