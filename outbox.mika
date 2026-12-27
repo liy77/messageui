@@ -45,10 +45,10 @@ func Vec<int> ob_names(dir: &str)
     mut out = [0]
     out.truncate(0)
     room = Buffer::alloc(16384)
-    n = Fs::listInto(dir + "/out", room)
+    n = Fs::list_into(dir + "/out", room)
     if n > 0 {
         piece = room.slice(0, n)
-        raw = piece.toBytes()
+        raw = piece.to_bytes()
         piece.free()
         mut from = 0
         mut i = 0
@@ -121,7 +121,7 @@ pub func void outbox_uploaded(dir: str, name: &Vec<int>, message: &Vec<int>)
     about.push(9)
     append(&mut about, message)
     ob_store(dir, name, ".txt", &chat, &act, &about, &id, &said)
-    _r = Fs::removeFile(from)
+    _r = Fs::remove_file(from)
 }
 
 pub func void outbox_upload_failed(dir: str, name: &Vec<int>)
@@ -143,7 +143,7 @@ func str ob_stage(act: &Vec<int>, about: &Vec<int>) {
 pub func void outbox_done(dir: str, name: &Vec<int>)
     requires { name.len() == 6 }
 {
-    _r = Fs::removeFile(ob_path(dir, name, ".txt"))
+    _r = Fs::remove_file(ob_path(dir, name, ".txt"))
 }
 
 // It stays in the conversation as not sent, with a way to try again.
@@ -156,7 +156,7 @@ pub func void outbox_failed(dir: str, name: &Vec<int>)
 pub func void outbox_drop(dir: str, name: &Vec<int>)
     requires { name.len() == 6 }
 {
-    _r = Fs::removeFile(ob_path(dir, name, ".bad"))
+    _r = Fs::remove_file(ob_path(dir, name, ".bad"))
 }
 
 // Puts a message that failed back in the queue, dated now.
@@ -173,7 +173,7 @@ pub func void outbox_again(dir: str, name: &Vec<int>)
     said = ob_said(&all)
     tail = ob_stage(&act, &about)
     ob_store(dir, name, tail, &chat, &act, &about, &id, &said)
-    _r = Fs::removeFile(bad)
+    _r = Fs::remove_file(bad)
 }
 
 // Written under another name first: the connected job must never see half of a message.
@@ -191,8 +191,8 @@ func void ob_store(dir: str, name: &Vec<int>, tail: str, chat: &Vec<int>, act: &
     append(&mut all, id)
     all.push(10)
     append(&mut all, said)
-    data = Buffer::fromBytes(all)
-    _w = Fs::writeBytes(ob_path(dir, name, ".new"), data)
+    data = Buffer::from_bytes(all)
+    _w = Fs::write_bytes(ob_path(dir, name, ".new"), data)
     data.free()
     _r = Fs::rename(ob_path(dir, name, ".new"), ob_path(dir, name, tail))
 }
@@ -202,8 +202,8 @@ func Vec<int> ob_id()
     ensures { result.len() == 22 }
 {
     raw = Crypto::random(9)
-    h = Binary::hexEncode(raw)
-    digits = h.toBytes()
+    h = Binary::hex_encode(raw)
+    digits = h.to_bytes()
     h.free()
     raw.free()
     mut out = text_bytes("3EB0")

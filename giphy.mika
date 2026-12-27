@@ -1,0 +1,477 @@
+// Resident job (gy_q@ in the sidecar): GIFs from GIPHY for the emoji box, the trending ones or those of
+// a search. The key is the user's own, pasted once in the box and kept in <data>/giphy.txt.
+import { append, append_text, as_text, data_dir, env_text, num, parse_int, part, read_file, same, text_bytes } from bytes
+import { json_find, json_item, json_string } from json_bytes
+import { Buffer } from @buffer
+import { Fs, stdin_read_into, stdin_pending } from @io
+import { sleep_ms } from @time
+import { HttpRequest, HttpResponse } from @http
+
+// Value of the last "name=value" line of a block, or empty.
+func Vec<int> value(block: &Vec<int>, name: str) {
+    want = text_bytes(name + "=")
+    mut out = text_bytes("")
+    mut from = 0
+    mut i = 0
+    while i < block.len() {
+        if block[i] == 10 {
+            head = part(block, from, from + want.len())
+            if i - from >= want.len() && same(&head, &want) == 1 { out = part(block, from + want.len(), i) }
+            from = i + 1
+        }
+        i = i + 1
+    }
+    return out
+}
+
+// A search as it goes in an address.
+func Vec<int> escaped(v: &Vec<int>)
+    ensures { result.len() >= v.len() }
+{
+    mut out = text_bytes("")
+    mut i = 0
+    while i < v.len() {
+        c = v[i]
+        if c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122 {
+            out.push(c)
+        } else {
+            out.push(37)
+            hi = c / 16
+            lo = c % 16
+            if hi < 10 { out.push(48 + hi) } else { out.push(55 + hi) }
+            if lo < 10 { out.push(48 + lo) } else { out.push(55 + lo) }
+        }
+        i = i + 1
+    }
+    return out
+}
+
+// Letters and digits only, as it names a file.
+func bool plain_id(v: &Vec<int>) {
+    if v.len() == 0 || v.len() > 40 { return false }
+    mut i = 0
+    while i < v.len() {
+        c = v[i]
+        if !(c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122) { return false }
+        i = i + 1
+    }
+    return true
+}
+
+func bool from_giphy(url: &Vec<int>) {
+    // Tests answer from this computer.
+    if env_text("MESSAGEUI_GIPHY") != "" { return url.len() > 0 }
+    head = text_bytes("https://media")
+    if url.len() < 30 { return false }
+    mine = part(url, 0, head.len())
+    if same(&mine, &head) == 0 { return false }
+    // The host ends at the first slash after "https://".
+    mut end = 8
+    while end < url.len() && url[end] != 47 { end = end + 1 }
+    tail = text_bytes(".giphy.com")
+    if end < 8 + tail.len() { return false }
+    host = part(url, end - tail.len(), end)
+    return same(&host, &tail) == 1
+}
+
+func str key_file() { return data_dir(false) + "/giphy.txt" }
+
+func Vec<int> saved_key() {
+    path = key_file()
+    mut out = text_bytes("")
+    if !Fs::exists(path) { return out }
+    all = read_file(path)
+    mut i = 0
+    while i < all.len() {
+        if all[i] > 32 { out.push(all[i]) }
+        i = i + 1
+    }
+    return out
+}
+
+func void set_slot(out: &mut Vec<int>, head: str, n: int, text: &Vec<int>)
+    requires { n > 0 }
+{
+    append_text(out, "SET " + head)
+    num(out, n)
+    out.push(32)
+    append(out, text)
+    out.push(10)
+}
+
+// The body of an answer; empty when something newer was asked for meanwhile.
+func Vec<int> body_of(resp: HttpResponse) {
+    mut out = text_bytes("")
+    piece = Buffer::alloc(65536)
+    mut n = 1
+    while n > 0 {
+        if stdin_pending() > 0 {
+            out.truncate(0)
+            break
+        }
+        n = resp.read_into(piece)
+        if n > 0 {
+            whole = piece.to_bytes()
+            got = part(&whole, 0, n)
+            append(&mut out, &got)
+        }
+    }
+    piece.free()
+    return out
+}
+
+func int asked(url: str) {
+    req = HttpRequest::get(url)
+    if !req.valid() { return 0 }
+    _t = req.timeout(15000)
+    resp = req.start()
+    return resp.handle
+}
+
+// The address of one version of a GIF: images.<which>.<field>.
+func Vec<int> version(all: &Vec<int>, images: int, which: str, field: str) {
+    at = json_find(all, images, which)
+    mut none = text_bytes("")
+    if at < 0 { return none }
+    place = json_find(all, at, field)
+    if place < 0 { return none }
+    url = json_string(all, place)
+    if !from_giphy(&url) { return none }
+    return url
+}
+
+// Shows page `page` of a search, or of what is trending when nothing is typed. False when dropped.
+func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
+    requires { page >= 0 && key.len() > 0 }
+{
+    println("SET gy_busy 1")
+    mut host = env_text("MESSAGEUI_GIPHY")
+    if host == "" { host = "https://api.giphy.com" }
+    mut what = "trending"
+    if words.len() > 0 { what = "search" }
+    mut url = text_bytes(host + "/v1/gifs/" + what + "?api_key=")
+    safe_key = escaped(key)
+    append(&mut url, &safe_key)
+    if words.len() > 0 {
+        append_text(&mut url, "&lang=pt&q=")
+        q = escaped(words)
+        append(&mut url, &q)
+    }
+    append_text(&mut url, "&rating=pg-13&limit=24&offset=")
+    num(&mut url, page * 24)
+    handle = asked(as_text(&url))
+    if handle <= 0 {
+        println("SET gy_busy 0\nSET gy_note Sem conexão com o GIPHY.")
+        return true
+    }
+    resp = HttpResponse { handle: handle }
+    mut state = resp.wait(30)
+    while state == 0 && stdin_pending() <= 0 { state = resp.wait(30) }
+    if state == 0 {
+        _c0 = resp.close()
+        return false
+    }
+    code = resp.status()
+    all = body_of(resp)
+    _c = resp.close()
+    if code == 401 || code == 403 {
+        println("SET gy_busy 0\nSET gy_ok 0\nSET gy_note O GIPHY não aceitou essa chave.")
+        return true
+    }
+    if code == 429 {
+        println("SET gy_busy 0\nSET gy_note O limite de buscas da sua chave acabou por agora.")
+        return true
+    }
+    if code != 200 || all.len() == 0 {
+        if stdin_pending() > 0 { return false }
+        println("SET gy_busy 0\nSET gy_note O GIPHY não respondeu. Tente de novo.")
+        return true
+    }
+    data = json_find(&all, 0, "data")
+    dir = data_dir(false) + "/gy"
+    _m = Fs::mkdir(dir, true)
+    mut show = text_bytes("BEGIN\nSET gy_ok 1\nSET gy_note \nSET gy_busy 0\n")
+    mut list = text_bytes("")
+    none = text_bytes("")
+    // What is still to come: slot and address of each.
+    mut slot = 0
+    mut wanted = text_bytes("")
+    mut k = 0
+    while k < 24 && slot < 24 && data >= 0 {
+        item = json_item(&all, data, k)
+        k = k + 1
+        if item < 0 { break }
+        id_at = json_find(&all, item, "id")
+        images = json_find(&all, item, "images")
+        if id_at < 0 || images < 0 { continue }
+        id = json_string(&all, id_at)
+        if !plain_id(&id) { continue }
+        mut small = version(&all, images, "fixed_width_small", "mp4")
+        if small.len() == 0 { small = version(&all, images, "fixed_width", "mp4") }
+        if small.len() == 0 { small = version(&all, images, "preview", "mp4") }
+        mut full = version(&all, images, "original_mp4", "mp4")
+        if full.len() == 0 { full = version(&all, images, "fixed_height", "mp4") }
+        still = version(&all, images, "480w_still", "url")
+        if small.len() == 0 || full.len() == 0 { continue }
+        slot = slot + 1
+        set_slot(&mut show, "gyh", slot, &id)
+        film = text_bytes(dir + "/" + as_text(&id) + ".mp4")
+        if Fs::exists(as_text(&film)) {
+            set_slot(&mut show, "gym", slot, &film)
+            wanted.push(10)
+        } else {
+            set_slot(&mut show, "gym", slot, &none)
+            append(&mut wanted, &small)
+            wanted.push(10)
+        }
+        append(&mut list, &id)
+        list.push(9)
+        append(&mut list, &full)
+        list.push(9)
+        append(&mut list, &still)
+        list.push(10)
+    }
+    while slot < 24 {
+        slot = slot + 1
+        set_slot(&mut show, "gyh", slot, &none)
+        set_slot(&mut show, "gym", slot, &none)
+    }
+    pages = json_find(&all, 0, "pagination")
+    mut last = page
+    if pages >= 0 {
+        total_at = json_find(&all, pages, "total_count")
+        if total_at >= 0 {
+            total = number_at(&all, total_at)
+            if total > (page + 1) * 24 { last = page + 1 }
+        }
+    }
+    append_text(&mut show, "SET gy_max ")
+    num(&mut show, last)
+    append_text(&mut show, "\nCOMMIT")
+    println(as_text(&show))
+    // Added to: an older page may still be on its way out when one of its GIFs is sent.
+    before = read_list(dir)
+    append(&mut list, &before)
+    lines = part(&list, 0, list.len())
+    keep_list(dir, &lines)
+    return bring(dir, &wanted)
+}
+
+func Vec<int> read_list(dir: str) {
+    path = dir + "/list.txt"
+    mut none = text_bytes("")
+    if !Fs::exists(path) { return none }
+    all = read_file(path)
+    mut end = all.len()
+    if end > 40000 {
+        end = 40000
+        while end > 0 && all[end - 1] != 10 { end = end - 1 }
+    }
+    return part(&all, 0, end)
+}
+
+func void keep_list(dir: str, lines: &Vec<int>) {
+    b = Buffer::from_bytes(part(lines, 0, lines.len()))
+    _w = Fs::write_bytes(dir + "/list.txt", b)
+    b.free()
+}
+
+func int number_at(all: &Vec<int>, at: int)
+    requires { at >= 0 }
+{
+    mut n = 0
+    mut i = at
+    while i < all.len() && all[i] >= 48 && all[i] <= 57 && n < 100000000 {
+        n = n * 10 + all[i] - 48
+        i = i + 1
+    }
+    return n
+}
+
+// Downloads the clips of the page side by side; each shows as it comes. False when dropped.
+func bool bring(dir: str, wanted: &Vec<int>) {
+    mut handles = text_bytes("")
+    mut from = 0
+    mut i = 0
+    while i < wanted.len() {
+        if wanted[i] == 10 {
+            mut handle = 0
+            if i > from {
+                url = part(wanted, from, i)
+                handle = asked(as_text(&url))
+            }
+            handles.push(handle)
+            from = i + 1
+        }
+        i = i + 1
+    }
+    mut left = 1
+    mut turns = 0
+    while left > 0 && turns < 600 {
+        left = 0
+        i = 0
+        while i < handles.len() {
+            if handles[i] > 0 {
+                resp = HttpResponse { handle: handles[i] }
+                if stdin_pending() > 0 {
+                    drop_all(&handles)
+                    return false
+                }
+                state = resp.wait(0)
+                if state == 2 || state < 0 {
+                    if state == 2 && resp.ok() {
+                        film = body_of(resp)
+                        path = slot_file(dir, i + 1)
+                        if film.len() > 100 && path != "" {
+                            b = Buffer::from_bytes(film)
+                            _w = Fs::write_bytes(path, b)
+                            b.free()
+                            mut out = text_bytes("")
+                            path_v = text_bytes(path)
+                            set_slot(&mut out, "gym", i + 1, &path_v)
+                            out.truncate(out.len() - 1)
+                            println(as_text(&out))
+                        }
+                    }
+                    _c = resp.close()
+                    handles[i] = 0
+                } else {
+                    left = left + 1
+                }
+            }
+            i = i + 1
+        }
+        if left > 0 { sleep_ms(20) }
+        turns = turns + 1
+    }
+    drop_all(&handles)
+    return true
+}
+
+func void drop_all(handles: &Vec<int>) {
+    mut i = 0
+    while i < handles.len() {
+        if handles[i] > 0 {
+            resp = HttpResponse { handle: handles[i] }
+            _c = resp.close()
+        }
+        i = i + 1
+    }
+}
+
+// Where the clip of slot `n` is kept: the first lines of the list are the page on screen.
+func str slot_file(dir: str, n: int)
+    requires { n > 0 }
+{
+    all = read_file(dir + "/list.txt")
+    mut from = 0
+    mut line = 1
+    mut i = 0
+    while i < all.len() {
+        if line == n && all[i] == 9 {
+            id = part(&all, from, i)
+            return dir + "/" + as_text(&id) + ".mp4"
+        }
+        if all[i] == 10 {
+            line = line + 1
+            from = i + 1
+            if line > n { return "" }
+        }
+        i = i + 1
+    }
+    return ""
+}
+
+// Clips of old searches are not kept for ever.
+func void tidy() {
+    dir = data_dir(false) + "/gy"
+    if !Fs::exists(dir) { return }
+    room = Buffer::alloc(131072)
+    n = Fs::list_into(dir, room)
+    if n > 0 {
+        piece = room.slice(0, n)
+        names = piece.to_bytes()
+        piece.free()
+        mut count = 0
+        mut i = 0
+        while i < names.len() {
+            if names[i] == 0 { count = count + 1 }
+            i = i + 1
+        }
+        mut from = 0
+        i = 0
+        while i <= names.len() && count > 300 {
+            if i == names.len() || names[i] == 0 {
+                if i > from {
+                    name = part(&names, from, i)
+                    _r = Fs::remove_file(dir + "/" + as_text(&name))
+                }
+                from = i + 1
+            }
+            i = i + 1
+        }
+    }
+    room.free()
+}
+
+func void main() {
+    tidy()
+    mut inbox = text_bytes("")
+    chunk = Buffer::alloc(65536)
+    // What is on screen: "page words", and whether the box was open.
+    mut on_view = "-"
+    mut last_words = ""
+    mut n = stdin_read_into(chunk)
+    while n > 0 {
+        piece = chunk.slice(0, n)
+        got = piece.to_bytes()
+        piece.free()
+        append(&mut inbox, &got)
+        mut end = inbox.len()
+        while end > 1 && !(inbox[end - 1] == 10 && inbox[end - 2] == 10) { end = end - 1 }
+        if end > 1 && stdin_pending() <= 0 {
+            block = part(&inbox, 0, end)
+            rest = part(&inbox, end, inbox.len())
+            inbox.clear()
+            append(&mut inbox, &rest)
+            open = value(&block, "emoji_open")
+            tab = value(&block, "emoji_tab")
+            source = value(&block, "gif_src")
+            words = value(&block, "gy_q")
+            page_v = value(&block, "gy_pg")
+            mut page = parse_int(&page_v)
+            pasted = value(&block, "gy_key")
+            asked_key = value(&block, "gy_n")
+            if pasted.len() > 0 && asked_key.len() > 0 && as_text(&asked_key) != "0" {
+                _k = Fs::write_text(key_file(), as_text(&pasted))
+                println("BEGIN\nSET gy_key \nSET gy_n 0\nCOMMIT")
+                on_view = "-"
+            }
+            key = saved_key()
+            // Another search begins at its first page.
+            if as_text(&words) != last_words {
+                if page > 0 { println("SET gy_pg 0") }
+                page = 0
+                last_words = as_text(&words)
+            }
+            mut now_v = text_bytes("")
+            num(&mut now_v, page)
+            now = as_text(&now_v) + " " + as_text(&words)
+            if key.len() == 0 {
+                println("SET gy_ok 0")
+            } else if as_text(&open) == "1" && as_text(&tab) == "1" && as_text(&source) == "0" && now != on_view {
+                // Someone is typing: wait for the word.
+                mut calm = 0
+                while calm < 8 && words.len() > 0 && stdin_pending() <= 0 {
+                    sleep_ms(40)
+                    calm = calm + 1
+                }
+                if stdin_pending() <= 0 {
+                    if search(&words, page, &key) { on_view = now }
+                }
+            }
+        }
+        n = stdin_read_into(chunk)
+    }
+    chunk.free()
+}

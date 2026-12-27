@@ -64,7 +64,7 @@ func void say_palette(img: Image) {
     while y < 10 {
         mut x = 0
         while x < 16 {
-            v = small.getPixel(x, y)
+            v = small.get_pixel(x, y)
             r = (v / 16777216) % 256
             g = (v / 65536) % 256
             b = (v / 256) % 256
@@ -171,7 +171,7 @@ func main() {
     covered = original.cover(1600, 1000)
     mut saved = -1
     if covered.valid() {
-        saved = covered.savePng(path_text)
+        saved = covered.save_png(path_text)
         if auto_theme { say_palette(covered) }
     }
     _c = covered.close()

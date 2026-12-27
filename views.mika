@@ -25,7 +25,7 @@ func Vec<int> view_path(dir: &Vec<int>, chat: &Vec<int>)
 
 func void put_file(path: &Vec<int>, data: &Vec<int>) {
     raw = buf(data)
-    _w = Fs::writeBytes(as_text(path), raw)
+    _w = Fs::write_bytes(as_text(path), raw)
     raw.free()
 }
 

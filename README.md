@@ -1,102 +1,113 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" alt="Logo do MessageUI">
+  <img src="assets/logo.svg" width="128" alt="MessageUI logo">
 </p>
 
 <h1 align="center">MessageUI</h1>
 
 <p align="center">
-  Mensageiro nativo para Windows com WhatsApp e Telegram.<br>
-  Escrito em <a href="https://github.com/liy77/mikasa">Mikasa</a> e <a href="https://github.com/liy77/mocida">MocidaUI</a>, sem Electron e sem navegador embutido.
+  A native messenger for Windows with WhatsApp and Telegram.<br>
+  Written in <a href="https://github.com/liy77/mikasa">Mikasa</a> and <a href="https://github.com/liy77/mocida">MocidaUI</a>, with no Electron and no embedded browser.
 </p>
 
 ---
 
-## O que já funciona (WhatsApp)
+The interface of the app is in Portuguese.
 
-| Área | Recursos |
+## What already works (WhatsApp)
+
+| Area | Features |
 | --- | --- |
-| **Conversas** | Lista com fotos, não lidas, fixadas, silenciadas e mensagens temporárias; arquivadas; filtros Não lidas, Favoritas e Grupos; busca |
-| **Mensagens** | Chegam em tempo real, inclusive as que você manda pelo celular; confirmações de entrega e leitura; respostas citadas, com salto até a mensagem original; links clicáveis; foto de quem falou nos grupos |
-| **Mídia** | Fotos, vídeos com player em liquid glass, áudio com ondas, figurinhas animadas e GIFs; painel Mídia, links e docs |
-| **Envio** | Texto, respostas, reações, edição, exclusão, figurinhas, GIFs e status de texto (ainda em teste) |
-| **Arquivos** | Fotos, vídeos, áudios e documentos: pelo clipe, arrastando para a janela ou colando com Ctrl+V, com prévia, legenda e "Ver uma vez" (envio real ainda não testado) |
-| **Visualização única** | Ícone próprio na lista e na conversa; o conteúdo abre só no celular, porque o WhatsApp não o entrega a aparelhos conectados |
-| **Trilho lateral** | Conversas, ligações, status, canais e comunidades, com contadores |
-| **Ligações** | Histórico e cartão da ligação que está tocando, com Recusar e Ocultar |
-| **Menu da conversa** | Arquivar, silenciar, fixar, marcar como não lida, favoritos e listas |
-| **Janela** | Instância única, bandeja, notificações do Windows, temas, papel de parede e acessibilidade (tamanho da fonte, transparência, movimento) |
+| **Chats** | List with photos, unread, pinned and muted chats and disappearing messages; archived chats; Unread, Favorites and Groups filters; your own lists; search |
+| **Messages** | Arrive in real time, including the ones you send from your phone; delivery and read receipts; quoted replies that jump to the original message; clickable links; the sender's photo in groups |
+| **Starred messages** | Star a message from its menu and find all of them in one place |
+| **History** | Older messages load as you scroll up, with a label for each day; what is not on this computer is requested from your phone (that request is not tested yet) |
+| **Media** | Photos, videos with a liquid glass player, audio with waveforms and playback speed, animated stickers and GIFs; Media, links and docs panel |
+| **GIFs** | GIPHY search and trending GIFs (needs your own key, see below), and the GIFs from your chats |
+| **Sending** | Text, replies, reactions, edits, deletions, stickers, GIFs and text status (still being tested) |
+| **Files** | Photos, videos, audio and documents: from the paper clip, by dropping them on the window or with Ctrl+V, with a preview, a caption and "View once" (a real upload is not tested yet) |
+| **View once** | Has its own icon in the list and in the chat; the content only opens on the phone, because WhatsApp does not deliver it to linked devices |
+| **Side rail** | Chats, calls, status, channels and communities, with counters, and starred messages |
+| **Calls** | History and a card for the call that is ringing, with Decline and Hide |
+| **Chat menu** | Archive, mute, pin, mark as unread, favorites and lists |
+| **Window** | Single instance, notification area icon, Windows notifications, themes, wallpaper and accessibility (font size, transparency, motion) |
 
-O **Telegram** entra por QR code (MTProto 2.0) e mostra as conversas.
+**Telegram** signs in with a QR code (MTProto 2.0) and shows your chats.
 
-### O que ainda falta
+### Still missing
 
-- Gravar áudio.
-- Atender ligações pelo computador: por enquanto, só pelo celular.
-- Figurinhas no formato Lottie aparecem paradas.
-- Telegram com verificação em duas etapas.
+- Recording audio.
+- Answering calls on the computer: for now, only on the phone.
+- Lottie stickers are shown still.
+- Telegram accounts with two-step verification.
 
-## Rodar
+## Running it
 
-Você precisa de:
+You need:
 
 - Windows 11;
-- `mikasa` no `PATH`, do repositório [mikasa](https://github.com/liy77/mikasa);
-- `mui-native`, o host nativo do repositório [mocida](https://github.com/liy77/mocida) (Win32, Direct2D e Direct3D 12, sem SDL);
-- `ffmpeg` no `PATH`, usado na conversão de mídia e nas miniaturas de vídeo.
+- `mikasa` on your `PATH`, from the [mikasa](https://github.com/liy77/mikasa) repository;
+- `mui-native`, the native host from the [mocida](https://github.com/liy77/mocida) repository (Win32, Direct2D and Direct3D 12, without SDL);
+- `ffmpeg` on your `PATH`, used to convert media and make video thumbnails.
 
-> **Atenção:** o app usa funções recentes do Mikasa e do Mocida. Compile os dois a partir da branch `main`; versões antigas não rodam o app por completo.
+> **Note:** the app uses recent features of Mikasa and Mocida. Build both from their `main` branch; older versions do not run the whole app.
 
-Na pasta do projeto:
+In the project folder:
 
 ```sh
 mui-native messageui.mika
 ```
 
-O host nativo recusa um `app.bundle` ao lado da interface.
+The native host refuses an `app.bundle` next to the interface.
 
-## Contas
+## Accounts
 
 ### WhatsApp
 
-Clique em WA no trilho e leia o QR code em **Aparelhos conectados**, no celular. Há espaço para duas contas; a troca fica na foto de perfil, no topo do trilho. Um aparelho pareado com uma versão antiga do app precisa ser removido no celular e pareado de novo para poder enviar.
+Click WA on the rail and scan the QR code under **Linked devices** on your phone. There is room for two accounts; switch between them from the profile photo at the top of the rail. A device that was paired with an old version of the app has to be removed on the phone and paired again before it can send.
 
 ### Telegram
 
-O app precisa de um `api_id` e um `api_hash` próprios, criados em [my.telegram.org](https://my.telegram.org). Ponha em `.data/telegram.env`:
+The app needs its own `api_id` and `api_hash`, created at [my.telegram.org](https://my.telegram.org). Put them in `.data/telegram.env`:
 
 ```
 TELEGRAM_API_ID=123456
 TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
 ```
 
-As variáveis de ambiente com o mesmo nome também servem.
+Environment variables with the same names also work.
 
-## Seus dados
+### GIPHY
 
-Sessões, chaves, histórico e mídia ficam só neste computador, em `.data/` (a segunda conta do WhatsApp usa `.data/wa1/`). A pasta não entra no git. Para usar outro lugar, defina `MESSAGEUI_DATA`.
+GIF search uses the GIPHY API with your own free key. Create an app of type API at [developers.giphy.com](https://developers.giphy.com) and paste the key once in the GIF tab of the emoji box. It is kept in `.data/giphy.txt`.
 
-**Não compartilhe essa pasta:** quem tiver os arquivos dela entra na sua conta.
+## Your data
 
-## Como é por dentro
+Sessions, keys, history and media stay on this computer only, in `.data/` (the second WhatsApp account uses `.data/wa1/`). The folder is not part of the git repository. To use another place, set `MESSAGEUI_DATA`.
 
-| Arquivo | Papel |
+**Do not share that folder:** whoever has its files can get into your account.
+
+## How it is built
+
+| File | Role |
 | --- | --- |
-| `messageui.mika` | Interface inteira: janela, trilho, lista, conversa e configurações |
-| `messageui.sidecar` | Liga os sinais da interface aos programas que rodam por trás |
-| `wa_qr.mika` | WhatsApp: pareamento, Noise, Signal, histórico, app-state, mídia e envio |
-| `media_up.mika` | Cifra e envia ao servidor os arquivos anexados |
-| `outbox.mika`, `views.mika`, `bytes.mika`, `proto.mika` | Módulos comuns: fila de envio, último retrato de cada conversa, bytes e protobuf |
-| `tg_qr.mika` | Telegram: MTProto 2.0 e login por QR code |
-| `act_msg`, `send_msg`, `stk_send`, `st_send`, `chat_act` | Põem na fila as ações do usuário |
-| `chat_search`, `emoji_append`, `gal_open`, `play_clip`, `wall` | Busca, emojis, galeria, reprodução e papel de parede |
+| `messageui.mika` | The whole interface: window, rail, list, chat and settings |
+| `messageui.sidecar` | Connects the signals of the interface to the programs that run behind it |
+| `wa_qr.mika` | WhatsApp: pairing, Noise, Signal, history, app state, media and sending |
+| `history.mika`, `hist_ix.mika` | Index of the message history and reading of older messages |
+| `media_up.mika` | Encrypts attached files and uploads them |
+| `giphy.mika`, `json_bytes.mika` | GIF search, and the JSON reader it uses |
+| `outbox.mika`, `views.mika`, `bytes.mika`, `proto.mika` | Shared modules: outgoing queue, last view of each chat, bytes and protobuf |
+| `tg_qr.mika` | Telegram: MTProto 2.0 and QR code login |
+| `act_msg`, `send_msg`, `stk_send`, `st_send`, `chat_act` | Queue what the user does |
+| `chat_search`, `emoji_append`, `gal_open`, `play_clip`, `wall` | Search, emoji, gallery, playback and wallpaper |
 
-- A conexão (`go_wa!`) e o leitor de conversas (`sel@`) são processos residentes. Eles falam com a interface por linhas `SET sinal valor`.
-- As linhas entre `BEGIN` e `COMMIT` são aplicadas no mesmo quadro; `DROP` descarta o pacote. Assim, trocar de conversa nunca mistura a antiga com a nova.
-- Uma mensagem só aparece como enviada depois que o serviço a aceita.
-- `tray: MessageUI` no sidecar ativa a instância única, a bandeja e as notificações.
+- The connection (`go_wa!`) and the chat reader (`sel@`) are resident processes. They talk to the interface with `SET signal value` lines.
+- Lines between `BEGIN` and `COMMIT` are applied in the same frame; `DROP` discards the batch. Switching chats therefore never mixes the old one with the new one.
+- A message only shows as sent after the service accepts it.
+- `tray: MessageUI` in the sidecar turns on the single instance, the notification area icon and notifications.
 
-## Aviso
+## Disclaimer
 
-Projeto independente, sem vínculo com o WhatsApp, a Meta ou o Telegram. Clientes não oficiais podem contrariar os termos de uso desses serviços; use por sua conta e risco.
+An independent project, not affiliated with WhatsApp, Meta or Telegram. Unofficial clients may go against the terms of use of these services; use it at your own risk.
 
-A fonte Roboto (`assets/fonts`) é distribuída pelo Google.
+The Roboto font (`assets/fonts`) is distributed by Google.

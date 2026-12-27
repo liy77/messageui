@@ -419,10 +419,10 @@ pub func int qr_png(text: &str, path: &str, scale: int) {
         }
         y = y + 1
     }
-    pixels = Buffer::fromBytes(rgba)
-    img = Image::fromRgba(side, side, pixels)
+    pixels = Buffer::from_bytes(rgba)
+    img = Image::from_rgba(side, side, pixels)
     big = img.resize(side * scale, side * scale, 0)
-    result = big.savePng(path)
+    result = big.save_png(path)
     _a = img.close()
     _b = big.close()
     pixels.free()
@@ -434,7 +434,7 @@ pub func int qr_png(text: &str, path: &str, scale: int) {
 pub func int photo_png(jpg: &str, png: &str) {
     mut saved = -1
     photo_img = Image::open(jpg)
-    if photo_img.valid() { saved = photo_img.savePng(png) }
+    if photo_img.valid() { saved = photo_img.save_png(png) }
     _i = photo_img.close()
     return saved
 }

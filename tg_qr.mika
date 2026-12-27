@@ -76,8 +76,8 @@ func bool less_be(a: &Vec<int>, b: &Vec<int>) {
 func Vec<int> from_hex(s: &str) {
     src = Buffer::from(s)
     out = Buffer::alloc(s.byte_len() / 2)
-    _n = Binary::hexDecodeInto(src, out)
-    return out.toBytes()
+    _n = Binary::hex_decode_into(src, out)
+    return out.to_bytes()
 }
 
 func Vec<int> num_text(n: int) {
@@ -98,42 +98,42 @@ func Vec<int> num_text(n: int) {
 func Vec<int> sha1(v: &Vec<int>) {
     b = buf(v)
     d = Crypto::sha1(b)
-    return d.toBytes()
+    return d.to_bytes()
 }
 
 func Vec<int> sha256(v: &Vec<int>) {
     b = buf(v)
     d = Crypto::sha256(b)
-    return d.toBytes()
+    return d.to_bytes()
 }
 
 func Vec<int> random_bytes(n: int) {
     r = Crypto::random(n)
-    return r.toBytes()
+    return r.to_bytes()
 }
 
 func Vec<int> ige_encrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
     k = buf(key)
     i = buf(iv)
     d = buf(data)
-    o = Crypto::aesIgeEncrypt(k, i, d)
-    return o.toBytes()
+    o = Crypto::aes_ige_encrypt(k, i, d)
+    return o.to_bytes()
 }
 
 func Vec<int> ige_decrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
     k = buf(key)
     i = buf(iv)
     d = buf(data)
-    o = Crypto::aesIgeDecrypt(k, i, d)
-    return o.toBytes()
+    o = Crypto::aes_ige_decrypt(k, i, d)
+    return o.to_bytes()
 }
 
 func Vec<int> modpow(base: &Vec<int>, exp: &Vec<int>, m: &Vec<int>) {
     b = buf(base)
     e = buf(exp)
     n = buf(m)
-    o = Crypto::modPow(b, e, n)
-    return o.toBytes()
+    o = Crypto::mod_pow(b, e, n)
+    return o.to_bytes()
 }
 
 // ---- TL serialization ----
@@ -335,31 +335,31 @@ func int send_frame(sock: TcpSocket, payload: &Vec<int>) {
     mut out = []
     le32(&mut out, payload.len())
     append(&mut out, payload)
-    b = Buffer::fromBytes(out)
-    return sock.writeAll(b)
+    b = Buffer::from_bytes(out)
+    return sock.write_all(b)
 }
 
 func Vec<int> recv_frame(sock: TcpSocket) {
     head = Buffer::alloc(4)
-    got = sock.readExactInto(head)
+    got = sock.read_exact_into(head)
     if got < 4 {
         return []
     }
-    hv = head.toBytes()
+    hv = head.to_bytes()
     n = u32_at(&hv, 0)
     if n <= 0 || n > 4194304 {
         return []
     }
     body = Buffer::alloc(n)
-    got2 = sock.readExactInto(body)
+    got2 = sock.read_exact_into(body)
     if got2 < n {
         return []
     }
-    return body.toBytes()
+    return body.to_bytes()
 }
 
 func int new_msg_id(last: int, offset: int) {
-    t = System::wallMillis() + offset
+    t = System::wall_millis() + offset
     secs = t / 1000
     ms = t % 1000
     mut id = secs * 4294967296 + ms * 4294967
@@ -515,7 +515,7 @@ func Vec<int> handshake(sock: TcpSocket, dc: int) {
     g_a = tl_read(&answer, ga_at)
     time_at = tl_next(&answer, ga_at)
     server_time = u32_at(&answer, time_at)
-    offset = server_time * 1000 - System::wallMillis()
+    offset = server_time * 1000 - System::wall_millis()
     secret = random_bytes(256)
     mut g_bytes = []
     g_bytes.push(g)
@@ -655,9 +655,9 @@ func Vec<int> unwrap(obj: &Vec<int>) {
         packed = tl_read(&inner, 4)
         src = buf(&packed)
         out = Buffer::alloc(4194304)
-        n = Binary::gunzipInto(src, out)
+        n = Binary::gunzip_into(src, out)
         if n > 0 {
-            whole = out.toBytes()
+            whole = out.to_bytes()
             return part(&whole, 0, n)
         }
     }
@@ -756,8 +756,8 @@ func str dc_address(dc: int) {
 
 func Vec<int> base64url(v: &Vec<int>) {
     b = buf(v)
-    e = Binary::base64Encode(b)
-    raw = e.toBytes()
+    e = Binary::base64_encode(b)
+    raw = e.to_bytes()
     mut out = []
     mut i = 0
     while i < raw.len() {
@@ -787,8 +787,8 @@ func str qr_file(data: &Vec<int>, n: int) {
     mut name = text_bytes("/tg-qr-")
     tag = random_bytes(3)
     tb = buf(&tag)
-    h = Binary::hexEncode(tb)
-    hb = h.toBytes()
+    h = Binary::hex_encode(tb)
+    hb = h.to_bytes()
     append(&mut name, &hb)
     dash = text_bytes("-")
     append(&mut name, &dash)
@@ -806,11 +806,11 @@ func void save_session(data: &Vec<int>, dc: int, auth_key: &Vec<int>) {
     sp = text_bytes(" ")
     append(&mut line, &sp)
     kb = buf(auth_key)
-    kh = Binary::hexEncode(kb)
-    khb = kh.toBytes()
+    kh = Binary::hex_encode(kb)
+    khb = kh.to_bytes()
     append(&mut line, &khb)
     text = as_text(&line)
-    _w = Fs::writeText(path, text)
+    _w = Fs::write_text(path, text)
 }
 
 func int open_transport(sock: TcpSocket) {
@@ -819,9 +819,9 @@ func int open_transport(sock: TcpSocket) {
     intro.push(238)
     intro.push(238)
     intro.push(238)
-    ib = Buffer::fromBytes(intro)
-    _t = sock.readTimeout(10000)
-    return sock.writeAll(ib)
+    ib = Buffer::from_bytes(intro)
+    _t = sock.read_timeout(10000)
+    return sock.write_all(ib)
 }
 
 // Runs one session on `sock`. Returns [] when finished (state already reported)
@@ -845,10 +845,10 @@ func Vec<int> login(sock: TcpSocket, dc: int, api_id: int, query: &Vec<int>, dat
     mut resend = true
     mut qr_n = 0
     mut expires = 0
-    _t = sock.readTimeout(1000)
-    deadline = System::wallMillis() + 600000
-    while System::wallMillis() < deadline {
-        if expires > 0 && (System::wallMillis() + offset) / 1000 >= expires {
+    _t = sock.read_timeout(1000)
+    deadline = System::wall_millis() + 600000
+    while System::wall_millis() < deadline {
+        if expires > 0 && (System::wall_millis() + offset) / 1000 >= expires {
             expires = 0
             resend = true
         }
@@ -883,7 +883,7 @@ func Vec<int> login(sock: TcpSocket, dc: int, api_id: int, query: &Vec<int>, dat
                 if c == 2817521681 {
                     code = u32_at(&obj, 16)
                     if code == 16 || code == 17 {
-                        offset = u32_at(&plain, 20) * 1000 - System::wallMillis()
+                        offset = u32_at(&plain, 20) * 1000 - System::wall_millis()
                     }
                     resend = true
                 }
@@ -950,8 +950,8 @@ func main() {
     mut id_bytes = env_bytes("TELEGRAM_API_ID")
     mut api_hash = env_bytes("TELEGRAM_API_HASH")
     if Fs::exists(env_path) {
-        file = Fs::readBytes(env_path, 65536)
-        text = file.toBytes()
+        file = Fs::read_bytes(env_path, 65536)
+        text = file.to_bytes()
         id_key = text_bytes("TELEGRAM_API_ID=")
         hash_key = text_bytes("TELEGRAM_API_HASH=")
         file_id = line_value(&text, &id_key)

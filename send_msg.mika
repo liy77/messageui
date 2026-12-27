@@ -136,9 +136,9 @@ func void take_files(ready: &mut Vec<int>, picked: &Vec<int>, dir: str)
                 append_text(&mut to, ".png")
                 to_path = as_text(&to)
                 if kind == "image" {
-                    img = Image::openFit(where_is, 480)
+                    img = Image::open_fit(where_is, 480)
                     if img.valid() {
-                        _s = img.savePng(to_path)
+                        _s = img.save_png(to_path)
                         _c = img.close()
                     } else {
                         // Not a picture after all, or a broken one: it goes as a file.
@@ -313,7 +313,7 @@ func void main() {
     mut n = stdin_read_into(chunk)
     while n > 0 {
         piece = chunk.slice(0, n)
-        got = piece.toBytes()
+        got = piece.to_bytes()
         piece.free()
         mut i = 0
         while i < got.len() {
@@ -346,7 +346,7 @@ func void main() {
                     seen_out = now_out
                     seen_att = now_att
                 }
-                if !started || now_send != last { _w = Fs::writeText(mark, now_send) }
+                if !started || now_send != last { _w = Fs::write_text(mark, now_send) }
                 sel_v = value(&block, "sel")
                 if now_att != seen_att {
                     // More files, or one taken out ("all" for every one).

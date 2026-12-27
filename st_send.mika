@@ -8,21 +8,21 @@ func void main() {
     if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
     if env_text("MUI_SIGNAL") == "st_drop" {
         if env_text("MUI_ST_ID") == "" { return }
-        _w = Fs::writeText(dir + "/wa-outbox.txt", "0 unpost " + env_text("MUI_ST_ID") + "\n ")
+        _w = Fs::write_text(dir + "/wa-outbox.txt", "0 unpost " + env_text("MUI_ST_ID") + "\n ")
         println("SET send_note Apagando…")
         return
     }
     if env_text("MUI_SIGNAL") == "st_post" {
         said = env_text("MUI_ST_NEW_TEXT")
         if said.byte_len() == 0 { return }
-        _w = Fs::writeText(dir + "/wa-outbox.txt", "0 post " + env_text("MUI_ST_NEW_BG") + "\n" + said)
+        _w = Fs::write_text(dir + "/wa-outbox.txt", "0 post " + env_text("MUI_ST_NEW_BG") + "\n" + said)
         println("SET send_note Publicando…")
         return
     }
     mut said = env_text("MUI_ST_EMOJI")
     if said == "" { said = env_text("MUI_ST_DRAFT") }
     if said.byte_len() == 0 { return }
-    _w = Fs::writeText(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " status " + env_text("MUI_ST_ID") + "\n" + said)
+    _w = Fs::write_text(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " status " + env_text("MUI_ST_ID") + "\n" + said)
     println("SET st_draft ")
     println("SET st_emoji ")
     println("SET st_run 1")

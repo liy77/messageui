@@ -1,0 +1,501 @@
+// The whole history of the account as it came from the phone: compressed chunks on disk, "wa-hist-*.z".
+// The open chats keep only their newest messages; older ones are found here through an index:
+//   "M <TAB> chat <TAB> chunk <TAB> from <TAB> to <TAB> newest <TAB> oldest", one line per chat in a chunk,
+//   "C <TAB> chunk <TAB> packed size" once all lines of the chunk are written.
+import { append, append_text, as_text, buf, line_at, num, parse_int, part, read_file, same, tab_field, text_bytes } from bytes
+import { pb_bytes, pb_next } from proto
+import { Fs, File } from @io
+import { Buffer } from @buffer
+import { Binary } from @data
+
+func Vec<int> in_dir(dir: &Vec<int>, name: str)
+    requires { dir.len() > 0 }
+{
+    mut out = part(dir, 0, dir.len())
+    out.push(47)
+    append_text(&mut out, name)
+    return out
+}
+
+func Vec<int> kept(dir: &Vec<int>, name: str)
+    requires { dir.len() > 0 }
+{
+    path = in_dir(dir, name)
+    mut none = text_bytes("")
+    if !Fs::exists(as_text(&path)) { return none }
+    return read_file(as_text(&path))
+}
+
+func void add_to(dir: &Vec<int>, name: str, data: &Vec<int>)
+    requires { dir.len() > 0 }
+{
+    if data.len() == 0 { return }
+    path = in_dir(dir, name)
+    out = File::open_append(as_text(&path))
+    if !out.valid() { return }
+    b = buf(data)
+    _w = out.write_from(b)
+    b.free()
+    _c = out.close()
+}
+
+// A chunk unpacked. Pieces of 128 KiB, as buffers have a limit.
+pub func Vec<int> chunk_open(dir: &Vec<int>, name: str)
+    requires { dir.len() > 0 }
+{
+    mut out = text_bytes("")
+    packed = kept(dir, name)
+    if packed.len() == 0 { return out }
+    src = buf(&packed)
+    piece = Buffer::alloc(131072)
+    mut n = Binary::zlib_decompress_range_into(src, 0, piece)
+    while n > 0 {
+        whole = piece.to_bytes()
+        got = part(&whole, 0, n)
+        append(&mut out, &got)
+        if n < 131072 { break }
+        n = Binary::zlib_decompress_range_into(src, out.len(), piece)
+    }
+    piece.free()
+    src.free()
+    return out
+}
+
+// Where field `field` lies between `from` and `to`: [start, end], or empty.
+func Vec<int> span(v: &Vec<int>, from: int, to: int, field: int)
+    requires { field > 0 }
+{
+    mut out = text_bytes("")
+    mut pos = from
+    while pos < to {
+        f = pb_next(v, pos, to)
+        if f.len() == 0 { break }
+        if f[0] == field && f[1] == 2 {
+            out.push(f[2])
+            out.push(f[3])
+            return out
+        }
+        pos = f[4]
+    }
+    return out
+}
+
+func int number_in(v: &Vec<int>, from: int, to: int, field: int)
+    requires { field > 0 }
+{
+    mut pos = from
+    while pos < to {
+        f = pb_next(v, pos, to)
+        if f.len() == 0 { break }
+        if f[0] == field && f[1] == 0 { return f[2] }
+        pos = f[4]
+    }
+    return 0
+}
+
+// The same number bytes_hash gives for these bytes.
+func int hash_in(v: &Vec<int>, from: int, to: int) {
+    mut h = 7
+    mut i = from
+    while i < to {
+        h = (h * 131 + v[i]) % 1000000007
+        i = i + 1
+    }
+    return h
+}
+
+// The id of the message kept between `from` and `to`, as [start, end], or empty.
+func Vec<int> id_span(v: &Vec<int>, from: int, to: int) {
+    info = span(v, from, to, 1)
+    if info.len() == 0 { return info }
+    key = span(v, info[0], info[1], 1)
+    if key.len() == 0 { return key }
+    return span(v, key[0], key[1], 3)
+}
+
+func int stamp_at(v: &Vec<int>, from: int, to: int) {
+    info = span(v, from, to, 1)
+    if info.len() == 0 { return 0 }
+    return number_in(v, info[0], info[1], 3)
+}
+
+// Hashes of the ids in the first field of each line, unless they are lines of `tried` too.
+func Vec<int> id_marks(list: &Vec<int>, tried: &Vec<int>) {
+    mut out = text_bytes("")
+    mut done = text_bytes("")
+    mut from = 0
+    mut i = 0
+    while i < tried.len() {
+        if tried[i] == 10 {
+            done.push(hash_in(tried, from, i))
+            from = i + 1
+        }
+        i = i + 1
+    }
+    from = 0
+    mut cut = -1
+    i = 0
+    while i < list.len() {
+        if list[i] == 9 && cut < 0 { cut = i }
+        if list[i] == 10 {
+            if cut > from {
+                mark = hash_in(list, from, cut)
+                if !holds(&done, mark) && !holds(&out, mark) { out.push(mark) }
+            }
+            from = i + 1
+            cut = -1
+        }
+        i = i + 1
+    }
+    return out
+}
+
+func bool holds(list: &Vec<int>, n: int) {
+    mut i = 0
+    while i < list.len() {
+        if list[i] == n { return true }
+        i = i + 1
+    }
+    return false
+}
+
+// Whether the index covers this chunk as it is on disk.
+func bool chunk_known(index: &Vec<int>, name: str, size: int) {
+    mut want = text_bytes("C\t")
+    append_text(&mut want, name)
+    want.push(9)
+    num(&mut want, size)
+    want.push(10)
+    mut from = 0
+    mut i = 0
+    while i < index.len() {
+        if index[i] == 10 {
+            if i + 1 - from == want.len() {
+                line = part(index, from, i + 1)
+                if same(&line, &want) == 1 { return true }
+            }
+            from = i + 1
+        }
+        i = i + 1
+    }
+    return false
+}
+
+// Adds one chunk to the index. Messages whose id is in `marks` (favourites) are copied to
+// "wa-star-old.bin" as {1: chat, 2: message}. `write` is false when only those are looked for.
+pub func void chunk_index(dir: &Vec<int>, name: str, marks: &Vec<int>, write: bool)
+    requires { dir.len() > 0 }
+{
+    all = chunk_open(dir, name)
+    mut lines = text_bytes("")
+    mut stars = text_bytes("")
+    mut pos = 0
+    while pos < all.len() {
+        f = pb_next(&all, pos, all.len())
+        if f.len() == 0 { break }
+        pos = f[4]
+        if f[0] != 2 || f[1] != 2 { continue }
+        chat = span(&all, f[2], f[3], 1)
+        if chat.len() == 0 { continue }
+        mut newest = 0
+        mut oldest = 0
+        mut p = f[2]
+        while p < f[3] {
+            g = pb_next(&all, p, f[3])
+            if g.len() == 0 { break }
+            p = g[4]
+            if g[0] != 2 || g[1] != 2 { continue }
+            when = stamp_at(&all, g[2], g[3])
+            if when <= 0 { continue }
+            if when > newest { newest = when }
+            if oldest == 0 || when < oldest { oldest = when }
+            if marks.len() > 0 {
+                id = id_span(&all, g[2], g[3])
+                if id.len() > 0 && holds(marks, hash_in(&all, id[0], id[1])) {
+                    who = part(&all, chat[0], chat[1])
+                    one = part(&all, g[2], g[3])
+                    mut found = text_bytes("")
+                    pb_bytes(&mut found, 1, &who)
+                    pb_bytes(&mut found, 2, &one)
+                    pb_bytes(&mut stars, 2, &found)
+                }
+            }
+        }
+        if newest == 0 { continue }
+        append_text(&mut lines, "M\t")
+        jid = part(&all, chat[0], chat[1])
+        append(&mut lines, &jid)
+        lines.push(9)
+        append_text(&mut lines, name)
+        lines.push(9)
+        num(&mut lines, f[2])
+        lines.push(9)
+        num(&mut lines, f[3])
+        lines.push(9)
+        num(&mut lines, newest)
+        lines.push(9)
+        num(&mut lines, oldest)
+        lines.push(10)
+    }
+    add_to(dir, "wa-star-old.bin", &stars)
+    if !write { return }
+    append_text(&mut lines, "C\t")
+    append_text(&mut lines, name)
+    lines.push(9)
+    num(&mut lines, chunk_size(dir, name))
+    lines.push(10)
+    add_to(dir, "wa-hist-index.txt", &lines)
+}
+
+// Up to `want` messages of a chat beyond `edge` (a time), as entries of a conversation: the nearest
+// older ones, or newer ones with `back` false. `other` is the chat's second address, or empty.
+// `known` holds the hashes of the ids that are here already.
+pub func Vec<int> history_near(dir: &Vec<int>, jid: &Vec<int>, other: &Vec<int>, edge: int, back: bool, want: int, known: &Vec<int>)
+    requires { dir.len() > 0 && want > 0 }
+{
+    mut out = text_bytes("")
+    index = kept(dir, "wa-hist-index.txt")
+    // Where the lines of this chat start, and the end of each nearest to `edge`.
+    mut spots = text_bytes("")
+    mut nears = text_bytes("")
+    mut from = 0
+    mut i = 0
+    while i < index.len() {
+        if index[i] == 10 {
+            if index[from] == 77 && (chat_here(&index, from + 2, jid) || chat_here(&index, from + 2, other)) {
+                line = part(&index, from, i)
+                new_text = tab_field(&line, 5)
+                old_text = tab_field(&line, 6)
+                newest = parse_int(&new_text)
+                oldest = parse_int(&old_text)
+                if back && oldest <= edge {
+                    spots.push(from)
+                    nears.push(newest)
+                }
+                if !back && newest >= edge {
+                    spots.push(from)
+                    nears.push(oldest)
+                }
+            }
+            from = i + 1
+        }
+        i = i + 1
+    }
+    // The messages found so far: distance from `edge`, id, and where each is in `pool`.
+    mut far = text_bytes("")
+    mut ids = text_bytes("")
+    mut starts = text_bytes("")
+    mut ends = text_bytes("")
+    mut pool = text_bytes("")
+    while true {
+        mut best = -1
+        i = 0
+        while i < spots.len() {
+            if spots[i] >= 0 && (best < 0 || back && nears[i] > nears[best] || !back && nears[i] < nears[best]) { best = i }
+            i = i + 1
+        }
+        if best < 0 { break }
+        mut reach = nears[best] - edge
+        if back { reach = edge - nears[best] }
+        // This chunk and all after it are farther than what was found.
+        if reach > 0 && far.len() >= want && nth_least(&far, want) < reach { break }
+        line = line_from(&index, spots[best])
+        spots[best] = -1
+        name = tab_field(&line, 2)
+        from_text = tab_field(&line, 3)
+        to_text = tab_field(&line, 4)
+        all = chunk_open(dir, as_text(&name))
+        c_from = parse_int(&from_text)
+        c_to = parse_int(&to_text)
+        if c_to > all.len() { continue }
+        who = span(&all, c_from, c_to, 1)
+        if who.len() == 0 { continue }
+        mut here_far = text_bytes("")
+        mut here_from = text_bytes("")
+        mut here_to = text_bytes("")
+        mut here_mark = text_bytes("")
+        mut p = c_from
+        while p < c_to {
+            g = pb_next(&all, p, c_to)
+            if g.len() == 0 { break }
+            p = g[4]
+            if g[0] != 2 || g[1] != 2 { continue }
+            when = stamp_at(&all, g[2], g[3])
+            mut away = when - edge
+            if back { away = edge - when }
+            if when <= 0 || away < 0 { continue }
+            // Those here already must not count as found: others would be left out for them.
+            id = id_span(&all, g[2], g[3])
+            if id.len() == 0 { continue }
+            mark = hash_in(&all, id[0], id[1])
+            if holds(known, mark) || holds(&ids, mark) { continue }
+            here_far.push(away)
+            here_from.push(g[2])
+            here_to.push(g[3])
+            here_mark.push(mark)
+        }
+        mut limit = -1
+        if here_far.len() > want { limit = nth_least(&here_far, want) }
+        i = 0
+        while i < here_far.len() {
+            if limit < 0 || here_far[i] <= limit {
+                ids.push(here_mark[i])
+                far.push(here_far[i])
+                starts.push(pool.len())
+                one = part(&all, here_from[i], here_to[i])
+                append(&mut pool, &one)
+                ends.push(pool.len())
+            }
+            i = i + 1
+        }
+    }
+    mut last = -1
+    if far.len() > want { last = nth_least(&far, want) }
+    i = 0
+    while i < far.len() {
+        if last < 0 || far[i] <= last {
+            one = part(&pool, starts[i], ends[i])
+            pb_bytes(&mut out, 2, &one)
+        }
+        i = i + 1
+    }
+    return out
+}
+
+// The time of message `id` of a chat, looking in its chunks from the newest on; 0 when it is in none.
+pub func int history_time(dir: &Vec<int>, jid: &Vec<int>, other: &Vec<int>, id: &Vec<int>)
+    requires { dir.len() > 0 && id.len() > 0 }
+{
+    index = kept(dir, "wa-hist-index.txt")
+    mut mark = 7
+    mark = hash_in(id, 0, id.len())
+    mut from = 0
+    mut i = 0
+    while i < index.len() {
+        if index[i] == 10 {
+            if index[from] == 77 && (chat_here(&index, from + 2, jid) || chat_here(&index, from + 2, other)) {
+                line = part(&index, from, i)
+                name = tab_field(&line, 2)
+                from_text = tab_field(&line, 3)
+                to_text = tab_field(&line, 4)
+                all = chunk_open(dir, as_text(&name))
+                c_to = parse_int(&to_text)
+                mut p = parse_int(&from_text)
+                while p < c_to && c_to <= all.len() {
+                    g = pb_next(&all, p, c_to)
+                    if g.len() == 0 { break }
+                    p = g[4]
+                    if g[0] != 2 || g[1] != 2 { continue }
+                    here = id_span(&all, g[2], g[3])
+                    if here.len() > 0 && hash_in(&all, here[0], here[1]) == mark { return stamp_at(&all, g[2], g[3]) }
+                }
+            }
+            from = i + 1
+        }
+        i = i + 1
+    }
+    return 0
+}
+
+func bool chat_here(index: &Vec<int>, at: int, jid: &Vec<int>) {
+    if jid.len() == 0 || at + jid.len() >= index.len() { return false }
+    mut i = 0
+    while i < jid.len() {
+        if index[at + i] != jid[i] { return false }
+        i = i + 1
+    }
+    return index[at + jid.len()] == 9
+}
+
+func Vec<int> line_from(v: &Vec<int>, from: int) {
+    mut to = from
+    while to < v.len() && v[to] != 10 { to = to + 1 }
+    return part(v, from, to)
+}
+
+// The `n`th smallest number of a list, counted from 1.
+func int nth_least(v: &Vec<int>, n: int)
+    requires { n > 0 && n <= v.len() }
+{
+    mut low = v[0]
+    mut high = v[0]
+    mut i = 1
+    while i < v.len() {
+        if v[i] < low { low = v[i] }
+        if v[i] > high { high = v[i] }
+        i = i + 1
+    }
+    while low < high {
+        mid = low + (high - low) / 2
+        mut under = 0
+        i = 0
+        while i < v.len() {
+            if v[i] <= mid { under = under + 1 }
+            i = i + 1
+        }
+        if under >= n { high = mid } else { low = mid + 1 }
+    }
+    return low
+}
+
+func int chunk_size(dir: &Vec<int>, name: str)
+    requires { dir.len() > 0 }
+{
+    path = in_dir(dir, name)
+    file = File::open_read(as_text(&path))
+    if !file.valid() { return 0 }
+    about = file.info()
+    _c = file.close()
+    return about.size
+}
+
+// Brings the index up to date with the chunks on disk, and looks for favourites that are in none of
+// the open chats. Takes a while the first time, so it has a job of its own.
+pub func void history_index(dir: &Vec<int>)
+    requires { dir.len() > 0 }
+{
+    index = kept(dir, "wa-hist-index.txt")
+    stars = kept(dir, "wa-stars.txt")
+    tried = kept(dir, "wa-star-tried.txt")
+    marks = id_marks(&stars, &tried)
+    none = text_bytes("")
+    mut type_at = 0
+    while type_at < 3 {
+        mut kind = 0
+        if type_at > 0 { kind = type_at + 1 }
+        type_at = type_at + 1
+        mut n = 0
+        while n < 400 {
+            mut name = text_bytes("wa-hist-")
+            num(&mut name, kind)
+            name.push(45)
+            num(&mut name, n)
+            append_text(&mut name, ".z")
+            n = n + 1
+            path = in_dir(dir, as_text(&name))
+            if !Fs::exists(as_text(&path)) { continue }
+            is_known = chunk_known(&index, as_text(&name), chunk_size(dir, as_text(&name)))
+            if is_known && marks.len() == 0 { continue }
+            chunk_index(dir, as_text(&name), &marks, !is_known)
+        }
+    }
+    if marks.len() == 0 { return }
+    mut done = text_bytes("")
+    mut from = 0
+    mut cut = -1
+    mut i = 0
+    while i < stars.len() {
+        if stars[i] == 9 && cut < 0 { cut = i }
+        if stars[i] == 10 {
+            if cut > from {
+                id = part(&stars, from, cut)
+                append(&mut done, &id)
+                done.push(10)
+            }
+            from = i + 1
+            cut = -1
+        }
+        i = i + 1
+    }
+    add_to(dir, "wa-star-tried.txt", &done)
+}

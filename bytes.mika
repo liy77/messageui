@@ -1,7 +1,6 @@
 // Text and files as bytes, shared by the jobs of MessageUI. Native programs keep text that changes as
 // Vec<int> (one byte per item) and turn it into `str` only to print it or to name a file.
 import { Buffer } from @buffer
-import { Binary } from @data
 import { env_get_into, Fs, File } from @io
 import { SystemTime } from @time
 
@@ -44,13 +43,13 @@ pub func void num(out: &mut Vec<int>, n: int) {
     out.push(48 + n % 10)
 }
 
-// v[a..b], cut where `v` ends.
+// v[a..b], cut to what `v` has.
 pub func Vec<int> part(v: &Vec<int>, a: int, b: int)
-    requires { a >= 0 }
     ensures { result.len() <= v.len() }
 {
     mut out = []
     mut i = a
+    if i < 0 { i = 0 }
     while i < b && i < v.len() {
         out.push(v[i])
         i = i + 1
@@ -71,24 +70,27 @@ pub func int same(a: &Vec<int>, b: &Vec<int>)
     return 1
 }
 
-// The digits of `v` as one number; everything else is skipped.
+// The digits of `v` as one number; everything else is skipped. It stops growing at 18 digits: the
+// text may come from the network, and a longer number does not fit.
 pub func int parse_int(v: &Vec<int>)
     ensures { result >= 0 }
 {
     mut n = 0
     mut i = 0
     while i < v.len() {
-        if v[i] >= 48 && v[i] <= 57 { n = n * 10 + v[i] - 48 }
+        if v[i] >= 48 && v[i] <= 57 && n < 100000000000000000 { n = n * 10 + v[i] - 48 }
         i = i + 1
     }
     return n
 }
 
-// Field `k` (0-based) of a line whose fields are apart by the byte `mark`; empty past the last one.
+// Field `k` (0-based) of a line whose fields are apart by the byte `mark`; empty when there is no
+// such field, a negative `k` included.
 pub func Vec<int> split_at(line: &Vec<int>, k: int, mark: int)
-    requires { k >= 0 && mark >= 0 && mark < 256 }
+    requires { mark >= 0 && mark < 256 }
     ensures { result.len() <= line.len() }
 {
+    if k < 0 { return part(line, 0, 0) }
     mut at = 0
     mut n = 0
     while n < k && at < line.len() {
@@ -121,19 +123,19 @@ pub func int line_count(v: &Vec<int>)
 
 pub func Buffer buf(v: &Vec<int>) {
     c = part(v, 0, v.len())
-    return Buffer::fromBytes(c)
+    return Buffer::from_bytes(c)
 }
 
 // Copies the bytes out and frees the buffer: all buffers share one bank of 1 MiB.
 pub func Vec<int> vec_of(b: Buffer) {
-    out = b.toBytes()
+    out = b.to_bytes()
     b.free()
     return out
 }
 
 pub func str as_text(v: &Vec<int>) {
     a = buf(v)
-    out = a.toString()
+    out = a.to_string()
     a.free()
     return out
 }
@@ -141,23 +143,39 @@ pub func str as_text(v: &Vec<int>) {
 pub func Vec<int> hex(v: &Vec<int>)
     ensures { result.len() == 2 * v.len() }
 {
-    a = buf(v)
-    out = vec_of(Binary::hexEncode(a))
-    a.free()
+    mut out: Vec<int> = []
+    mut i = 0
+    while i < v.len() {
+        hex_digit(&mut out, v[i] / 16)
+        hex_digit(&mut out, v[i] % 16)
+        i = i + 1
+    }
     return out
+}
+
+func void hex_digit(out: &mut Vec<int>, n: int)
+    requires { n >= 0 && n < 16 }
+{
+    if n < 10 { out.push(48 + n) } else { out.push(87 + n) }
 }
 
 // Without a file, or without bytes in it, the answer is empty.
 pub func Vec<int> read_file(path: &str) {
     mut out = []
-    file = File::openRead(path)
+    file = File::open_read(path)
     if !file.valid() { return out }
     chunk = Buffer::alloc(65536)
-    mut n = file.readInto(chunk)
-    while n > 0 {
-        got = vec_of(chunk.slice(0, n))
+    mut n = file.read_into(chunk)
+    while n == 65536 {
+        got = chunk.to_bytes()
         append(&mut out, &got)
-        n = file.readInto(chunk)
+        n = file.read_into(chunk)
+    }
+    // Less than was asked for: the end.
+    if n > 0 {
+        chunk.truncate(n)
+        got = chunk.to_bytes()
+        append(&mut out, &got)
     }
     chunk.free()
     _c = file.close()
@@ -181,7 +199,7 @@ pub func str env_text(name: &str) {
     mut out = ""
     if n > 0 {
         piece = b.slice(0, n)
-        out = piece.toString()
+        out = piece.to_string()
         piece.free()
     }
     b.free()

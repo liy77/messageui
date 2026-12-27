@@ -8,10 +8,10 @@ func void main() {
     if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
     // Refusing the call that is ringing.
     if env_text("MUI_SIGNAL") == "cl_n" {
-        _c = Fs::writeText(dir + "/wa-callno.txt", "1")
+        _c = Fs::write_text(dir + "/wa-callno.txt", "1")
         return
     }
-    if env_text("MUI_LS_NEW") != "" { _n = Fs::writeText(dir + "/wa-newlist.txt", env_text("MUI_LS_NEW")) }
+    if env_text("MUI_LS_NEW") != "" { _n = Fs::write_text(dir + "/wa-newlist.txt", env_text("MUI_LS_NEW")) }
     // "action tab row name": the connection knows which chat the row is.
-    _w = Fs::writeText(dir + "/wa-chatop.txt", act + " " + env_text("MUI_CM_TAB") + " " + env_text("MUI_CM_K") + " " + env_text("MUI_CM_NAME"))
+    _w = Fs::write_text(dir + "/wa-chatop.txt", act + " " + env_text("MUI_CM_TAB") + " " + env_text("MUI_CM_K") + " " + env_text("MUI_CM_NAME"))
 }

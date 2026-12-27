@@ -1,0 +1,135 @@
+// JSON read where it lies, without building a tree: a position in the text stands for a value.
+import { same, part, text_bytes } from bytes
+
+func int past_space(v: &Vec<int>, at: int)
+    requires { at >= 0 }
+{
+    mut i = at
+    while i < v.len() && (v[i] == 32 || v[i] == 10 || v[i] == 13 || v[i] == 9) { i = i + 1 }
+    return i
+}
+
+// The first position after the string that starts at `at`.
+func int past_string(v: &Vec<int>, at: int)
+    requires { at >= 0 }
+{
+    mut i = at + 1
+    while i < v.len() && v[i] != 34 {
+        if v[i] == 92 { i = i + 1 }
+        i = i + 1
+    }
+    return i + 1
+}
+
+// The first position after the value that starts at `at`.
+pub func int json_past(v: &Vec<int>, at: int)
+    requires { at >= 0 }
+{
+    mut i = past_space(v, at)
+    if i >= v.len() { return i }
+    if v[i] == 34 { return past_string(v, i) }
+    if v[i] != 123 && v[i] != 91 {
+        while i < v.len() && v[i] != 44 && v[i] != 125 && v[i] != 93 { i = i + 1 }
+        return i
+    }
+    mut deep = 0
+    while i < v.len() {
+        c = v[i]
+        if c == 34 {
+            i = past_string(v, i)
+            continue
+        }
+        if c == 123 || c == 91 { deep = deep + 1 }
+        if c == 125 || c == 93 { deep = deep - 1 }
+        i = i + 1
+        if deep == 0 { return i }
+    }
+    return i
+}
+
+// Where the value of `key` starts in the object at `at`, or -1.
+pub func int json_find(v: &Vec<int>, at: int, key: str)
+    requires { at >= 0 }
+    ensures { result >= -1 }
+{
+    want = text_bytes(key)
+    mut i = past_space(v, at)
+    if i >= v.len() || v[i] != 123 { return -1 }
+    i = past_space(v, i + 1)
+    while i < v.len() && v[i] == 34 {
+        end = past_string(v, i)
+        mut hit = false
+        if end - i - 2 == want.len() {
+            name = part(v, i + 1, end - 1)
+            hit = same(&name, &want) == 1
+        }
+        i = past_space(v, end)
+        if i >= v.len() || v[i] != 58 { return -1 }
+        i = past_space(v, i + 1)
+        if hit { return i }
+        i = past_space(v, json_past(v, i))
+        if i >= v.len() || v[i] != 44 { return -1 }
+        i = past_space(v, i + 1)
+    }
+    return -1
+}
+
+// Where item `n` (from zero) of the list at `at` starts, or -1.
+pub func int json_item(v: &Vec<int>, at: int, n: int)
+    requires { at >= 0 && n >= 0 }
+    ensures { result >= -1 }
+{
+    mut i = past_space(v, at)
+    if i >= v.len() || v[i] != 91 { return -1 }
+    i = past_space(v, i + 1)
+    mut left = n
+    while i < v.len() && v[i] != 93 {
+        if left == 0 { return i }
+        i = past_space(v, json_past(v, i))
+        if i >= v.len() || v[i] != 44 { return -1 }
+        i = past_space(v, i + 1)
+        left = left - 1
+    }
+    return -1
+}
+
+func int hex_digit(c: int) {
+    if c >= 48 && c <= 57 { return c - 48 }
+    if c >= 97 && c <= 102 { return c - 87 }
+    if c >= 65 && c <= 70 { return c - 55 }
+    return 0
+}
+
+// The string at `at` without its escapes; empty when the value is another kind.
+pub func Vec<int> json_string(v: &Vec<int>, at: int)
+    requires { at >= 0 }
+{
+    mut out = text_bytes("")
+    if at >= v.len() || v[at] != 34 { return out }
+    mut i = at + 1
+    while i < v.len() && v[i] != 34 {
+        mut c = v[i]
+        if c == 92 && i + 1 < v.len() {
+            i = i + 1
+            c = v[i]
+            if c == 110 { c = 10 }
+            if c == 116 { c = 9 }
+            if c == 114 { c = 13 }
+            if c == 117 && v[i] == 117 && i + 4 < v.len() {
+                c = hex_digit(v[i + 1]) * 4096 + hex_digit(v[i + 2]) * 256 + hex_digit(v[i + 3]) * 16 + hex_digit(v[i + 4])
+                i = i + 4
+                if c >= 2048 {
+                    out.push(224 + c / 4096)
+                    out.push(128 + c / 64 % 64)
+                    c = 128 + c % 64
+                } else if c >= 128 {
+                    out.push(192 + c / 64)
+                    c = 128 + c % 64
+                }
+            }
+        }
+        out.push(c)
+        i = i + 1
+    }
+    return out
+}

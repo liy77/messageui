@@ -15,9 +15,9 @@ import { outbox_line, outbox_said, outbox_upload, outbox_read_upload, outbox_upl
 // Base64 with the alphabet of addresses and without "=".
 func Vec<int> b64_url(v: &Vec<int>) {
     c = part(v, 0, v.len())
-    a = Buffer::fromBytes(c)
-    b = Binary::base64Encode(a)
-    raw = b.toBytes()
+    a = Buffer::from_bytes(c)
+    b = Binary::base64_encode(a)
+    raw = b.to_bytes()
     a.free()
     b.free()
     mut out = [0]
@@ -96,7 +96,7 @@ func Vec<int> upload_pass(dir: str) {
         since = split_at(&all, 0, 10)
         good = split_at(&all, 2, 10)
         if all.len() > 0 && now_secs() - parse_int(&since) < parse_int(&good) - 60 { return all }
-        if tries % 50 == 0 { _w = Fs::writeText(dir + "/wa-media-want.txt", "1") }
+        if tries % 50 == 0 { _w = Fs::write_text(dir + "/wa-media-want.txt", "1") }
         sleep_ms(100)
         tries = tries + 1
     }
@@ -181,12 +181,12 @@ func Vec<int> tiny(path: str, dir: str)
 {
     mut out = [0]
     out.truncate(0)
-    img = Image::openFit(path, 72)
+    img = Image::open_fit(path, 72)
     if !img.valid() { return out }
     to = dir + "/out/tiny.jpg"
-    if img.saveJpeg(to, 50) == 0 { out = read_file(to) }
+    if img.save_jpeg(to, 50) == 0 { out = read_file(to) }
     _c = img.close()
-    _r = Fs::removeFile(to)
+    _r = Fs::remove_file(to)
     if out.len() > 12000 { out.truncate(0) }
     return out
 }
@@ -224,11 +224,11 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     made = dir + "/out/up.jpg"
     if kind == "image" {
         // As WhatsApp does: turned the right way, at most 1600 pixels, JPEG.
-        img = Image::openFit(source, 1600)
+        img = Image::open_fit(source, 1600)
         if !img.valid() { return none }
         wide = img.width()
         high = img.height()
-        kept = img.saveJpeg(made, 85)
+        kept = img.save_jpeg(made, 85)
         _c = img.close()
         if kept != 0 { return none }
         source = made
@@ -237,7 +237,9 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
         secret = "WhatsApp Image Keys"
         small = tiny(made, dir)
     }
-    if kind == "video" {
+    if kind == "gif" { mime = "video/mp4" }
+    film = kind == "video" || kind == "gif"
+    if film {
         facts = film_facts(source)
         wide = facts[0]
         high = facts[1]
@@ -253,20 +255,20 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
         place = "audio"
         secret = "WhatsApp Audio Keys"
     }
-    file = File::openRead(source)
+    file = File::open_read(source)
     size = file.seek(0, 2)
     _cf = file.close()
     key = Crypto::random(32)
     zero = Buffer::alloc(32)
     info = Buffer::from(secret)
-    keys = Crypto::hkdfSha256(zero, key, info, 112)
+    keys = Crypto::hkdf_sha256(zero, key, info, 112)
     iv = keys.slice(0, 16)
     ck = keys.slice(16, 48)
     mk = keys.slice(48, 80)
     sealed = dir + "/out/up.enc"
-    sums = Crypto::sealFile(ck, iv, mk, source, sealed)
-    sums_v = sums.toBytes()
-    key_v = key.toBytes()
+    sums = Crypto::seal_file(ck, iv, mk, source, sealed)
+    sums_v = sums.to_bytes()
+    key_v = key.to_bytes()
     sums.free()
     iv.free()
     ck.free()
@@ -288,7 +290,7 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     _h2 = req.header("Referer", "https://web.whatsapp.com/")
     _h3 = req.header("Content-Type", "application/octet-stream")
     _t = req.timeout(300000)
-    _b = req.bodyFile(sealed)
+    _b = req.body_file(sealed)
     resp = req.send()
     mut answer = part(&none, 0, 0)
     if resp.valid() && resp.ok() {
@@ -296,15 +298,15 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
         n = resp.receive(room)
         if n > 0 {
             piece = room.slice(0, n)
-            answer = piece.toBytes()
+            answer = piece.to_bytes()
             piece.free()
         }
         room.free()
     }
     _c1 = resp.close()
     _c2 = req.close()
-    _r1 = Fs::removeFile(sealed)
-    if kind == "image" { _r2 = Fs::removeFile(made) }
+    _r1 = Fs::remove_file(sealed)
+    if kind == "image" { _r2 = Fs::remove_file(made) }
     link = json_text(&answer, "url")
     path = json_text(&answer, "direct_path")
     if path.len() == 0 { return none }
@@ -327,18 +329,21 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
         if once { pb_var(&mut m, 25, 1) }
         pb_put(&mut out, 3, &m)
     } else {
-        if kind == "video" {
+        if film {
             pb_put(&mut m, 3, &plain_sum)
             pb_var(&mut m, 4, size)
             if secs > 0 { pb_var(&mut m, 5, secs) }
             pb_put(&mut m, 6, &key_v)
             pb_put(&mut m, 7, said)
+            if kind == "gif" { pb_var(&mut m, 8, 1) }
             if high > 0 { pb_var(&mut m, 9, high) }
             if wide > 0 { pb_var(&mut m, 10, wide) }
             pb_put(&mut m, 11, &sealed_sum)
             pb_put(&mut m, 13, &path)
             pb_var(&mut m, 14, now_secs())
             pb_put(&mut m, 16, &small)
+            // It comes from GIPHY.
+            if kind == "gif" { pb_var(&mut m, 19, 1) }
             if once { pb_var(&mut m, 20, 1) }
             pb_put(&mut out, 9, &m)
         } else {
@@ -419,7 +424,7 @@ func void main() {
     mut n = stdin_read_into(chunk)
     while n > 0 {
         piece = chunk.slice(0, n)
-        got = piece.toBytes()
+        got = piece.to_bytes()
         piece.free()
         // Which of the two accounts: the last "wa_slot=" line that came.
         slot_line = text_bytes("wa_slot=1")

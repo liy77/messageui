@@ -1,0 +1,18 @@
+// Job: keeps the index of the whole history (history.mika) up to date.
+import { env_bytes, append_text, num, parse_int, text_bytes, data_dir } from bytes
+import { history_index } from history
+import { System } from @system
+
+func main() {
+    slot_v = env_bytes("MUI_WA_SLOT")
+    slot = parse_int(&slot_v)
+    mut dir = text_bytes(data_dir(false))
+    if slot > 0 {
+        append_text(&mut dir, "/wa")
+        num(&mut dir, slot)
+    }
+    signal = env_bytes("MUI_SIGNAL")
+    // At launch the chats go first.
+    if signal.len() > 0 { _w = System::sleep_millis(20000) }
+    history_index(&dir)
+}

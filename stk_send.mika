@@ -1,6 +1,82 @@
 // Queues a sticker or a GIF picked in the emoji box; the connected job (wa_qr.mika) sends it.
-import { env_text } from bytes
+import { as_text, data_dir, env_bytes, env_text, line_at, line_count, num, part, read_file, same, split_at, tab_field, text_bytes } from bytes
+import { outbox_add, outbox_show } from outbox
+import { Buffer } from @buffer
 import { Fs } from @io
+import { HttpRequest } from @http
+import { SystemTime } from @time
+
+// Brings a file from GIPHY; true when it is there.
+func bool bring(url: &Vec<int>, path: str) {
+    if Fs::exists(path) { return true }
+    if url.len() == 0 { return false }
+    req = HttpRequest::get(as_text(url))
+    if !req.valid() { return false }
+    _t = req.timeout(30000)
+    resp = req.send()
+    mut good = resp.valid() && resp.ok()
+    mut whole = text_bytes("")
+    if good {
+        piece = Buffer::alloc(65536)
+        mut n = resp.read_into(piece)
+        while n > 0 {
+            all = piece.to_bytes()
+            mut i = 0
+            while i < n {
+                whole.push(all[i])
+                i = i + 1
+            }
+            n = resp.read_into(piece)
+        }
+        piece.free()
+    }
+    _c = resp.close()
+    if whole.len() < 100 { return false }
+    b = Buffer::from_bytes(whole)
+    _w = Fs::write_bytes(path, b)
+    b.free()
+    return Fs::exists(path)
+}
+
+// A GIF of the GIPHY tab: its clip comes in full size and leaves like an attached file.
+func void send_giphy(dir: str, id: &Vec<int>)
+    requires { id.len() > 0 }
+{
+    mark = read_file(dir + "/wa-sel.txt")
+    chat = split_at(&mark, 2, 32)
+    if chat.len() == 0 { return }
+    println("SET send_note Preparando o GIF…")
+    shelf = data_dir(false) + "/gy"
+    list = read_file(shelf + "/list.txt")
+    total = line_count(&list)
+    mut k = 0
+    while k < total {
+        line = line_at(&list, k)
+        k = k + 1
+        here = tab_field(&line, 0)
+        if same(&here, id) == 0 { continue }
+        name = as_text(id)
+        full = tab_field(&line, 1)
+        still = tab_field(&line, 2)
+        film = shelf + "/" + name + "-full.mp4"
+        picture = shelf + "/" + name + ".jpg"
+        if !bring(&full, film) { break }
+        mut about = "gif\t" + film + "\t" + name + ".mp4\t"
+        if bring(&still, picture) { about = about + picture }
+        about_v = text_bytes(about)
+        act = text_bytes("file")
+        said = text_bytes("")
+        outbox_add(dir, &chat, &act, &about_v, &said)
+        println("BEGIN\nSET send_note ")
+        outbox_show(dir, &chat)
+        now = SystemTime::now()
+        mut wake = text_bytes("SET up_n ")
+        num(&mut wake, now.unix_nanoseconds / 1000000 % 1000000000)
+        println(as_text(&wake) + "\nCOMMIT")
+        return
+    }
+    println("SET send_note Não foi possível baixar esse GIF. Tente de novo.")
+}
 
 func void main() {
     name = env_text("MUI_STK_H")
@@ -9,9 +85,12 @@ func void main() {
         println("SET send_note Envio pelo Telegram ainda não existe nesta versão.")
         return
     }
-    mut dir = env_text("MUI_DATA")
-    if dir == "" { dir = ".data" }
-    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
-    _w = Fs::writeText(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + env_text("MUI_STK_KIND") + " " + name + "\n ")
+    dir = data_dir(env_text("MUI_WA_SLOT") == "1")
+    if env_text("MUI_STK_KIND") == "giphy" {
+        id = env_bytes("MUI_STK_H")
+        if id.len() > 0 { send_giphy(dir, &id) }
+        return
+    }
+    _w = Fs::write_text(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + env_text("MUI_STK_KIND") + " " + name + "\n ")
     println("SET send_note Enviando…")
 }
