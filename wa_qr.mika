@@ -5,6 +5,7 @@
 import { split_at, text_bytes, append, append_text, num, part, same, parse_int, word_at, tab_field, line_at, buf, vec_of, as_text, hex, read_file, now_secs, env_bytes } from bytes
 import { varint, pb_bytes, pb_var, read_varint, pb_find, pb_find_var, pb_next } from proto
 import { outbox_line, outbox_said, outbox_next, outbox_read, outbox_done, outbox_failed, outbox_show } from outbox
+import { wa_single, wa_double } from wa_tokens
 import { view_show, view_keep } from views
 import { chunk_index, history_near, history_time } from history
 import { System } from @system
@@ -10893,6 +10894,21 @@ func Vec<int> token_name(s: &Vec<int>) {
     return digits
 }
 
+// Any word of the protocol: the ones above, or its place in the dictionaries.
+func Vec<int> protocol_word(s: &Vec<int>) {
+    known = token_name(s)
+    if known.len() > 0 { return known }
+    if s[1] == 1 {
+        single = wa_single(s[2])
+        return text_bytes(single)
+    }
+    if s[1] == 2 {
+        double = wa_double(s[2] / 256, s[2] % 256)
+        return text_bytes(double)
+    }
+    return known
+}
+
 // Flattens a node tree into lines "depth TAB tag TAB k=v;k=v; TAB hex-content".
 func Vec<int> walk(d: &Vec<int>, start: int, depth: int) {
     mut at = start
@@ -10914,15 +10930,15 @@ func Vec<int> walk(d: &Vec<int>, start: int, depth: int) {
     read_string(d, &mut s)
     num(&mut out, depth)
     out.push(9)
-    tag = token_name(&s)
+    tag = protocol_word(&s)
     append(&mut out, &tag)
     out.push(9)
     mut i = 0
     while i < (size - 1) / 2 {
         read_string(d, &mut s)
-        key = token_name(&s)
+        key = protocol_word(&s)
         read_string(d, &mut s)
-        value = token_name(&s)
+        value = protocol_word(&s)
         append(&mut out, &key)
         out.push(61)
         append(&mut out, &value)
@@ -11643,7 +11659,7 @@ func Vec<int> member_jid(line: &Vec<int>, group_lid: bool) {
     return out
 }
 
-// The administrators in the answer about one group: "1jid" for each, between tabs.
+// The administrators in the answer about one group: "1jid" for each, between tabs, or "-" for none.
 func Vec<int> admins_of(tree: &Vec<int>) {
     mut out = text_bytes("")
     mut group_lid = false
@@ -11666,6 +11682,7 @@ func Vec<int> admins_of(tree: &Vec<int>) {
             }
         }
     }
+    if out.len() == 0 { out.push(45) }
     return out
 }
 
@@ -14396,6 +14413,9 @@ func main() {
     pic_gone1 = text_bytes("404")
     pic_gone2 = text_bytes("401")
     mut inf_pace = 0
+    // Turns between one group and the next: only its administrators missing can wait, as
+    // the server refuses an account that asks too much. An open group is asked at once.
+    mut inf_every = 3
     mut inf_hold = false
     mut send_stage = 0
     // The group (or the status feed) a message goes to; empty for a single contact.
@@ -15452,6 +15472,11 @@ func main() {
                         num(&mut inf_cl, line_total(&inf_cm))
                         dlog(&mut dbg, &log_path, &inf_cl)
                         _cmp = publish_tab(&brief, &names, 5, &dir)
+                    }
+                    if inf_titles.len() == 0 {
+                        // Refused this time: the groups known from before still lack their people.
+                        inf_list = kept_text(&dir, "wa-group-names.txt")
+                        inf_ask = 0
                     }
                     chan_state = 1
                 }
@@ -17031,7 +17056,7 @@ func main() {
                     pic__s = send(ws, &pic_frame)
                 }
             }
-            if !inf_hold && inf_pace > 3 && inf_ask < inf_list.len() {
+            if !inf_hold && inf_pace > inf_every && inf_ask < inf_list.len() {
                 mut inf_le = inf_ask
                 while inf_le < inf_list.len() && inf_list[inf_le] != 9 && inf_list[inf_le] != 10 { inf_le = inf_le + 1 }
                 inf_gone = part(&inf_list, inf_ask, inf_le)
@@ -17039,8 +17064,11 @@ func main() {
                 inf_ask = inf_le + 1
                 inf_f_have = text_bytes("wa-members.txt")
                 inf_have = card_get(&dir, &inf_f_have, &inf_gone)
-                if inf_have.len() == 0 && inf_gone.len() > 0 {
+                inf_f_led = text_bytes("wa-admins.txt")
+                inf_led = card_get(&dir, &inf_f_led, &inf_gone)
+                if (inf_have.len() == 0 || inf_led.len() == 0) && inf_gone.len() > 0 {
                     inf_pace = 0
+                    if inf_have.len() == 0 { inf_every = 3 } else { inf_every = 40 }
                     inf_mid = text_bytes("mui-gm")
                     inf_ma = group_iq(&inf_mid, &inf_gone)
                     inf_mk = seal(&enc_key, write_n, &inf_none, &inf_ma)
