@@ -257,11 +257,14 @@ func void ob_say(name: str, k: int, v: &Vec<int>)
 }
 
 // The bubbles under the conversation, for what is still on its way to `chat` (the last six):
-// ot text, oh time, ok 0 waiting or 1 not sent, oi number, op picture, od file name; o_n rows.
+// ot text, oh time, ok 0 waiting or 1 not sent, oi number, op picture, od file name ("@" for a sticker);
+// o_n rows.
 pub func void outbox_show(dir: str, chat: &Vec<int>) {
     names = ob_names(dir)
     edit = text_bytes("edit")
     file_act = text_bytes("file")
+    sticker = text_bytes("sticker")
+    gif = text_bytes("gif")
     mut mine = [0]
     mine.truncate(0)
     mut at = 0
@@ -292,6 +295,12 @@ pub func void outbox_show(dir: str, chat: &Vec<int>) {
             about = line_at(&all, 3)
             label = tab_field(&about, 2)
             shown = tab_field(&about, 3)
+        }
+        if same(&act, &sticker) == 1 || same(&act, &gif) == 1 {
+            // "TAB name TAB 0 TAB TAB picture"
+            about = line_at(&all, 3)
+            label = text_bytes("@")
+            shown = tab_field(&about, 4)
         }
         when = line_at(&all, 1)
         // Brasília time (UTC-3), HH:MM.

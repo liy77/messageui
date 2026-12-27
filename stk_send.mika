@@ -78,6 +78,27 @@ func void send_giphy(dir: str, id: &Vec<int>)
     println("SET send_note Não foi possível baixar esse GIF. Tente de novo.")
 }
 
+// The picture kept for a favourite, under the name wa_qr.mika gives it (pick_file), or empty.
+func str pick_picture(dir: str, id: &Vec<int>, gif: bool) {
+    mut safe = text_bytes("")
+    mut i = 0
+    while i < id.len() {
+        c = id[i]
+        if c == 43 {
+            safe.push(45)
+        } else if c == 47 {
+            safe.push(95)
+        } else if c != 61 && c != 58 {
+            safe.push(c)
+        }
+        i = i + 1
+    }
+    if gif { return dir + "/wa-gf-" + as_text(&safe) + ".png" }
+    whole = dir + "/wa-fs-" + as_text(&safe) + ".webp"
+    if Fs::exists(whole) { return whole }
+    return dir + "/wa-fs-" + as_text(&safe) + ".png"
+}
+
 func void main() {
     name = env_text("MUI_STK_H")
     if name.byte_len() == 0 { return }
@@ -91,6 +112,16 @@ func void main() {
         if id.len() > 0 { send_giphy(dir, &id) }
         return
     }
-    _w = Fs::write_text(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + env_text("MUI_STK_KIND") + " " + name + "\n ")
-    println("SET send_note Enviando…")
+    mark = read_file(dir + "/wa-sel.txt")
+    chat = split_at(&mark, 2, 32)
+    if chat.len() == 0 { return }
+    id = env_bytes("MUI_STK_H")
+    picture = pick_picture(dir, &id, env_text("MUI_STK_KIND") == "gif")
+    about = text_bytes("\t" + name + "\t0\t\t" + picture)
+    act = env_bytes("MUI_STK_KIND")
+    said = text_bytes("")
+    outbox_add(dir, &chat, &act, &about, &said)
+    println("BEGIN\nSET send_note ")
+    outbox_show(dir, &chat)
+    println("COMMIT")
 }

@@ -2350,6 +2350,261 @@ view MessageApp() {
   mut vo_seek = signal(999)
   mut vo_clock = signal("0:00")
   mut open_jid = signal("")
+  mut s_who = signal("")
+  mut mb_n = signal(0)
+  mut mb_t = signal(0)
+  mut mb_pg = signal(0)
+  mut mb_r = signal("")
+  mut mbn1 = signal("")
+  mut mbp1 = signal("")
+  mut mbl1 = signal("")
+  mut mbj1 = signal("")
+  mut mba1 = signal("")
+  mut mbn2 = signal("")
+  mut mbp2 = signal("")
+  mut mbl2 = signal("")
+  mut mbj2 = signal("")
+  mut mba2 = signal("")
+  mut mbn3 = signal("")
+  mut mbp3 = signal("")
+  mut mbl3 = signal("")
+  mut mbj3 = signal("")
+  mut mba3 = signal("")
+  mut mbn4 = signal("")
+  mut mbp4 = signal("")
+  mut mbl4 = signal("")
+  mut mbj4 = signal("")
+  mut mba4 = signal("")
+  mut mbn5 = signal("")
+  mut mbp5 = signal("")
+  mut mbl5 = signal("")
+  mut mbj5 = signal("")
+  mut mba5 = signal("")
+  mut mbn6 = signal("")
+  mut mbp6 = signal("")
+  mut mbl6 = signal("")
+  mut mbj6 = signal("")
+  mut mba6 = signal("")
+  mut mbn7 = signal("")
+  mut mbp7 = signal("")
+  mut mbl7 = signal("")
+  mut mbj7 = signal("")
+  mut mba7 = signal("")
+  mut mbn8 = signal("")
+  mut mbp8 = signal("")
+  mut mbl8 = signal("")
+  mut mbj8 = signal("")
+  mut mba8 = signal("")
+  mut mbn9 = signal("")
+  mut mbp9 = signal("")
+  mut mbl9 = signal("")
+  mut mbj9 = signal("")
+  mut mba9 = signal("")
+  mut mbn10 = signal("")
+  mut mbp10 = signal("")
+  mut mbl10 = signal("")
+  mut mbj10 = signal("")
+  mut mba10 = signal("")
+  mut mbn11 = signal("")
+  mut mbp11 = signal("")
+  mut mbl11 = signal("")
+  mut mbj11 = signal("")
+  mut mba11 = signal("")
+  mut mbn12 = signal("")
+  mut mbp12 = signal("")
+  mut mbl12 = signal("")
+  mut mbj12 = signal("")
+  mut mba12 = signal("")
+  mut mbn13 = signal("")
+  mut mbp13 = signal("")
+  mut mbl13 = signal("")
+  mut mbj13 = signal("")
+  mut mba13 = signal("")
+  mut mbn14 = signal("")
+  mut mbp14 = signal("")
+  mut mbl14 = signal("")
+  mut mbj14 = signal("")
+  mut mba14 = signal("")
+  mut mbn15 = signal("")
+  mut mbp15 = signal("")
+  mut mbl15 = signal("")
+  mut mbj15 = signal("")
+  mut mba15 = signal("")
+  mut mbn16 = signal("")
+  mut mbp16 = signal("")
+  mut mbl16 = signal("")
+  mut mbj16 = signal("")
+  mut mba16 = signal("")
+  mut mbn17 = signal("")
+  mut mbp17 = signal("")
+  mut mbl17 = signal("")
+  mut mbj17 = signal("")
+  mut mba17 = signal("")
+  mut mbn18 = signal("")
+  mut mbp18 = signal("")
+  mut mbl18 = signal("")
+  mut mbj18 = signal("")
+  mut mba18 = signal("")
+  mut mbn19 = signal("")
+  mut mbp19 = signal("")
+  mut mbl19 = signal("")
+  mut mbj19 = signal("")
+  mut mba19 = signal("")
+  mut mbn20 = signal("")
+  mut mbp20 = signal("")
+  mut mbl20 = signal("")
+  mut mbj20 = signal("")
+  mut mba20 = signal("")
+  mut mbn21 = signal("")
+  mut mbp21 = signal("")
+  mut mbl21 = signal("")
+  mut mbj21 = signal("")
+  mut mba21 = signal("")
+  mut mbn22 = signal("")
+  mut mbp22 = signal("")
+  mut mbl22 = signal("")
+  mut mbj22 = signal("")
+  mut mba22 = signal("")
+  mut mbn23 = signal("")
+  mut mbp23 = signal("")
+  mut mbl23 = signal("")
+  mut mbj23 = signal("")
+  mut mba23 = signal("")
+  mut mbn24 = signal("")
+  mut mbp24 = signal("")
+  mut mbl24 = signal("")
+  mut mbj24 = signal("")
+  mut mba24 = signal("")
+  mut mbn25 = signal("")
+  mut mbp25 = signal("")
+  mut mbl25 = signal("")
+  mut mbj25 = signal("")
+  mut mba25 = signal("")
+  mut mbn26 = signal("")
+  mut mbp26 = signal("")
+  mut mbl26 = signal("")
+  mut mbj26 = signal("")
+  mut mba26 = signal("")
+  mut mbn27 = signal("")
+  mut mbp27 = signal("")
+  mut mbl27 = signal("")
+  mut mbj27 = signal("")
+  mut mba27 = signal("")
+  mut mbn28 = signal("")
+  mut mbp28 = signal("")
+  mut mbl28 = signal("")
+  mut mbj28 = signal("")
+  mut mba28 = signal("")
+  mut mbn29 = signal("")
+  mut mbp29 = signal("")
+  mut mbl29 = signal("")
+  mut mbj29 = signal("")
+  mut mba29 = signal("")
+  mut mbn30 = signal("")
+  mut mbp30 = signal("")
+  mut mbl30 = signal("")
+  mut mbj30 = signal("")
+  mut mba30 = signal("")
+  mut mbn31 = signal("")
+  mut mbp31 = signal("")
+  mut mbl31 = signal("")
+  mut mbj31 = signal("")
+  mut mba31 = signal("")
+  mut mbn32 = signal("")
+  mut mbp32 = signal("")
+  mut mbl32 = signal("")
+  mut mbj32 = signal("")
+  mut mba32 = signal("")
+  mut mbn33 = signal("")
+  mut mbp33 = signal("")
+  mut mbl33 = signal("")
+  mut mbj33 = signal("")
+  mut mba33 = signal("")
+  mut mbn34 = signal("")
+  mut mbp34 = signal("")
+  mut mbl34 = signal("")
+  mut mbj34 = signal("")
+  mut mba34 = signal("")
+  mut mbn35 = signal("")
+  mut mbp35 = signal("")
+  mut mbl35 = signal("")
+  mut mbj35 = signal("")
+  mut mba35 = signal("")
+  mut mbn36 = signal("")
+  mut mbp36 = signal("")
+  mut mbl36 = signal("")
+  mut mbj36 = signal("")
+  mut mba36 = signal("")
+  mut mbn37 = signal("")
+  mut mbp37 = signal("")
+  mut mbl37 = signal("")
+  mut mbj37 = signal("")
+  mut mba37 = signal("")
+  mut mbn38 = signal("")
+  mut mbp38 = signal("")
+  mut mbl38 = signal("")
+  mut mbj38 = signal("")
+  mut mba38 = signal("")
+  mut mbn39 = signal("")
+  mut mbp39 = signal("")
+  mut mbl39 = signal("")
+  mut mbj39 = signal("")
+  mut mba39 = signal("")
+  mut mbn40 = signal("")
+  mut mbp40 = signal("")
+  mut mbl40 = signal("")
+  mut mbj40 = signal("")
+  mut mba40 = signal("")
+  mut mbn41 = signal("")
+  mut mbp41 = signal("")
+  mut mbl41 = signal("")
+  mut mbj41 = signal("")
+  mut mba41 = signal("")
+  mut mbn42 = signal("")
+  mut mbp42 = signal("")
+  mut mbl42 = signal("")
+  mut mbj42 = signal("")
+  mut mba42 = signal("")
+  mut mbn43 = signal("")
+  mut mbp43 = signal("")
+  mut mbl43 = signal("")
+  mut mbj43 = signal("")
+  mut mba43 = signal("")
+  mut mbn44 = signal("")
+  mut mbp44 = signal("")
+  mut mbl44 = signal("")
+  mut mbj44 = signal("")
+  mut mba44 = signal("")
+  mut mbn45 = signal("")
+  mut mbp45 = signal("")
+  mut mbl45 = signal("")
+  mut mbj45 = signal("")
+  mut mba45 = signal("")
+  mut mbn46 = signal("")
+  mut mbp46 = signal("")
+  mut mbl46 = signal("")
+  mut mbj46 = signal("")
+  mut mba46 = signal("")
+  mut mbn47 = signal("")
+  mut mbp47 = signal("")
+  mut mbl47 = signal("")
+  mut mbj47 = signal("")
+  mut mba47 = signal("")
+  mut mbn48 = signal("")
+  mut mbp48 = signal("")
+  mut mbl48 = signal("")
+  mut mbj48 = signal("")
+  mut mba48 = signal("")
+  mut mbn49 = signal("")
+  mut mbp49 = signal("")
+  mut mbl49 = signal("")
+  mut mbj49 = signal("")
+  mut mba49 = signal("")
+  mut mbn50 = signal("")
+  mut mbp50 = signal("")
+  mut mbl50 = signal("")
+  mut mbj50 = signal("")
+  mut mba50 = signal("")
   mut cg_n = signal(0)
   mut cgn1 = signal("")
   mut cgp1 = signal("")
@@ -15405,7 +15660,7 @@ view MessageApp() {
                       }
                       VStack(alignment: stretch, spacing: 0, width: 236, height: 38) {
                         Text(sn, size: 14, weight: bold, color: #F7F4EE, width: 236, height: 21, wrap: ellipsis, vAlign: center)
-                        Text(si, size: 11, color: sub, width: 236, height: 16, wrap: ellipsis, vAlign: center)
+                        Text(s_who, size: 11, color: sub, width: 236, height: 16, wrap: ellipsis, vAlign: center)
                       }
                     }
                   }
@@ -15487,6 +15742,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 1; menu_star = mz1; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi1, width: 168, height: 168, fillMode: fit)
+                              if mi1 == "" && mf1 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi1 == "" && mf1 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv1 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -15709,6 +15974,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi1, width: 168, height: 168, fillMode: fit)
+                              if mi1 == "" && mf1 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi1 == "" && mf1 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv1 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -15925,6 +16200,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 2; menu_star = mz2; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi2, width: 168, height: 168, fillMode: fit)
+                              if mi2 == "" && mf2 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi2 == "" && mf2 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv2 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -16147,6 +16432,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi2, width: 168, height: 168, fillMode: fit)
+                              if mi2 == "" && mf2 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi2 == "" && mf2 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv2 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -16363,6 +16658,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 3; menu_star = mz3; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi3, width: 168, height: 168, fillMode: fit)
+                              if mi3 == "" && mf3 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi3 == "" && mf3 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv3 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -16585,6 +16890,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi3, width: 168, height: 168, fillMode: fit)
+                              if mi3 == "" && mf3 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi3 == "" && mf3 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv3 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -16801,6 +17116,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 4; menu_star = mz4; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi4, width: 168, height: 168, fillMode: fit)
+                              if mi4 == "" && mf4 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi4 == "" && mf4 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv4 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -17023,6 +17348,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi4, width: 168, height: 168, fillMode: fit)
+                              if mi4 == "" && mf4 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi4 == "" && mf4 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv4 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -17239,6 +17574,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 5; menu_star = mz5; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi5, width: 168, height: 168, fillMode: fit)
+                              if mi5 == "" && mf5 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi5 == "" && mf5 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv5 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -17461,6 +17806,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi5, width: 168, height: 168, fillMode: fit)
+                              if mi5 == "" && mf5 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi5 == "" && mf5 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv5 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -17677,6 +18032,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 6; menu_star = mz6; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi6, width: 168, height: 168, fillMode: fit)
+                              if mi6 == "" && mf6 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi6 == "" && mf6 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv6 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -17899,6 +18264,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi6, width: 168, height: 168, fillMode: fit)
+                              if mi6 == "" && mf6 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi6 == "" && mf6 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv6 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -18115,6 +18490,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 7; menu_star = mz7; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi7, width: 168, height: 168, fillMode: fit)
+                              if mi7 == "" && mf7 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi7 == "" && mf7 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv7 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -18337,6 +18722,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi7, width: 168, height: 168, fillMode: fit)
+                              if mi7 == "" && mf7 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi7 == "" && mf7 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv7 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -18553,6 +18948,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 8; menu_star = mz8; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi8, width: 168, height: 168, fillMode: fit)
+                              if mi8 == "" && mf8 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi8 == "" && mf8 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv8 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -18775,6 +19180,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi8, width: 168, height: 168, fillMode: fit)
+                              if mi8 == "" && mf8 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi8 == "" && mf8 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv8 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -18991,6 +19406,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 9; menu_star = mz9; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi9, width: 168, height: 168, fillMode: fit)
+                              if mi9 == "" && mf9 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi9 == "" && mf9 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv9 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -19213,6 +19638,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi9, width: 168, height: 168, fillMode: fit)
+                              if mi9 == "" && mf9 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi9 == "" && mf9 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv9 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -19429,6 +19864,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 10; menu_star = mz10; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi10, width: 168, height: 168, fillMode: fit)
+                              if mi10 == "" && mf10 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi10 == "" && mf10 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv10 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -19651,6 +20096,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi10, width: 168, height: 168, fillMode: fit)
+                              if mi10 == "" && mf10 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi10 == "" && mf10 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv10 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -19867,6 +20322,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 11; menu_star = mz11; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi11, width: 168, height: 168, fillMode: fit)
+                              if mi11 == "" && mf11 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi11 == "" && mf11 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv11 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -20089,6 +20554,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi11, width: 168, height: 168, fillMode: fit)
+                              if mi11 == "" && mf11 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi11 == "" && mf11 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv11 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -20305,6 +20780,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 12; menu_star = mz12; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi12, width: 168, height: 168, fillMode: fit)
+                              if mi12 == "" && mf12 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi12 == "" && mf12 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv12 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -20527,6 +21012,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi12, width: 168, height: 168, fillMode: fit)
+                              if mi12 == "" && mf12 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi12 == "" && mf12 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv12 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -20743,6 +21238,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 13; menu_star = mz13; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi13, width: 168, height: 168, fillMode: fit)
+                              if mi13 == "" && mf13 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi13 == "" && mf13 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv13 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -20965,6 +21470,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi13, width: 168, height: 168, fillMode: fit)
+                              if mi13 == "" && mf13 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi13 == "" && mf13 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv13 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -21181,6 +21696,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 14; menu_star = mz14; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi14, width: 168, height: 168, fillMode: fit)
+                              if mi14 == "" && mf14 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi14 == "" && mf14 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv14 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -21403,6 +21928,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi14, width: 168, height: 168, fillMode: fit)
+                              if mi14 == "" && mf14 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi14 == "" && mf14 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv14 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -21619,6 +22154,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 15; menu_star = mz15; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi15, width: 168, height: 168, fillMode: fit)
+                              if mi15 == "" && mf15 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi15 == "" && mf15 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv15 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -21841,6 +22386,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi15, width: 168, height: 168, fillMode: fit)
+                              if mi15 == "" && mf15 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi15 == "" && mf15 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv15 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -22057,6 +22612,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 16; menu_star = mz16; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi16, width: 168, height: 168, fillMode: fit)
+                              if mi16 == "" && mf16 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi16 == "" && mf16 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv16 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -22279,6 +22844,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi16, width: 168, height: 168, fillMode: fit)
+                              if mi16 == "" && mf16 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi16 == "" && mf16 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv16 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -22495,6 +23070,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 17; menu_star = mz17; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi17, width: 168, height: 168, fillMode: fit)
+                              if mi17 == "" && mf17 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi17 == "" && mf17 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv17 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -22717,6 +23302,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi17, width: 168, height: 168, fillMode: fit)
+                              if mi17 == "" && mf17 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi17 == "" && mf17 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv17 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -22933,6 +23528,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 18; menu_star = mz18; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi18, width: 168, height: 168, fillMode: fit)
+                              if mi18 == "" && mf18 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi18 == "" && mf18 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv18 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -23155,6 +23760,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi18, width: 168, height: 168, fillMode: fit)
+                              if mi18 == "" && mf18 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi18 == "" && mf18 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv18 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -23371,6 +23986,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 19; menu_star = mz19; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi19, width: 168, height: 168, fillMode: fit)
+                              if mi19 == "" && mf19 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi19 == "" && mf19 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv19 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -23593,6 +24218,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi19, width: 168, height: 168, fillMode: fit)
+                              if mi19 == "" && mf19 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi19 == "" && mf19 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv19 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -23809,6 +24444,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 20; menu_star = mz20; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi20, width: 168, height: 168, fillMode: fit)
+                              if mi20 == "" && mf20 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi20 == "" && mf20 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv20 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -24031,6 +24676,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi20, width: 168, height: 168, fillMode: fit)
+                              if mi20 == "" && mf20 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi20 == "" && mf20 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv20 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -24247,6 +24902,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 21; menu_star = mz21; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi21, width: 168, height: 168, fillMode: fit)
+                              if mi21 == "" && mf21 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi21 == "" && mf21 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv21 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -24469,6 +25134,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi21, width: 168, height: 168, fillMode: fit)
+                              if mi21 == "" && mf21 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi21 == "" && mf21 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv21 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -24685,6 +25360,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 22; menu_star = mz22; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi22, width: 168, height: 168, fillMode: fit)
+                              if mi22 == "" && mf22 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi22 == "" && mf22 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv22 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -24907,6 +25592,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi22, width: 168, height: 168, fillMode: fit)
+                              if mi22 == "" && mf22 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi22 == "" && mf22 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv22 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -25123,6 +25818,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 23; menu_star = mz23; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi23, width: 168, height: 168, fillMode: fit)
+                              if mi23 == "" && mf23 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi23 == "" && mf23 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv23 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -25345,6 +26050,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi23, width: 168, height: 168, fillMode: fit)
+                              if mi23 == "" && mf23 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi23 == "" && mf23 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv23 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -25561,6 +26276,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 24; menu_star = mz24; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi24, width: 168, height: 168, fillMode: fit)
+                              if mi24 == "" && mf24 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi24 == "" && mf24 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv24 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -25783,6 +26508,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi24, width: 168, height: 168, fillMode: fit)
+                              if mi24 == "" && mf24 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi24 == "" && mf24 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv24 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -25999,6 +26734,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 25; menu_star = mz25; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi25, width: 168, height: 168, fillMode: fit)
+                              if mi25 == "" && mf25 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi25 == "" && mf25 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv25 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -26221,6 +26966,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi25, width: 168, height: 168, fillMode: fit)
+                              if mi25 == "" && mf25 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi25 == "" && mf25 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv25 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -26437,6 +27192,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 26; menu_star = mz26; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi26, width: 168, height: 168, fillMode: fit)
+                              if mi26 == "" && mf26 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi26 == "" && mf26 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv26 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -26659,6 +27424,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi26, width: 168, height: 168, fillMode: fit)
+                              if mi26 == "" && mf26 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi26 == "" && mf26 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv26 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -26875,6 +27650,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 27; menu_star = mz27; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi27, width: 168, height: 168, fillMode: fit)
+                              if mi27 == "" && mf27 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi27 == "" && mf27 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv27 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -27097,6 +27882,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi27, width: 168, height: 168, fillMode: fit)
+                              if mi27 == "" && mf27 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi27 == "" && mf27 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv27 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -27313,6 +28108,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 28; menu_star = mz28; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi28, width: 168, height: 168, fillMode: fit)
+                              if mi28 == "" && mf28 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi28 == "" && mf28 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv28 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -27535,6 +28340,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi28, width: 168, height: 168, fillMode: fit)
+                              if mi28 == "" && mf28 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi28 == "" && mf28 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv28 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -27751,6 +28566,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 29; menu_star = mz29; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi29, width: 168, height: 168, fillMode: fit)
+                              if mi29 == "" && mf29 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi29 == "" && mf29 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv29 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -27973,6 +28798,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi29, width: 168, height: 168, fillMode: fit)
+                              if mi29 == "" && mf29 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi29 == "" && mf29 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv29 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -28189,6 +29024,16 @@ view MessageApp() {
                           VStack(alignment: trailing, spacing: 2, onRightClick: { menu_has = 0; menu_i = 30; menu_star = mz30; menu_mine = 1; menu_on = 1 }, menuXSignal: menu_x, menuYSignal: menu_y) {
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi30, width: 168, height: 168, fillMode: fit)
+                              if mi30 == "" && mf30 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi30 == "" && mf30 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv30 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -28411,6 +29256,16 @@ view MessageApp() {
                             }
                             ZStack(width: 168, height: 168, alignment: bottomLeft) {
                               Image(mi30, width: 168, height: 168, fillMode: fit)
+                              if mi30 == "" && mf30 == "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Image("assets/icons/spinner.png", width: 26, height: 26, fillMode: fit, spin: 300)
+                                }
+                              }
+                              if mi30 == "" && mf30 != "" {
+                                ZStack(width: 168, height: 168, alignment: center, radius: 18, background: #0000002E) {
+                                  Text("Figurinha indisponível", size: 12, color: #FFFFFFB3, width: 150, height: 40, align: center, vAlign: center, wrap: word)
+                                }
+                              }
                               if mv30 != "" {
                                 ZStack(width: 30, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
                                   Rectangle(width: 30, height: 30, radius: 15, fill: #00000080)
@@ -28615,16 +29470,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op1 != "" {
+                          if od1 == "@" {
+                            Image(op1, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh1, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok1 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok1 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op1 != "" && od1 != "@" {
                             Image(op1, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh1, ticks: 4 + ok1)
                           }
-                          if op1 == "" && od1 != "" {
+                          if op1 == "" && od1 != "" && od1 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od1, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot1 != "" || op1 == "" && od1 != "" {
+                          if ot1 != "" || op1 == "" && od1 != "" && od1 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op1 == "" && od1 == "" {
                                 Text(ot1, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh1, ticks: 4 + ok1, noteColor: #FFFFFFB3)
@@ -28654,16 +29522,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op2 != "" {
+                          if od2 == "@" {
+                            Image(op2, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh2, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok2 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok2 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op2 != "" && od2 != "@" {
                             Image(op2, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh2, ticks: 4 + ok2)
                           }
-                          if op2 == "" && od2 != "" {
+                          if op2 == "" && od2 != "" && od2 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od2, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot2 != "" || op2 == "" && od2 != "" {
+                          if ot2 != "" || op2 == "" && od2 != "" && od2 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op2 == "" && od2 == "" {
                                 Text(ot2, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh2, ticks: 4 + ok2, noteColor: #FFFFFFB3)
@@ -28693,16 +29574,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op3 != "" {
+                          if od3 == "@" {
+                            Image(op3, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh3, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok3 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok3 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op3 != "" && od3 != "@" {
                             Image(op3, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh3, ticks: 4 + ok3)
                           }
-                          if op3 == "" && od3 != "" {
+                          if op3 == "" && od3 != "" && od3 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od3, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot3 != "" || op3 == "" && od3 != "" {
+                          if ot3 != "" || op3 == "" && od3 != "" && od3 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op3 == "" && od3 == "" {
                                 Text(ot3, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh3, ticks: 4 + ok3, noteColor: #FFFFFFB3)
@@ -28732,16 +29626,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op4 != "" {
+                          if od4 == "@" {
+                            Image(op4, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh4, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok4 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok4 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op4 != "" && od4 != "@" {
                             Image(op4, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh4, ticks: 4 + ok4)
                           }
-                          if op4 == "" && od4 != "" {
+                          if op4 == "" && od4 != "" && od4 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od4, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot4 != "" || op4 == "" && od4 != "" {
+                          if ot4 != "" || op4 == "" && od4 != "" && od4 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op4 == "" && od4 == "" {
                                 Text(ot4, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh4, ticks: 4 + ok4, noteColor: #FFFFFFB3)
@@ -28771,16 +29678,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op5 != "" {
+                          if od5 == "@" {
+                            Image(op5, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh5, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok5 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok5 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op5 != "" && od5 != "@" {
                             Image(op5, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh5, ticks: 4 + ok5)
                           }
-                          if op5 == "" && od5 != "" {
+                          if op5 == "" && od5 != "" && od5 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od5, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot5 != "" || op5 == "" && od5 != "" {
+                          if ot5 != "" || op5 == "" && od5 != "" && od5 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op5 == "" && od5 == "" {
                                 Text(ot5, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh5, ticks: 4 + ok5, noteColor: #FFFFFFB3)
@@ -28810,16 +29730,29 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292 - 14) {
                         Spacer()
                         VStack(alignment: start, spacing: 0, solid: ui_solid, background: bme, radius: 15, radiusBR: 4, clipRadius: 15, overflow: clip) {
-                          if op6 != "" {
+                          if od6 == "@" {
+                            Image(op6, width: 168, height: 168, fillMode: fit)
+                            HStack(alignment: center, spacing: 4, width: 168, height: 18, paddingRight: 8) {
+                              Spacer()
+                              Text(oh6, size: 10, color: #FFFFFFC0, width: 54, height: 14, align: right)
+                              if ok6 == 0 {
+                                Ticks("4", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                              if ok6 == 1 {
+                                Ticks("5", width: 16, height: 14, color: #FFFFFFC0)
+                              }
+                            }
+                          }
+                          if op6 != "" && od6 != "@" {
                             Image(op6, width: 300, minHeight: 110, maxHeight: 390, fillMode: cover, note: oh6, ticks: 4 + ok6)
                           }
-                          if op6 == "" && od6 != "" {
+                          if op6 == "" && od6 != "" && od6 != "@" {
                             HStack(alignment: center, spacing: 10, width: 300, height: 56, paddingLeft: 12, paddingRight: 12) {
                               Text("", size: 22, color: #FFFFFF, width: 28, height: 56, align: center, vAlign: center)
                               Text(od6, size: 13, weight: bold, color: #FFFFFF, width: 236, height: 56, vAlign: center, wrap: ellipsis)
                             }
                           }
-                          if ot6 != "" || op6 == "" && od6 != "" {
+                          if ot6 != "" || op6 == "" && od6 != "" && od6 != "@" {
                             VStack(alignment: start, spacing: 0, paddingLeft: 11, paddingRight: 10, paddingTop: 7, paddingBottom: 7) {
                               if op6 == "" && od6 == "" {
                                 Text(ot6, rich: true, size: 14, color: #FFFFFF, linkColor: #CFEBFF, maxWidth: 440, note: oh6, ticks: 4 + ok6, noteColor: #FFFFFFB3)
@@ -32089,8 +33022,929 @@ view MessageApp() {
                       Rectangle(width: 244, height: 1, fill: dv)
                     }
                     Text(s_grp_h, size: 11, weight: bold, color: sub, width: 244, height: 16)
-                    if cg_n == 0 {
+                    if cg_n == 0 && mb_n == 0 {
                       Text(s_grp, size: 13, color: #DCE5EE, width: 244, align: left, wrap: word)
+                    }
+                    if mb_n > 0 {
+                      VStack(alignment: left, spacing: 2, width: 244) {
+                      if mb_n >= 1 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl1, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp1, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn1, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba1 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba1, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj1; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 2 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl2, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp2, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn2, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba2 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba2, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj2; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 3 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl3, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp3, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn3, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba3 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba3, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj3; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 4 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl4, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp4, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn4, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba4 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba4, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj4; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 5 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl5, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp5, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn5, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba5 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba5, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj5; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 6 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl6, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp6, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn6, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba6 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba6, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj6; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 7 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl7, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp7, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn7, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba7 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba7, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj7; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 8 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl8, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp8, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn8, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba8 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba8, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj8; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 9 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl9, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp9, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn9, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba9 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba9, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj9; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 10 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl10, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp10, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn10, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba10 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba10, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj10; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 11 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl11, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp11, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn11, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba11 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba11, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj11; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 12 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl12, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp12, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn12, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba12 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba12, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj12; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 13 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl13, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp13, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn13, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba13 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba13, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj13; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 14 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl14, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp14, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn14, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba14 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba14, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj14; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 15 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl15, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp15, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn15, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba15 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba15, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj15; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 16 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl16, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp16, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn16, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba16 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba16, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj16; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 17 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl17, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp17, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn17, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba17 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba17, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj17; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 18 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl18, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp18, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn18, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba18 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba18, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj18; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 19 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl19, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp19, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn19, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba19 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba19, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj19; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 20 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl20, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp20, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn20, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba20 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba20, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj20; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 21 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl21, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp21, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn21, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba21 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba21, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj21; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 22 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl22, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp22, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn22, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba22 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba22, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj22; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 23 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl23, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp23, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn23, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba23 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba23, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj23; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 24 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl24, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp24, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn24, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba24 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba24, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj24; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 25 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl25, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp25, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn25, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba25 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba25, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj25; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 26 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl26, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp26, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn26, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba26 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba26, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj26; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 27 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl27, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp27, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn27, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba27 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba27, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj27; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 28 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl28, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp28, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn28, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba28 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba28, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj28; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 29 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl29, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp29, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn29, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba29 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba29, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj29; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 30 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl30, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp30, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn30, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba30 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba30, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj30; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 31 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl31, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp31, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn31, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba31 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba31, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj31; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 32 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl32, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp32, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn32, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba32 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba32, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj32; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 33 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl33, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp33, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn33, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba33 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba33, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj33; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 34 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl34, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp34, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn34, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba34 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba34, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj34; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 35 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl35, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp35, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn35, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba35 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba35, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj35; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 36 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl36, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp36, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn36, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba36 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba36, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj36; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 37 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl37, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp37, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn37, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba37 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba37, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj37; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 38 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl38, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp38, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn38, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba38 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba38, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj38; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 39 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl39, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp39, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn39, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba39 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba39, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj39; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 40 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl40, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp40, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn40, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba40 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba40, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj40; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 41 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl41, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp41, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn41, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba41 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba41, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj41; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 42 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl42, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp42, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn42, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba42 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba42, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj42; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 43 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl43, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp43, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn43, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba43 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba43, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj43; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 44 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl44, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp44, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn44, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba44 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba44, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj44; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 45 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl45, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp45, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn45, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba45 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba45, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj45; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 46 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl46, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp46, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn46, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba46 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba46, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj46; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 47 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl47, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp47, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn47, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba47 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba47, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj47; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 48 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl48, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp48, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn48, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba48 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba48, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj48; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 49 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl49, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp49, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn49, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba49 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba49, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj49; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_n >= 50 {
+                        ZStack(width: 244, height: 44, alignment: topLeft, radius: 12, hoverBackground: #FFFFFF1C, transition: 90) {
+                          HStack(alignment: center, spacing: 10, width: 244, height: 44, paddingLeft: 6, paddingRight: 6) {
+                            ZStack(width: 34, height: 34, alignment: center, clipRadius: 17, overflow: clip) {
+                              Rectangle(width: 34, height: 34, radius: 17, gradientFrom: bt0, gradientTo: bt1, gradientDir: vertical)
+                              Text(mbl50, size: 12, weight: bold, color: #F4F7FA, width: 34, height: 34, align: center, vAlign: center)
+                              Image(mbp50, width: 34, height: 34, fillMode: cover, radius: 17)
+                            }
+                            Text(mbn50, size: 13, color: #F2F5F8, width: 128, height: 44, wrap: ellipsis, vAlign: center)
+                            if mba50 != "" {
+                              ZStack(width: 48, height: 20, alignment: center, radius: 10, background: #FFFFFF1F) {
+                                Text(mba50, size: 11, color: #E6EEF6, width: 48, height: 20, align: center, vAlign: center)
+                              }
+                            }
+                          }
+                          MouseArea(width: 244, height: 44, onClick: { open_jid = mbj50; wa_tab = 0; sel = 99; info_open = 0 })
+                        }
+                      }
+                      if mb_t > 50 {
+                        HStack(alignment: center, spacing: 6, width: 244, height: 36) {
+                          ZStack(width: 34, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
+                            if mb_pg > 0 {
+                              Text("", size: 12, color: #F4F7FA, width: 34, height: 30, align: center, vAlign: center)
+                              MouseArea(width: 34, height: 30, onClick: { mb_pg -= 1 })
+                            }
+                          }
+                          Text(mb_r, size: 12, color: sub, width: 164, height: 30, align: center, vAlign: center)
+                          ZStack(width: 34, height: 30, alignment: center, radius: 15, hoverBackground: #FFFFFF26, transition: 90) {
+                            if mb_pg * 50 + 50 < mb_t {
+                              Text("", size: 12, color: #F4F7FA, width: 34, height: 30, align: center, vAlign: center)
+                              MouseArea(width: 34, height: 30, onClick: { mb_pg += 1 })
+                            }
+                          }
+                        }
+                      }
+                      }
                     }
                     if cg_n > 0 {
                       VStack(alignment: left, spacing: 2, width: 244) {
