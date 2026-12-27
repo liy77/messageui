@@ -2765,13 +2765,13 @@ view MessageApp() {
                       HStack(alignment: center, spacing: 6, width: 244, height: 36, padding: 8) {
                         Image("assets/icons/search.png", width: 16, height: 16, fillMode: fit)
                         if me_menu == 0 && lang == 0 {
-                          TextField(value: chat_q, placeholder: "Pesquisar", material: "none", onChange: { |v| chat_q = v }, width: 168, height: 28, size: 13)
+                          TextField(value: chat_q, placeholder: "Pesquisar", material: "none", onChange: { |v| chat_q = v }, onEscape: { chat_q = "" }, width: 168, height: 28, size: 13)
                         }
                         if me_menu == 0 && lang == 1 {
-                          TextField(value: chat_q, placeholder: "Search", material: "none", onChange: { |v| chat_q = v }, width: 168, height: 28, size: 13)
+                          TextField(value: chat_q, placeholder: "Search", material: "none", onChange: { |v| chat_q = v }, onEscape: { chat_q = "" }, width: 168, height: 28, size: 13)
                         }
                         if me_menu == 0 && lang == 2 {
-                          TextField(value: chat_q, placeholder: "Buscar", material: "none", onChange: { |v| chat_q = v }, width: 168, height: 28, size: 13)
+                          TextField(value: chat_q, placeholder: "Buscar", material: "none", onChange: { |v| chat_q = v }, onEscape: { chat_q = "" }, width: 168, height: 28, size: 13)
                         }
                         if me_menu == 1 && lang == 0 {
                           Text("Pesquisar", size: 13, color: #DCE5EE99, width: 168, height: 28, vAlign: center)
@@ -15416,7 +15416,7 @@ view MessageApp() {
                       Button(" ", radius: 15, width: 30, height: 30, fillColor: bt0, onClick: { info_open = 1 })
                     }
                     if info_open == 1 {
-                      Button(" ", radius: 15, width: 30, height: 30, fillColor: acc, onClick: { info_open = 0 })
+                      Button(" ", radius: 15, width: 30, height: 30, fillColor: acc, onClick: { info_open = 0 }, onEscape: { info_open = 0 })
                     }
                     Image("assets/icons/info.png", width: 16, height: 16, fillMode: fit)
                   }
@@ -28990,7 +28990,7 @@ view MessageApp() {
                 Spacer()
               }
               if emoji_open == 1 && play_open == 0 && sel != 0 {
-                HStack(alignment: start, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292, height: 302) {
+                HStack(alignment: start, spacing: 0, width: Window.width - 130 - side * 282 - info_open * 292, height: 302, onEscape: { emoji_open = 0 }) {
                   ZStack(width: 468, height: 302, alignment: center, animateIn: "menu") {
                     MouseArea(width: 468, height: 302, onClick: { send_warn = 0 })
                     Glass(solid: ui_solid, width: 468, height: 302, radius: 24, effect: "liquid-glass", tint: cd1, tintOpacity: 0.55, blur: 18) {
@@ -31854,10 +31854,10 @@ view MessageApp() {
                     ZStack(width: 28, height: 28, alignment: center, radius: 14, hoverBackground: #FFFFFF26, transition: 90) {
                       Text("", size: 11, color: #E6EEF6, width: 28, height: 28, align: center, vAlign: center)
                       if pend_act == "edit" {
-                        MouseArea(width: 28, height: 28, onClick: { draft = ""; pend_act = ""; pend_note = ""; pend_on = 0 })
+                        MouseArea(width: 28, height: 28, onClick: { draft = ""; pend_act = ""; pend_note = ""; pend_on = 0 }, onEscape: { draft = ""; pend_act = ""; pend_note = ""; pend_on = 0 })
                       }
                       if pend_act != "edit" {
-                        MouseArea(width: 28, height: 28, onClick: { pend_act = ""; pend_note = ""; pend_on = 0 })
+                        MouseArea(width: 28, height: 28, onClick: { pend_act = ""; pend_note = ""; pend_on = 0 }, onEscape: { pend_act = ""; pend_note = ""; pend_on = 0 })
                       }
                     }
                   }
@@ -33306,7 +33306,7 @@ view MessageApp() {
       Glass(solid: ui_solid, width: Window.width, height: Window.height, radius: 0, effect: "liquid-glass", tint: #0C1016, tintOpacity: 0.3, blur: 9) {
         Rectangle(width: Window.width, height: Window.height, fill: #00000000)
       }
-      HStack(alignment: start, spacing: 0, width: Window.width, height: Window.height) {
+      HStack(alignment: start, spacing: 0, width: Window.width, height: Window.height, onEscape: { me_menu = 0 }) {
         Rectangle(width: 90, height: 10, fill: #00000000)
         VStack(alignment: start, spacing: 0, width: 280, height: Window.height) {
           Rectangle(width: 10, height: 52, fill: #00000000)
@@ -33384,7 +33384,7 @@ view MessageApp() {
     }
     // Right click on a chat of the list.
     if cm_on == 1 {
-      ZStack(width: Window.width, height: Window.height, freeLayout: true) {
+      ZStack(width: Window.width, height: Window.height, onEscape: { cm_on = 0 }, freeLayout: true) {
         MouseArea(width: Window.width, height: Window.height, onClick: { cm_on = 0 }, onRightClick: { cm_on = 0 })
         if cm_sub == 0 && cm_ask == 0 && cm_info == "Grupo" {
           ZStack(x: min(cm_x, Window.width - 270), y: min(cm_y, Window.height - (327) - 12), width: 256, height: 327, alignment: center, animateIn: "menu") {
@@ -33845,7 +33845,7 @@ view MessageApp() {
       }
     }
     if cl_on == 1 {
-      VStack(alignment: center, spacing: 0, width: Window.width, height: Window.height, paddingTop: 58) {
+      VStack(alignment: center, spacing: 0, width: Window.width, height: Window.height, paddingTop: 58, onEscape: { cl_on = 0 }) {
         ZStack(width: 430, height: 84, alignment: center, animateIn: "menu") {
           Glass(solid: ui_solid, width: 430, height: 84, radius: 24, effect: "liquid-glass", tint: cd1, tintOpacity: 0.78, blur: 18) {
             Rectangle(width: 430, height: 84, fill: #00000000)
@@ -33884,7 +33884,7 @@ view MessageApp() {
     }
     // Right click on a message.
     if menu_on == 1 {
-      ZStack(width: Window.width, height: Window.height, freeLayout: true) {
+      ZStack(width: Window.width, height: Window.height, onEscape: { menu_on = 0 }, freeLayout: true) {
         MouseArea(width: Window.width, height: Window.height, onClick: { menu_on = 0 })
         ZStack(x: min(menu_x, Window.width - 250), y: min(menu_y, Window.height - (94 + can_send * 82 + menu_has * 38 + menu_mine * can_send * (38 + menu_has * 38)) - 14), width: 232, height: (94 + can_send * 82 + menu_has * 38 + menu_mine * can_send * (38 + menu_has * 38)), alignment: center, animateIn: "menu") {
           Glass(solid: ui_solid, width: 232, height: (94 + can_send * 82 + menu_has * 38 + menu_mine * can_send * (38 + menu_has * 38)), radius: 20, effect: "liquid-glass", tint: cd1, tintOpacity: 0.72, blur: 18) {
@@ -34016,29 +34016,26 @@ view MessageApp() {
     }
     // A video fills the window while it plays.
     if play_open == 1 && play_src != "" {
-      ZStack(width: Window.width, height: Window.height, alignment: topLeft, animateIn: "fade", transition: 180) {
+      ZStack(width: Window.width, height: Window.height, onEscape: { play_open = 0; play_src = "" }, alignment: topLeft, animateIn: "fade", transition: 180) {
         Rectangle(width: Window.width, height: Window.height, fill: #000000)
         MouseArea(width: Window.width, height: Window.height, onClick: { play_open = 0; play_src = "" })
-        Video(play_src, width: Window.width, height: Window.height, controls: true)
-        HStack(alignment: top, spacing: 0, width: Window.width, height: 60, paddingLeft: 16, paddingTop: 16) {
-          Button("", material: "liquid-glass", radius: 19, width: 38, height: 38, size: 14, onClick: { play_open = 0; play_src = "" })
-        }
+        Video(play_src, width: Window.width, height: Window.height, controls: true, onClose: { play_open = 0; play_src = "" })
       }
     }
     // A photo opened from "Mídia": tap anywhere to close it.
     if view_img != "" {
-      ZStack(width: Window.width, height: Window.height, alignment: center, animateIn: "menu") {
+      ZStack(width: Window.width, height: Window.height, onEscape: { view_img = "" }, alignment: center, animateIn: "menu") {
         Rectangle(width: Window.width, height: Window.height, fill: #000000)
         Image(view_img, width: Window.width, height: Window.height, fillMode: fit)
         MouseArea(width: Window.width, height: Window.height, onClick: { view_img = "" })
         VStack(alignment: start, spacing: 0, width: Window.width, height: Window.height, paddingLeft: 16, paddingTop: 16) {
-          Button("", material: "liquid-glass", radius: 19, width: 38, height: 38, size: 14, onClick: { view_img = "" })
+          Button("", material: "liquid-glass", radius: 22, width: 44, height: 44, size: 17, onClick: { view_img = "" })
         }
       }
     }
     // A status fills the window; the app comes back when it closes.
     if wa_tab == 3 && sel != 0 {
-      ZStack(width: Window.width, height: Window.height, alignment: topLeft, animateIn: "fade", transition: 180) {
+      ZStack(width: Window.width, height: Window.height, onEscape: { sel = 0; st_vid = ""; st_run = 1 }, alignment: topLeft, animateIn: "fade", transition: 180) {
         Rectangle(width: Window.width, height: Window.height, fill: #000000)
         if st_kind == 1 {
           Rectangle(width: Window.width, height: Window.height, fill: st_bg)
@@ -34118,7 +34115,7 @@ view MessageApp() {
           }
         }
         HStack(alignment: top, spacing: 0, width: Window.width, height: 60, paddingLeft: 16, paddingTop: 16) {
-          Button("", material: "liquid-glass", radius: 19, width: 38, height: 38, size: 14, onClick: { sel = 0; st_vid = ""; st_run = 1 })
+          Button("", material: "liquid-glass", radius: 22, width: 44, height: 44, size: 17, onClick: { sel = 0; st_vid = ""; st_run = 1 })
         }
         HStack(alignment: center, spacing: 0, width: Window.width, height: Window.height, paddingLeft: 22, paddingRight: 22) {
           Button("", material: "liquid-glass", radius: 23, width: 46, height: 46, size: 15, onClick: { st_i -= 1 })
@@ -34183,7 +34180,7 @@ view MessageApp() {
     }
     // Writing a new status.
     if st_new == 1 && wa_tab == 3 && sel == 0 {
-      ZStack(width: Window.width, height: Window.height, alignment: topLeft, animateIn: "fade", transition: 180) {
+      ZStack(width: Window.width, height: Window.height, onEscape: { st_new = 0; send_note = "" }, alignment: topLeft, animateIn: "fade", transition: 180) {
         Rectangle(width: Window.width, height: Window.height, fill: st_new_bg)
         VStack(alignment: center, spacing: 18, width: Window.width, height: Window.height, paddingTop: 70, paddingBottom: 26) {
           Text("Novo status", size: 18, weight: bold, color: #FFFFFF, width: 300, height: 26, align: center)
