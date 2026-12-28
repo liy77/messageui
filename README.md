@@ -69,6 +69,18 @@ This makes `MessageUI.exe`, with its icon, and the `runtime` folder with the bac
 
 The X sends the window to the tray, where the app goes on receiving messages. Opening it again brings that window back.
 
+### Measuring scroll performance on Windows
+
+Run `python measure_scroll.py` with a current `mui-native` on PATH or pass
+`--host path/to/mui-native.exe`. The test opens the actual view with 30 synthetic
+chats and 30 messages. Its temporary document has no sidecar, so it never
+connects to accounts. It scrolls in both directions over the chat and sidebar,
+then reports median, p95 and maximum frame intervals, render and paint times.
+Intervals measure the host's animation loop, not monitor presentation.
+Pass `--hz 143` to count intervals over a 143 Hz frame budget and see the
+longest consecutive run over budget. The default is 60 Hz. Compare runs at
+the same window size, refresh rate and system load.
+
 ## Accounts
 
 ### WhatsApp
