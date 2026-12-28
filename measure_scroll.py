@@ -38,18 +38,27 @@ def sample(title):
     return source.replace('"MessageUI"', json.dumps(title))
 
 
-def measure(ui, hwnd, name, x, direction, log, steps, hz):
+def measure(ui, hwnd, name, x, direction, log, steps, hz, precision):
     client = win.RECT()
     origin = win.POINT()
     if not ui.GetClientRect(hwnd, c.byref(client)) or not ui.ClientToScreen(hwnd, c.byref(origin)):
         raise RuntimeError("Lost the test window")
     point = ((origin.x + round(client.right * x)) & 65535) | (((origin.y + client.bottom // 2) & 65535) << 16)
     start = log.stat().st_size if log.exists() else 0
-    for i in range(steps):
-        delta = direction * (120 if i // 12 % 2 == 0 else -120)
+    # Each batch covers the same travel as a wheel detent. Keep input
+    # cadence independent of the time spent handling earlier events.
+    count, step, interval = (10, 12, 0.008) if precision else (1, 120, 0.045)
+    deadline = time.perf_counter()
+    for i in range(steps * count):
+        delta = direction * (step if i // (12 * count) % 2 == 0 else -step)
         if not ui.PostMessageW(hwnd, 0x020A, (delta & 65535) << 16, point):
             raise RuntimeError("Cannot post WM_MOUSEWHEEL")
-        time.sleep(0.045)
+        deadline += interval
+        remaining = deadline - time.perf_counter()
+        if remaining > 0:
+            time.sleep(remaining)
+        else:
+            deadline = time.perf_counter()
     time.sleep(0.85)
     with log.open("rb") as f:
         f.seek(start)
@@ -65,6 +74,9 @@ def measure(ui, hwnd, name, x, direction, log, steps, hz):
               f"p95={p95:5.2f} ms  max={times[-1]:5.2f} ms  >16.7 ms={sum(t > 16.7 for t in times)}")
         if tag == "interval":
             budget = 1000 / hz
+            rate = 1000 / statistics.mean(samples)
+            p99 = times[math.ceil(len(times) * 0.99) - 1]
+            print(f"  loop rate={rate:.1f} Hz  p99={p99:.2f} ms  >1.5 budgets={sum(t > 1.5 * budget for t in times)}")
             run = worst = 0
             for sample_ms in samples:
                 run = run + 1 if sample_ms > budget else 0
@@ -79,6 +91,8 @@ def main():
     parser.add_argument("--host", default=os.getenv("MUI_NATIVE_BIN") or shutil.which("mui-native"))
     parser.add_argument("--steps", type=int, default=48)
     parser.add_argument("--hz", type=float, default=60, help="target refresh rate for the frame budget")
+    parser.add_argument("--precision", action="store_true",
+                        help="send ten small wheel deltas per step at 125 Hz")
     args = parser.parse_args()
     if not 1 <= args.hz <= 1000:
         parser.error("Expected a refresh rate from 1 to 1000 Hz")
@@ -88,6 +102,10 @@ def main():
     ui.SetProcessDPIAware()
     ui.FindWindowW.restype = win.HWND
     ui.FindWindowW.argtypes = [win.LPCWSTR, win.LPCWSTR]
+    ui.GetWindowThreadProcessId.argtypes = [win.HWND, c.POINTER(win.DWORD)]
+    ui.IsWindowVisible.argtypes = [win.HWND]
+    ui.GetClientRect.argtypes = [win.HWND, c.POINTER(win.RECT)]
+    ui.ClientToScreen.argtypes = [win.HWND, c.POINTER(win.POINT)]
     ui.PostMessageW.argtypes = [win.HWND, win.UINT, win.WPARAM, win.LPARAM]
     title = f"Scroll test {os.getpid()}"
     # A unique document stem prevents the native launcher from loading messageui.sidecar.
@@ -101,21 +119,23 @@ def main():
             document.write_text(sample(title), encoding="utf-8")
             with subprocess.Popen([Path(args.host).resolve(), document], env=env, cwd=ROOT) as app:
                 try:
-                    for _ in range(300):
+                    for _ in range(600):
                         hwnd = ui.FindWindowW(None, title)
                         pid = win.DWORD()
                         if hwnd and ui.IsWindowVisible(hwnd):
                             ui.GetWindowThreadProcessId(hwnd, c.byref(pid))
-                            if pid.value == app.pid:
+                            # The HWND can become visible before the cold renderer
+                            # has populated the scroll areas. Wait for its first frame.
+                            if pid.value == app.pid and log.exists() and log.stat().st_size:
                                 break
                         if app.poll() is not None:
                             raise RuntimeError("Test view exited during startup")
                         time.sleep(0.1)
                     else:
-                        raise RuntimeError("Test window not found")
+                        raise RuntimeError("Test window did not produce a frame")
                     time.sleep(1.2)
-                    measure(ui, hwnd, "Conversation", 0.63, 1, log, args.steps, args.hz)
-                    measure(ui, hwnd, "Conversation list", 0.18, -1, log, args.steps, args.hz)
+                    measure(ui, hwnd, "Conversation", 0.63, 1, log, args.steps, args.hz, args.precision)
+                    measure(ui, hwnd, "Conversation list", 0.18, -1, log, args.steps, args.hz, args.precision)
                 finally:
                     if app.poll() is None:
                         app.terminate()
