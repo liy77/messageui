@@ -135,6 +135,62 @@ func void restart_job() {
     println(as_text(&text))
 }
 
+// The rest before connection attempt `tries` + 1: 1, 2, 4, 8 and then 10 s.
+func int retry_pause(tries: int)
+    requires { tries >= 0 }
+    ensures { result >= 1000 && result <= 10000 }
+{
+    if tries > 3 { return 10000 }
+    mut pause = 1000
+    mut i = 0
+    while i < tries {
+        pause = pause * 2
+        i = i + 1
+    }
+    return pause
+}
+
+// The connection failed before login. A linked account tries again after a rest, as nothing is
+// wrong with it; without one the reason stays on screen, with the button to connect.
+func void give_up(linked: bool, why: str) {
+    if linked {
+        say("wa_status", "Reconectando ao WhatsApp...")
+        _rest = System::sleep_millis(5000)
+        restart_job()
+        return
+    }
+    say("wa_step", "4")
+    say("wa_state", "Falhou")
+    say("wa_status", why)
+}
+
+func WebSocket open_chat_socket() {
+    return WebSocket::connect_with("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
+}
+
+// Connects to WhatsApp. The network can be away for a while (the computer woke up, the router
+// restarted): a linked account keeps trying, so it is back as soon as the network is.
+func WebSocket dial(linked: bool) {
+    mut tries = 0
+    while linked {
+        ws = open_chat_socket()
+        if ws.valid() { return ws }
+        if tries == 0 {
+            say("wa_state", "Reconectando…")
+            say("wa_status", "Sem conexão com o WhatsApp. Tentando de novo...")
+        }
+        _rest = System::sleep_millis(retry_pause(tries))
+        tries = tries + 1
+    }
+    return open_chat_socket()
+}
+
+// Whether a <failure> says that this device is not linked any more. The other reasons, such as
+// 500 and 503, are troubles of the server that pass.
+func bool unlinked_by(reason: int) {
+    return reason == 401 || reason == 403 || reason == 406
+}
+
 func Vec<int> nonce(n: int) {
     mut out = [0, 0, 0, 0, 0, 0, 0, 0]
     out.push((n / 16777216) % 256)
@@ -14331,7 +14387,11 @@ func main() {
         }
     }
 
-    ws = WebSocket::connect_with("wss://web.whatsapp.com/ws/chat", 10000, "Origin: https://web.whatsapp.com")
+    dial_at = System::monotonic_millis()
+    ws = dial(linked)
+    mut dial_log = text_bytes("connected in ms=")
+    num(&mut dial_log, System::monotonic_millis() - dial_at)
+    dlog(&mut dbg, &log_path, &dial_log)
     if !ws.valid() {
         say("wa_step", "4")
         say("wa_state", "Falhou")
@@ -14364,9 +14424,7 @@ func main() {
     pb_bytes(&mut hello, 2, &eph_field)
     hello_frame = frame(&hello, 1)
     if send(ws, &hello_frame) < 0 {
-        say("wa_step", "4")
-        say("wa_state", "Falhou")
-        say("wa_status", "O WhatsApp recusou o início da conexão.")
+        give_up(linked, "O WhatsApp recusou o início da conexão.")
         return
     }
 
@@ -14514,6 +14572,10 @@ func main() {
     mut quiet = 0
     mut got = 0
     passive_id = text_bytes("mu-active-1")
+    // When the server was last heard, and whether it owes the answer to a ping.
+    mut heard_at = System::monotonic_millis()
+    mut heard_ask = false
+    mut ask_at = 0
     while idle < 600 {
         mut next_msg = receive_next(ws)
         mut slices = 1
@@ -14533,6 +14595,34 @@ func main() {
             restart_job()
             return
         }
+        // A connection can die without a word, and then no message comes: after 30 s of silence the
+        // server is asked for a sign of life, and without an answer the connection is made again.
+        now_ms = System::monotonic_millis()
+        if rstatus > 0 {
+            heard_at = now_ms
+            heard_ask = false
+        }
+        silent_for = now_ms - heard_at
+        if heard_ask && now_ms - ask_at > 20000 || linked && !logged_in && silent_for > 30000 {
+            mute_log = text_bytes("connection silent, restarting")
+            dlog(&mut dbg, &log_path, &mute_log)
+            say("wa_status", "Reconectando ao WhatsApp...")
+            restart_job()
+            return
+        }
+        if logged_in && silent_for > 30000 && !heard_ask {
+            heard_ask = true
+            ask_at = now_ms
+            mut life_ask = text_bytes("")
+            iq_head(&mut life_ask, "mui-live", "w:p")
+            list_count(&mut life_ask, 1)
+            list_head(&mut life_ask, "ping", 0, 0)
+            life_none = text_bytes("")
+            life_sealed = seal(&enc_key, write_n, &life_none, &life_ask)
+            write_n = write_n + 1
+            life_frame = frame(&life_sealed, 0)
+            _life = send(ws, &life_frame)
+        }
         idle = idle + 1
         if logged_in { idle = 0 }
         got = 0
@@ -14545,9 +14635,7 @@ func main() {
                 remote_static = pb_find(&server, 2)
                 remote_payload = pb_find(&server, 3)
                 if remote_eph.len() != 32 || remote_static.len() == 0 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "Resposta inválida do WhatsApp.")
+                    give_up(linked, "Resposta inválida do WhatsApp.")
                     return
                 }
                 auth(&mut st, &remote_eph)
@@ -14558,9 +14646,7 @@ func main() {
                 auth(&mut st, &remote_static)
                 counter = counter + 1
                 if static_pub.len() != 32 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "Não foi possível autenticar o servidor do WhatsApp.")
+                    give_up(linked, "Não foi possível autenticar o servidor do WhatsApp.")
                     return
                 }
                 s2 = x_shared(&eph_priv, &static_pub)
@@ -14570,9 +14656,7 @@ func main() {
                 auth(&mut st, &remote_payload)
                 counter = counter + 1
                 if cert.len() == 0 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "Certificado do WhatsApp ilegível.")
+                    give_up(linked, "Certificado do WhatsApp ilegível.")
                     return
                 }
                 key_enc = encrypt_hs(&st, counter, &noise_pub)
@@ -14597,9 +14681,7 @@ func main() {
                 pb_bytes(&mut finish, 4, &finish_body)
                 finish_frame = frame(&finish, 0)
                 if send(ws, &finish_frame) < 0 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "Falha ao concluir o handshake.")
+                    give_up(linked, "Falha ao concluir o handshake.")
                     return
                 }
                 salt = part(&st, 32, 64)
@@ -14614,9 +14696,7 @@ func main() {
                 plain = open(&dec_key, read_n, &none, &f)
                 read_n = read_n + 1
                 if plain.len() == 0 {
-                    say("wa_step", "4")
-                    say("wa_state", "Falhou")
-                    say("wa_status", "Mensagem do WhatsApp não autenticou.")
+                    give_up(linked, "Mensagem do WhatsApp não autenticou.")
                     return
                 }
                 mut body = part(&plain, 1, plain.len())
@@ -16378,7 +16458,17 @@ func main() {
                     ak_frame = frame(&ak_sealed, 0)
                     _as = send(ws, &ak_frame)
                 }
-                if failed == 1 && linked {
+                mut fail_reason = 0
+                if failed == 1 {
+                    fail_tree = tree_of(&body)
+                    fail_top = line_at(&fail_tree, 0)
+                    fail_word = attr_of(&fail_top, "reason")
+                    fail_reason = parse_int(&fail_word)
+                    mut fail_log = text_bytes("failure reason=")
+                    num(&mut fail_log, fail_reason)
+                    dlog(&mut dbg, &log_path, &fail_log)
+                }
+                if failed == 1 && linked && unlinked_by(fail_reason) {
                     // Logged out on the phone: forget the session and show a fresh QR.
                     _w = Fs::write_text(store_text, "phase=none\n")
                     say("wa_status", "Sessão encerrada no celular. Gerando um novo QR...")
@@ -16389,6 +16479,7 @@ func main() {
                     tb_dl4 = text_bytes("failure or stream error, restarting")
                     dlog(&mut dbg, &log_path, &tb_dl4)
                     say("wa_status", "Reconectando ao WhatsApp...")
+                    if failed == 1 { _rest = System::sleep_millis(5000) }
                     restart_job()
                     return
                 }
