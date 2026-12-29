@@ -38,7 +38,7 @@ def sample(title):
     return source.replace('"MessageUI"', json.dumps(title))
 
 
-def measure(ui, hwnd, name, x, direction, log, steps, hz, precision):
+def measure(ui, hwnd, name, x, direction, log, steps, hz, precision, input_hz=125):
     client = win.RECT()
     origin = win.POINT()
     if not ui.GetClientRect(hwnd, c.byref(client)) or not ui.ClientToScreen(hwnd, c.byref(origin)):
@@ -47,8 +47,12 @@ def measure(ui, hwnd, name, x, direction, log, steps, hz, precision):
     start = log.stat().st_size if log.exists() else 0
     # Each batch covers the same travel as a wheel detent. Keep input
     # cadence independent of the time spent handling earlier events.
-    count, step, interval = (10, 12, 0.008) if precision else (1, 120, 0.045)
-    deadline = time.perf_counter()
+    count, step, interval = (1, 120, 0.045)
+    if precision:
+        # Hold distance and speed fixed while varying the sampling rate.
+        count = input_hz * 80 // 1000
+        step, interval = 120 // count, 1 / input_hz
+    began = deadline = time.perf_counter()
     for i in range(steps * count):
         delta = direction * (step if i // (12 * count) % 2 == 0 else -step)
         if not ui.PostMessageW(hwnd, 0x020A, (delta & 65535) << 16, point):
@@ -59,11 +63,19 @@ def measure(ui, hwnd, name, x, direction, log, steps, hz, precision):
             time.sleep(remaining)
         else:
             deadline = time.perf_counter()
+    # Record only a byte offset while the wheel is moving. Parse after the
+    # glide settles so reading the profile does not compete with the renderer.
+    active_end = log.stat().st_size
+    elapsed = time.perf_counter() - began
     time.sleep(0.85)
     with log.open("rb") as f:
         f.seek(start)
-        lines = f.read().decode().splitlines()
+        data = f.read()
+    lines = data.decode().splitlines()
+    active = data[:active_end-start].splitlines()
+    paints = sum(line.startswith(b"paint ") for line in active)
     print(f"{name} ({client.right}x{client.bottom})")
+    print(f"  wheel input={elapsed:.3f} s  paint callbacks={paints}  callbacks/s={paints/elapsed:.1f}")
     for tag in ("interval", "render", "paint"):
         samples = [float(v.split()[1]) for v in lines if v.startswith(tag + " ")]
         times = sorted(samples)
@@ -92,8 +104,15 @@ def main():
     parser.add_argument("--steps", type=int, default=48)
     parser.add_argument("--hz", type=float, default=60, help="target refresh rate for the frame budget")
     parser.add_argument("--precision", action="store_true",
-                        help="send ten small wheel deltas per step at 125 Hz")
+                        help="send small wheel deltas over 80 ms per step")
+    parser.add_argument("--input-hz", type=int, choices=(125, 250, 500), default=125,
+                        help="precision input samples per second, independent of the target frame rate")
+    parser.add_argument("--list-only", action="store_true", help="exercise only the conversation sidebar")
+    parser.add_argument("--runs", type=int, default=1, help="passes in the same window")
+    parser.add_argument("--warmup", type=float, default=1.2, help="seconds after the first paint")
     args = parser.parse_args()
+    if args.runs < 1 or not math.isfinite(args.warmup) or args.warmup < 0:
+        parser.error("Use at least one pass and a nonnegative warmup")
     if not 1 <= args.hz <= 1000:
         parser.error("Expected a refresh rate from 1 to 1000 Hz")
     if not args.host or not Path(args.host).is_file() or args.steps < 12:
@@ -133,9 +152,11 @@ def main():
                         time.sleep(0.1)
                     else:
                         raise RuntimeError("Test window did not produce a frame")
-                    time.sleep(1.2)
-                    measure(ui, hwnd, "Conversation", 0.63, 1, log, args.steps, args.hz, args.precision)
-                    measure(ui, hwnd, "Conversation list", 0.18, -1, log, args.steps, args.hz, args.precision)
+                    time.sleep(args.warmup)
+                    for _ in range(args.runs):
+                        if not args.list_only:
+                            measure(ui, hwnd, "Conversation", 0.63, 1, log, args.steps, args.hz, args.precision, args.input_hz)
+                        measure(ui, hwnd, "Conversation list", 0.18, -1, log, args.steps, args.hz, args.precision, args.input_hz)
                 finally:
                     if app.poll() is None:
                         app.terminate()

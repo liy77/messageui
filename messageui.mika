@@ -3180,7 +3180,7 @@ view MessageApp() {
                 }
                 if account == 2 && tg_step == 3 {
                   TextField(value: tg_query, placeholder: "Pesquisar no Telegram", width: 244, height: 36, onChange: { |v| tg_query = v }, onEscape: { tg_query = "" })
-                  Scroll(width: 244, height: 60, flexGrow: 1, gap: 5, fadeEdges: 8) {
+                  Scroll(width: 244, height: 60, flexGrow: 1, gap: 5, wheelPace: 40, fadeEdges: 8) {
                     if tg_count >= 1 {
                       ZStack(width: 228, height: 70, alignment: topLeft, radius: 14, hoverBackground: #FFFFFF14) {
                         if tg_current == tg_id1 {
@@ -3676,14 +3676,13 @@ view MessageApp() {
                 }
                 if account == 1 {
                   if wa_tab == 0 && rows_tab == 0 {
-                  Scroll(width: 250, height: Window.height - 286 - fl_h, gap: 4, fadeEdges: 18, animateIn: "slide", transition: 260) {
+                  Scroll(width: 250, height: Window.height - 286 - fl_h, gap: 4, wheelPace: 40, fadeEdges: 18, animateIn: "slide", transition: 260) {
                     if wa_n >= 1 && wf1 == 1 {
                       ZStack(width: 244, height: 48, alignment: topLeft, radius: 14, hoverBackground: #FFFFFF14, transition: 140, transitionEase: 2) {
                         if sel == 1 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg1 == 0 || wa_tab > 1 {
@@ -3775,8 +3774,7 @@ view MessageApp() {
                         if sel == 2 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg2 == 0 || wa_tab > 1 {
@@ -3868,8 +3866,7 @@ view MessageApp() {
                         if sel == 3 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg3 == 0 || wa_tab > 1 {
@@ -3961,8 +3958,7 @@ view MessageApp() {
                         if sel == 4 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg4 == 0 || wa_tab > 1 {
@@ -4054,8 +4050,7 @@ view MessageApp() {
                         if sel == 5 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg5 == 0 || wa_tab > 1 {
@@ -4147,8 +4142,7 @@ view MessageApp() {
                         if sel == 6 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg6 == 0 || wa_tab > 1 {
@@ -4240,8 +4234,7 @@ view MessageApp() {
                         if sel == 7 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg7 == 0 || wa_tab > 1 {
@@ -4333,8 +4326,7 @@ view MessageApp() {
                         if sel == 8 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg8 == 0 || wa_tab > 1 {
@@ -4426,8 +4418,7 @@ view MessageApp() {
                         if sel == 9 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg9 == 0 || wa_tab > 1 {
@@ -4519,8 +4510,7 @@ view MessageApp() {
                         if sel == 10 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg10 == 0 || wa_tab > 1 {
@@ -4612,8 +4602,7 @@ view MessageApp() {
                         if sel == 11 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg11 == 0 || wa_tab > 1 {
@@ -4705,8 +4694,7 @@ view MessageApp() {
                         if sel == 12 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg12 == 0 || wa_tab > 1 {
@@ -4798,8 +4786,7 @@ view MessageApp() {
                         if sel == 13 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg13 == 0 || wa_tab > 1 {
@@ -4891,8 +4878,7 @@ view MessageApp() {
                         if sel == 14 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg14 == 0 || wa_tab > 1 {
@@ -4984,8 +4970,7 @@ view MessageApp() {
                         if sel == 15 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg15 == 0 || wa_tab > 1 {
@@ -5077,8 +5062,7 @@ view MessageApp() {
                         if sel == 16 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg16 == 0 || wa_tab > 1 {
@@ -5170,8 +5154,7 @@ view MessageApp() {
                         if sel == 17 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg17 == 0 || wa_tab > 1 {
@@ -5263,8 +5246,7 @@ view MessageApp() {
                         if sel == 18 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg18 == 0 || wa_tab > 1 {
@@ -5356,8 +5338,7 @@ view MessageApp() {
                         if sel == 19 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg19 == 0 || wa_tab > 1 {
@@ -5449,8 +5430,7 @@ view MessageApp() {
                         if sel == 20 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg20 == 0 || wa_tab > 1 {
@@ -5542,8 +5522,7 @@ view MessageApp() {
                         if sel == 21 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg21 == 0 || wa_tab > 1 {
@@ -5635,8 +5614,7 @@ view MessageApp() {
                         if sel == 22 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg22 == 0 || wa_tab > 1 {
@@ -5728,8 +5706,7 @@ view MessageApp() {
                         if sel == 23 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg23 == 0 || wa_tab > 1 {
@@ -5821,8 +5798,7 @@ view MessageApp() {
                         if sel == 24 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg24 == 0 || wa_tab > 1 {
@@ -5914,8 +5890,7 @@ view MessageApp() {
                         if sel == 25 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg25 == 0 || wa_tab > 1 {
@@ -6007,8 +5982,7 @@ view MessageApp() {
                         if sel == 26 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg26 == 0 || wa_tab > 1 {
@@ -6100,8 +6074,7 @@ view MessageApp() {
                         if sel == 27 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg27 == 0 || wa_tab > 1 {
@@ -6193,8 +6166,7 @@ view MessageApp() {
                         if sel == 28 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg28 == 0 || wa_tab > 1 {
@@ -6286,8 +6258,7 @@ view MessageApp() {
                         if sel == 29 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg29 == 0 || wa_tab > 1 {
@@ -6379,8 +6350,7 @@ view MessageApp() {
                         if sel == 30 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg30 == 0 || wa_tab > 1 {
@@ -6470,14 +6440,13 @@ view MessageApp() {
                   }
                   }
                   if wa_tab == 1 {
-                  Scroll(width: 250, height: Window.height - 248, gap: 4, fadeEdges: 18, animateIn: "slide", transition: 260) {
+                  Scroll(width: 250, height: Window.height - 248, gap: 4, wheelPace: 40, fadeEdges: 18, animateIn: "slide", transition: 260) {
                     if wa_an >= 1 && af1 == 1 {
                       ZStack(width: 244, height: 48, alignment: topLeft, radius: 14, hoverBackground: #FFFFFF14, transition: 140, transitionEase: 2) {
                         if sel == 101 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 101; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 101; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 1; cm_name = ac1; cm_info = ai1; cm_pin = ax1; cm_mute = av1; cm_unread = au1; cm_arch = ak1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 101; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 1; cm_name = ac1; cm_info = ai1; cm_pin = ax1; cm_mute = av1; cm_unread = au1; cm_arch = ak1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag1 == 0 || wa_tab > 1 {
@@ -6580,8 +6549,7 @@ view MessageApp() {
                         if sel == 102 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 102; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 102; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 1; cm_name = ac2; cm_info = ai2; cm_pin = ax2; cm_mute = av2; cm_unread = au2; cm_arch = ak2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 102; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 1; cm_name = ac2; cm_info = ai2; cm_pin = ax2; cm_mute = av2; cm_unread = au2; cm_arch = ak2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag2 == 0 || wa_tab > 1 {
@@ -6684,8 +6652,7 @@ view MessageApp() {
                         if sel == 103 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 103; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 103; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 1; cm_name = ac3; cm_info = ai3; cm_pin = ax3; cm_mute = av3; cm_unread = au3; cm_arch = ak3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 103; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 1; cm_name = ac3; cm_info = ai3; cm_pin = ax3; cm_mute = av3; cm_unread = au3; cm_arch = ak3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag3 == 0 || wa_tab > 1 {
@@ -6788,8 +6755,7 @@ view MessageApp() {
                         if sel == 104 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 104; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 104; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 1; cm_name = ac4; cm_info = ai4; cm_pin = ax4; cm_mute = av4; cm_unread = au4; cm_arch = ak4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 104; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 1; cm_name = ac4; cm_info = ai4; cm_pin = ax4; cm_mute = av4; cm_unread = au4; cm_arch = ak4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag4 == 0 || wa_tab > 1 {
@@ -6892,8 +6858,7 @@ view MessageApp() {
                         if sel == 105 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 105; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 105; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 1; cm_name = ac5; cm_info = ai5; cm_pin = ax5; cm_mute = av5; cm_unread = au5; cm_arch = ak5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 105; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 1; cm_name = ac5; cm_info = ai5; cm_pin = ax5; cm_mute = av5; cm_unread = au5; cm_arch = ak5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag5 == 0 || wa_tab > 1 {
@@ -6996,8 +6961,7 @@ view MessageApp() {
                         if sel == 106 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 106; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 106; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 1; cm_name = ac6; cm_info = ai6; cm_pin = ax6; cm_mute = av6; cm_unread = au6; cm_arch = ak6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 106; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 1; cm_name = ac6; cm_info = ai6; cm_pin = ax6; cm_mute = av6; cm_unread = au6; cm_arch = ak6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag6 == 0 || wa_tab > 1 {
@@ -7100,8 +7064,7 @@ view MessageApp() {
                         if sel == 107 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 107; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 107; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 1; cm_name = ac7; cm_info = ai7; cm_pin = ax7; cm_mute = av7; cm_unread = au7; cm_arch = ak7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 107; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 1; cm_name = ac7; cm_info = ai7; cm_pin = ax7; cm_mute = av7; cm_unread = au7; cm_arch = ak7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag7 == 0 || wa_tab > 1 {
@@ -7204,8 +7167,7 @@ view MessageApp() {
                         if sel == 108 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 108; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 108; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 1; cm_name = ac8; cm_info = ai8; cm_pin = ax8; cm_mute = av8; cm_unread = au8; cm_arch = ak8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 108; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 1; cm_name = ac8; cm_info = ai8; cm_pin = ax8; cm_mute = av8; cm_unread = au8; cm_arch = ak8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag8 == 0 || wa_tab > 1 {
@@ -7308,8 +7270,7 @@ view MessageApp() {
                         if sel == 109 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 109; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 109; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 1; cm_name = ac9; cm_info = ai9; cm_pin = ax9; cm_mute = av9; cm_unread = au9; cm_arch = ak9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 109; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 1; cm_name = ac9; cm_info = ai9; cm_pin = ax9; cm_mute = av9; cm_unread = au9; cm_arch = ak9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag9 == 0 || wa_tab > 1 {
@@ -7412,8 +7373,7 @@ view MessageApp() {
                         if sel == 110 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 110; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 110; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 1; cm_name = ac10; cm_info = ai10; cm_pin = ax10; cm_mute = av10; cm_unread = au10; cm_arch = ak10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 110; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 1; cm_name = ac10; cm_info = ai10; cm_pin = ax10; cm_mute = av10; cm_unread = au10; cm_arch = ak10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag10 == 0 || wa_tab > 1 {
@@ -7516,8 +7476,7 @@ view MessageApp() {
                         if sel == 111 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 111; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 111; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 1; cm_name = ac11; cm_info = ai11; cm_pin = ax11; cm_mute = av11; cm_unread = au11; cm_arch = ak11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 111; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 1; cm_name = ac11; cm_info = ai11; cm_pin = ax11; cm_mute = av11; cm_unread = au11; cm_arch = ak11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag11 == 0 || wa_tab > 1 {
@@ -7620,8 +7579,7 @@ view MessageApp() {
                         if sel == 112 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 112; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 112; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 1; cm_name = ac12; cm_info = ai12; cm_pin = ax12; cm_mute = av12; cm_unread = au12; cm_arch = ak12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 112; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 1; cm_name = ac12; cm_info = ai12; cm_pin = ax12; cm_mute = av12; cm_unread = au12; cm_arch = ak12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag12 == 0 || wa_tab > 1 {
@@ -7724,8 +7682,7 @@ view MessageApp() {
                         if sel == 113 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 113; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 113; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 1; cm_name = ac13; cm_info = ai13; cm_pin = ax13; cm_mute = av13; cm_unread = au13; cm_arch = ak13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 113; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 1; cm_name = ac13; cm_info = ai13; cm_pin = ax13; cm_mute = av13; cm_unread = au13; cm_arch = ak13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag13 == 0 || wa_tab > 1 {
@@ -7828,8 +7785,7 @@ view MessageApp() {
                         if sel == 114 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 114; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 114; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 1; cm_name = ac14; cm_info = ai14; cm_pin = ax14; cm_mute = av14; cm_unread = au14; cm_arch = ak14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 114; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 1; cm_name = ac14; cm_info = ai14; cm_pin = ax14; cm_mute = av14; cm_unread = au14; cm_arch = ak14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag14 == 0 || wa_tab > 1 {
@@ -7932,8 +7888,7 @@ view MessageApp() {
                         if sel == 115 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 115; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 115; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 1; cm_name = ac15; cm_info = ai15; cm_pin = ax15; cm_mute = av15; cm_unread = au15; cm_arch = ak15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 115; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 1; cm_name = ac15; cm_info = ai15; cm_pin = ax15; cm_mute = av15; cm_unread = au15; cm_arch = ak15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag15 == 0 || wa_tab > 1 {
@@ -8036,8 +7991,7 @@ view MessageApp() {
                         if sel == 116 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 116; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 116; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 1; cm_name = ac16; cm_info = ai16; cm_pin = ax16; cm_mute = av16; cm_unread = au16; cm_arch = ak16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 116; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 1; cm_name = ac16; cm_info = ai16; cm_pin = ax16; cm_mute = av16; cm_unread = au16; cm_arch = ak16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag16 == 0 || wa_tab > 1 {
@@ -8140,8 +8094,7 @@ view MessageApp() {
                         if sel == 117 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 117; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 117; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 1; cm_name = ac17; cm_info = ai17; cm_pin = ax17; cm_mute = av17; cm_unread = au17; cm_arch = ak17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 117; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 1; cm_name = ac17; cm_info = ai17; cm_pin = ax17; cm_mute = av17; cm_unread = au17; cm_arch = ak17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag17 == 0 || wa_tab > 1 {
@@ -8244,8 +8197,7 @@ view MessageApp() {
                         if sel == 118 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 118; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 118; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 1; cm_name = ac18; cm_info = ai18; cm_pin = ax18; cm_mute = av18; cm_unread = au18; cm_arch = ak18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 118; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 1; cm_name = ac18; cm_info = ai18; cm_pin = ax18; cm_mute = av18; cm_unread = au18; cm_arch = ak18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag18 == 0 || wa_tab > 1 {
@@ -8348,8 +8300,7 @@ view MessageApp() {
                         if sel == 119 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 119; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 119; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 1; cm_name = ac19; cm_info = ai19; cm_pin = ax19; cm_mute = av19; cm_unread = au19; cm_arch = ak19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 119; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 1; cm_name = ac19; cm_info = ai19; cm_pin = ax19; cm_mute = av19; cm_unread = au19; cm_arch = ak19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag19 == 0 || wa_tab > 1 {
@@ -8452,8 +8403,7 @@ view MessageApp() {
                         if sel == 120 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 120; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 120; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 1; cm_name = ac20; cm_info = ai20; cm_pin = ax20; cm_mute = av20; cm_unread = au20; cm_arch = ak20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 120; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 1; cm_name = ac20; cm_info = ai20; cm_pin = ax20; cm_mute = av20; cm_unread = au20; cm_arch = ak20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag20 == 0 || wa_tab > 1 {
@@ -8556,8 +8506,7 @@ view MessageApp() {
                         if sel == 121 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 121; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 121; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 1; cm_name = ac21; cm_info = ai21; cm_pin = ax21; cm_mute = av21; cm_unread = au21; cm_arch = ak21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 121; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 1; cm_name = ac21; cm_info = ai21; cm_pin = ax21; cm_mute = av21; cm_unread = au21; cm_arch = ak21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag21 == 0 || wa_tab > 1 {
@@ -8660,8 +8609,7 @@ view MessageApp() {
                         if sel == 122 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 122; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 122; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 1; cm_name = ac22; cm_info = ai22; cm_pin = ax22; cm_mute = av22; cm_unread = au22; cm_arch = ak22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 122; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 1; cm_name = ac22; cm_info = ai22; cm_pin = ax22; cm_mute = av22; cm_unread = au22; cm_arch = ak22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag22 == 0 || wa_tab > 1 {
@@ -8764,8 +8712,7 @@ view MessageApp() {
                         if sel == 123 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 123; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 123; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 1; cm_name = ac23; cm_info = ai23; cm_pin = ax23; cm_mute = av23; cm_unread = au23; cm_arch = ak23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 123; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 1; cm_name = ac23; cm_info = ai23; cm_pin = ax23; cm_mute = av23; cm_unread = au23; cm_arch = ak23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag23 == 0 || wa_tab > 1 {
@@ -8868,8 +8815,7 @@ view MessageApp() {
                         if sel == 124 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 124; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 124; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 1; cm_name = ac24; cm_info = ai24; cm_pin = ax24; cm_mute = av24; cm_unread = au24; cm_arch = ak24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 124; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 1; cm_name = ac24; cm_info = ai24; cm_pin = ax24; cm_mute = av24; cm_unread = au24; cm_arch = ak24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag24 == 0 || wa_tab > 1 {
@@ -8972,8 +8918,7 @@ view MessageApp() {
                         if sel == 125 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 125; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 125; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 1; cm_name = ac25; cm_info = ai25; cm_pin = ax25; cm_mute = av25; cm_unread = au25; cm_arch = ak25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 125; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 1; cm_name = ac25; cm_info = ai25; cm_pin = ax25; cm_mute = av25; cm_unread = au25; cm_arch = ak25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag25 == 0 || wa_tab > 1 {
@@ -9076,8 +9021,7 @@ view MessageApp() {
                         if sel == 126 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 126; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 126; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 1; cm_name = ac26; cm_info = ai26; cm_pin = ax26; cm_mute = av26; cm_unread = au26; cm_arch = ak26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 126; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 1; cm_name = ac26; cm_info = ai26; cm_pin = ax26; cm_mute = av26; cm_unread = au26; cm_arch = ak26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag26 == 0 || wa_tab > 1 {
@@ -9180,8 +9124,7 @@ view MessageApp() {
                         if sel == 127 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 127; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 127; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 1; cm_name = ac27; cm_info = ai27; cm_pin = ax27; cm_mute = av27; cm_unread = au27; cm_arch = ak27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 127; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 1; cm_name = ac27; cm_info = ai27; cm_pin = ax27; cm_mute = av27; cm_unread = au27; cm_arch = ak27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag27 == 0 || wa_tab > 1 {
@@ -9284,8 +9227,7 @@ view MessageApp() {
                         if sel == 128 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 128; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 128; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 1; cm_name = ac28; cm_info = ai28; cm_pin = ax28; cm_mute = av28; cm_unread = au28; cm_arch = ak28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 128; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 1; cm_name = ac28; cm_info = ai28; cm_pin = ax28; cm_mute = av28; cm_unread = au28; cm_arch = ak28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag28 == 0 || wa_tab > 1 {
@@ -9388,8 +9330,7 @@ view MessageApp() {
                         if sel == 129 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 129; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 129; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 1; cm_name = ac29; cm_info = ai29; cm_pin = ax29; cm_mute = av29; cm_unread = au29; cm_arch = ak29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 129; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 1; cm_name = ac29; cm_info = ai29; cm_pin = ax29; cm_mute = av29; cm_unread = au29; cm_arch = ak29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag29 == 0 || wa_tab > 1 {
@@ -9492,8 +9433,7 @@ view MessageApp() {
                         if sel == 130 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 130; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 130; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 1; cm_name = ac30; cm_info = ai30; cm_pin = ax30; cm_mute = av30; cm_unread = au30; cm_arch = ak30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 130; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 1; cm_name = ac30; cm_info = ai30; cm_pin = ax30; cm_mute = av30; cm_unread = au30; cm_arch = ak30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if ag30 == 0 || wa_tab > 1 {
@@ -9594,7 +9534,7 @@ view MessageApp() {
                   }
                   }
                   if wa_tab == 3 && rows_tab == 3 {
-                  Scroll(width: 250, height: Window.height - 248, gap: 2, fadeEdges: 18, animateIn: "slide", transition: 260) {
+                  Scroll(width: 250, height: Window.height - 248, gap: 2, wheelPace: 40, fadeEdges: 18, animateIn: "slide", transition: 260) {
                     if wa_n >= 1 {
                       ZStack(width: 244, height: 68, alignment: topLeft, radius: 20, hoverBackground: #FFFFFF1C, transition: 140, transitionEase: 2) {
                         HStack(alignment: center, spacing: 12, width: 244, height: 68, paddingLeft: 6, paddingRight: 8) {
@@ -10510,14 +10450,13 @@ view MessageApp() {
                   }
                   }
                   if wa_tab == 2 && rows_tab == 2 {
-                  Scroll(width: 250, height: Window.height - 248, gap: 4, fadeEdges: 18, animateIn: "slide", transition: 260) {
+                  Scroll(width: 250, height: Window.height - 248, gap: 4, wheelPace: 40, fadeEdges: 18, animateIn: "slide", transition: 260) {
                     if wa_n >= 1 && wf1 == 1 {
                       ZStack(width: 244, height: 48, alignment: topLeft, radius: 14, hoverBackground: #FFFFFF14, transition: 140, transitionEase: 2) {
                         if sel == 1 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg1 == 0 || wa_tab > 1 {
@@ -10609,8 +10548,7 @@ view MessageApp() {
                         if sel == 2 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg2 == 0 || wa_tab > 1 {
@@ -10702,8 +10640,7 @@ view MessageApp() {
                         if sel == 3 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg3 == 0 || wa_tab > 1 {
@@ -10795,8 +10732,7 @@ view MessageApp() {
                         if sel == 4 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg4 == 0 || wa_tab > 1 {
@@ -10888,8 +10824,7 @@ view MessageApp() {
                         if sel == 5 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg5 == 0 || wa_tab > 1 {
@@ -10981,8 +10916,7 @@ view MessageApp() {
                         if sel == 6 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg6 == 0 || wa_tab > 1 {
@@ -11074,8 +11008,7 @@ view MessageApp() {
                         if sel == 7 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg7 == 0 || wa_tab > 1 {
@@ -11167,8 +11100,7 @@ view MessageApp() {
                         if sel == 8 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg8 == 0 || wa_tab > 1 {
@@ -11260,8 +11192,7 @@ view MessageApp() {
                         if sel == 9 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg9 == 0 || wa_tab > 1 {
@@ -11353,8 +11284,7 @@ view MessageApp() {
                         if sel == 10 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg10 == 0 || wa_tab > 1 {
@@ -11446,8 +11376,7 @@ view MessageApp() {
                         if sel == 11 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg11 == 0 || wa_tab > 1 {
@@ -11539,8 +11468,7 @@ view MessageApp() {
                         if sel == 12 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg12 == 0 || wa_tab > 1 {
@@ -11632,8 +11560,7 @@ view MessageApp() {
                         if sel == 13 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg13 == 0 || wa_tab > 1 {
@@ -11725,8 +11652,7 @@ view MessageApp() {
                         if sel == 14 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg14 == 0 || wa_tab > 1 {
@@ -11818,8 +11744,7 @@ view MessageApp() {
                         if sel == 15 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg15 == 0 || wa_tab > 1 {
@@ -11911,8 +11836,7 @@ view MessageApp() {
                         if sel == 16 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg16 == 0 || wa_tab > 1 {
@@ -12004,8 +11928,7 @@ view MessageApp() {
                         if sel == 17 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg17 == 0 || wa_tab > 1 {
@@ -12097,8 +12020,7 @@ view MessageApp() {
                         if sel == 18 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg18 == 0 || wa_tab > 1 {
@@ -12190,8 +12112,7 @@ view MessageApp() {
                         if sel == 19 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg19 == 0 || wa_tab > 1 {
@@ -12283,8 +12204,7 @@ view MessageApp() {
                         if sel == 20 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg20 == 0 || wa_tab > 1 {
@@ -12376,8 +12296,7 @@ view MessageApp() {
                         if sel == 21 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg21 == 0 || wa_tab > 1 {
@@ -12469,8 +12388,7 @@ view MessageApp() {
                         if sel == 22 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg22 == 0 || wa_tab > 1 {
@@ -12562,8 +12480,7 @@ view MessageApp() {
                         if sel == 23 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg23 == 0 || wa_tab > 1 {
@@ -12655,8 +12572,7 @@ view MessageApp() {
                         if sel == 24 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg24 == 0 || wa_tab > 1 {
@@ -12748,8 +12664,7 @@ view MessageApp() {
                         if sel == 25 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg25 == 0 || wa_tab > 1 {
@@ -12841,8 +12756,7 @@ view MessageApp() {
                         if sel == 26 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg26 == 0 || wa_tab > 1 {
@@ -12934,8 +12848,7 @@ view MessageApp() {
                         if sel == 27 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg27 == 0 || wa_tab > 1 {
@@ -13027,8 +12940,7 @@ view MessageApp() {
                         if sel == 28 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg28 == 0 || wa_tab > 1 {
@@ -13120,8 +13032,7 @@ view MessageApp() {
                         if sel == 29 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg29 == 0 || wa_tab > 1 {
@@ -13213,8 +13124,7 @@ view MessageApp() {
                         if sel == 30 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg30 == 0 || wa_tab > 1 {
@@ -13304,14 +13214,13 @@ view MessageApp() {
                   }
                   }
                   if wa_tab > 3 && rows_tab == wa_tab {
-                  Scroll(width: 250, height: Window.height - 248, gap: 4, fadeEdges: 18, animateIn: "slide", transition: 260) {
+                  Scroll(width: 250, height: Window.height - 248, gap: 4, wheelPace: 40, fadeEdges: 18, animateIn: "slide", transition: 260) {
                     if wa_n >= 1 && wf1 == 1 {
                       ZStack(width: 244, height: 48, alignment: topLeft, radius: 14, hoverBackground: #FFFFFF14, transition: 140, transitionEase: 2) {
                         if sel == 1 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 1; info_open = 0 }, onRightClick: { cm_k = 1; cm_tab = 0; cm_name = wc1; cm_info = wi1; cm_pin = wx1; cm_mute = wv1; cm_unread = wu1; cm_arch = wk1; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg1 == 0 || wa_tab > 1 {
@@ -13403,8 +13312,7 @@ view MessageApp() {
                         if sel == 2 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 2; info_open = 0 }, onRightClick: { cm_k = 2; cm_tab = 0; cm_name = wc2; cm_info = wi2; cm_pin = wx2; cm_mute = wv2; cm_unread = wu2; cm_arch = wk2; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg2 == 0 || wa_tab > 1 {
@@ -13496,8 +13404,7 @@ view MessageApp() {
                         if sel == 3 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 3; info_open = 0 }, onRightClick: { cm_k = 3; cm_tab = 0; cm_name = wc3; cm_info = wi3; cm_pin = wx3; cm_mute = wv3; cm_unread = wu3; cm_arch = wk3; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg3 == 0 || wa_tab > 1 {
@@ -13589,8 +13496,7 @@ view MessageApp() {
                         if sel == 4 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 4; info_open = 0 }, onRightClick: { cm_k = 4; cm_tab = 0; cm_name = wc4; cm_info = wi4; cm_pin = wx4; cm_mute = wv4; cm_unread = wu4; cm_arch = wk4; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg4 == 0 || wa_tab > 1 {
@@ -13682,8 +13588,7 @@ view MessageApp() {
                         if sel == 5 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 5; info_open = 0 }, onRightClick: { cm_k = 5; cm_tab = 0; cm_name = wc5; cm_info = wi5; cm_pin = wx5; cm_mute = wv5; cm_unread = wu5; cm_arch = wk5; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg5 == 0 || wa_tab > 1 {
@@ -13775,8 +13680,7 @@ view MessageApp() {
                         if sel == 6 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 6; info_open = 0 }, onRightClick: { cm_k = 6; cm_tab = 0; cm_name = wc6; cm_info = wi6; cm_pin = wx6; cm_mute = wv6; cm_unread = wu6; cm_arch = wk6; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg6 == 0 || wa_tab > 1 {
@@ -13868,8 +13772,7 @@ view MessageApp() {
                         if sel == 7 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 7; info_open = 0 }, onRightClick: { cm_k = 7; cm_tab = 0; cm_name = wc7; cm_info = wi7; cm_pin = wx7; cm_mute = wv7; cm_unread = wu7; cm_arch = wk7; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg7 == 0 || wa_tab > 1 {
@@ -13961,8 +13864,7 @@ view MessageApp() {
                         if sel == 8 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 8; info_open = 0 }, onRightClick: { cm_k = 8; cm_tab = 0; cm_name = wc8; cm_info = wi8; cm_pin = wx8; cm_mute = wv8; cm_unread = wu8; cm_arch = wk8; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg8 == 0 || wa_tab > 1 {
@@ -14054,8 +13956,7 @@ view MessageApp() {
                         if sel == 9 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 9; info_open = 0 }, onRightClick: { cm_k = 9; cm_tab = 0; cm_name = wc9; cm_info = wi9; cm_pin = wx9; cm_mute = wv9; cm_unread = wu9; cm_arch = wk9; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg9 == 0 || wa_tab > 1 {
@@ -14147,8 +14048,7 @@ view MessageApp() {
                         if sel == 10 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 10; info_open = 0 }, onRightClick: { cm_k = 10; cm_tab = 0; cm_name = wc10; cm_info = wi10; cm_pin = wx10; cm_mute = wv10; cm_unread = wu10; cm_arch = wk10; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg10 == 0 || wa_tab > 1 {
@@ -14240,8 +14140,7 @@ view MessageApp() {
                         if sel == 11 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 11; info_open = 0 }, onRightClick: { cm_k = 11; cm_tab = 0; cm_name = wc11; cm_info = wi11; cm_pin = wx11; cm_mute = wv11; cm_unread = wu11; cm_arch = wk11; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg11 == 0 || wa_tab > 1 {
@@ -14333,8 +14232,7 @@ view MessageApp() {
                         if sel == 12 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 12; info_open = 0 }, onRightClick: { cm_k = 12; cm_tab = 0; cm_name = wc12; cm_info = wi12; cm_pin = wx12; cm_mute = wv12; cm_unread = wu12; cm_arch = wk12; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg12 == 0 || wa_tab > 1 {
@@ -14426,8 +14324,7 @@ view MessageApp() {
                         if sel == 13 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 13; info_open = 0 }, onRightClick: { cm_k = 13; cm_tab = 0; cm_name = wc13; cm_info = wi13; cm_pin = wx13; cm_mute = wv13; cm_unread = wu13; cm_arch = wk13; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg13 == 0 || wa_tab > 1 {
@@ -14519,8 +14416,7 @@ view MessageApp() {
                         if sel == 14 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 14; info_open = 0 }, onRightClick: { cm_k = 14; cm_tab = 0; cm_name = wc14; cm_info = wi14; cm_pin = wx14; cm_mute = wv14; cm_unread = wu14; cm_arch = wk14; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg14 == 0 || wa_tab > 1 {
@@ -14612,8 +14508,7 @@ view MessageApp() {
                         if sel == 15 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 15; info_open = 0 }, onRightClick: { cm_k = 15; cm_tab = 0; cm_name = wc15; cm_info = wi15; cm_pin = wx15; cm_mute = wv15; cm_unread = wu15; cm_arch = wk15; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg15 == 0 || wa_tab > 1 {
@@ -14705,8 +14600,7 @@ view MessageApp() {
                         if sel == 16 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 16; info_open = 0 }, onRightClick: { cm_k = 16; cm_tab = 0; cm_name = wc16; cm_info = wi16; cm_pin = wx16; cm_mute = wv16; cm_unread = wu16; cm_arch = wk16; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg16 == 0 || wa_tab > 1 {
@@ -14798,8 +14692,7 @@ view MessageApp() {
                         if sel == 17 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 17; info_open = 0 }, onRightClick: { cm_k = 17; cm_tab = 0; cm_name = wc17; cm_info = wi17; cm_pin = wx17; cm_mute = wv17; cm_unread = wu17; cm_arch = wk17; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg17 == 0 || wa_tab > 1 {
@@ -14891,8 +14784,7 @@ view MessageApp() {
                         if sel == 18 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 18; info_open = 0 }, onRightClick: { cm_k = 18; cm_tab = 0; cm_name = wc18; cm_info = wi18; cm_pin = wx18; cm_mute = wv18; cm_unread = wu18; cm_arch = wk18; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg18 == 0 || wa_tab > 1 {
@@ -14984,8 +14876,7 @@ view MessageApp() {
                         if sel == 19 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 19; info_open = 0 }, onRightClick: { cm_k = 19; cm_tab = 0; cm_name = wc19; cm_info = wi19; cm_pin = wx19; cm_mute = wv19; cm_unread = wu19; cm_arch = wk19; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg19 == 0 || wa_tab > 1 {
@@ -15077,8 +14968,7 @@ view MessageApp() {
                         if sel == 20 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 20; info_open = 0 }, onRightClick: { cm_k = 20; cm_tab = 0; cm_name = wc20; cm_info = wi20; cm_pin = wx20; cm_mute = wv20; cm_unread = wu20; cm_arch = wk20; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg20 == 0 || wa_tab > 1 {
@@ -15170,8 +15060,7 @@ view MessageApp() {
                         if sel == 21 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 21; info_open = 0 }, onRightClick: { cm_k = 21; cm_tab = 0; cm_name = wc21; cm_info = wi21; cm_pin = wx21; cm_mute = wv21; cm_unread = wu21; cm_arch = wk21; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg21 == 0 || wa_tab > 1 {
@@ -15263,8 +15152,7 @@ view MessageApp() {
                         if sel == 22 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 22; info_open = 0 }, onRightClick: { cm_k = 22; cm_tab = 0; cm_name = wc22; cm_info = wi22; cm_pin = wx22; cm_mute = wv22; cm_unread = wu22; cm_arch = wk22; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg22 == 0 || wa_tab > 1 {
@@ -15356,8 +15244,7 @@ view MessageApp() {
                         if sel == 23 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 23; info_open = 0 }, onRightClick: { cm_k = 23; cm_tab = 0; cm_name = wc23; cm_info = wi23; cm_pin = wx23; cm_mute = wv23; cm_unread = wu23; cm_arch = wk23; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg23 == 0 || wa_tab > 1 {
@@ -15449,8 +15336,7 @@ view MessageApp() {
                         if sel == 24 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 24; info_open = 0 }, onRightClick: { cm_k = 24; cm_tab = 0; cm_name = wc24; cm_info = wi24; cm_pin = wx24; cm_mute = wv24; cm_unread = wu24; cm_arch = wk24; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg24 == 0 || wa_tab > 1 {
@@ -15542,8 +15428,7 @@ view MessageApp() {
                         if sel == 25 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 25; info_open = 0 }, onRightClick: { cm_k = 25; cm_tab = 0; cm_name = wc25; cm_info = wi25; cm_pin = wx25; cm_mute = wv25; cm_unread = wu25; cm_arch = wk25; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg25 == 0 || wa_tab > 1 {
@@ -15635,8 +15520,7 @@ view MessageApp() {
                         if sel == 26 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 26; info_open = 0 }, onRightClick: { cm_k = 26; cm_tab = 0; cm_name = wc26; cm_info = wi26; cm_pin = wx26; cm_mute = wv26; cm_unread = wu26; cm_arch = wk26; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg26 == 0 || wa_tab > 1 {
@@ -15728,8 +15612,7 @@ view MessageApp() {
                         if sel == 27 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 27; info_open = 0 }, onRightClick: { cm_k = 27; cm_tab = 0; cm_name = wc27; cm_info = wi27; cm_pin = wx27; cm_mute = wv27; cm_unread = wu27; cm_arch = wk27; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg27 == 0 || wa_tab > 1 {
@@ -15821,8 +15704,7 @@ view MessageApp() {
                         if sel == 28 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 28; info_open = 0 }, onRightClick: { cm_k = 28; cm_tab = 0; cm_name = wc28; cm_info = wi28; cm_pin = wx28; cm_mute = wv28; cm_unread = wu28; cm_arch = wk28; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg28 == 0 || wa_tab > 1 {
@@ -15914,8 +15796,7 @@ view MessageApp() {
                         if sel == 29 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 29; info_open = 0 }, onRightClick: { cm_k = 29; cm_tab = 0; cm_name = wc29; cm_info = wi29; cm_pin = wx29; cm_mute = wv29; cm_unread = wu29; cm_arch = wk29; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg29 == 0 || wa_tab > 1 {
@@ -16007,8 +15888,7 @@ view MessageApp() {
                         if sel == 30 {
                           Rectangle(width: 244, height: 48, radius: 14, fill: acc, opacity: 0.32)
                         }
-                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 })
-                        MouseArea(width: 244, height: 48, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
+                        Button("", variant: "row", radius: 14, width: 244, height: 48, fillColor: #00000000, onClick: { sel = 30; info_open = 0 }, onRightClick: { cm_k = 30; cm_tab = 0; cm_name = wc30; cm_info = wi30; cm_pin = wx30; cm_mute = wv30; cm_unread = wu30; cm_arch = wk30; cm_sub = 0; cm_ask = 0; cm_on = 1 }, menuXSignal: cm_x, menuYSignal: cm_y)
                         HStack(alignment: center, spacing: 9, width: 244, height: 48, paddingLeft: 5, paddingRight: 7) {
                           ZStack(width: 38, height: 38, alignment: center) {
                             if wg30 == 0 || wa_tab > 1 {

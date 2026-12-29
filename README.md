@@ -76,12 +76,16 @@ Run `python measure_scroll.py` with a current `mui-native` on PATH or pass
 chats and 30 messages. Its temporary document has no sidecar, so it never
 connects to accounts. It scrolls in both directions over the chat and sidebar,
 then reports median, p95 and maximum frame intervals, render and paint times.
+The paint callback rate covers only the input window. It counts logged canvas paints,
+including repaints, and excludes the glide after input. Compare it with the loop
+rate to detect ticks without a paint. Neither rate measures monitor presentation.
 Intervals measure the host's animation loop. The loop rate is the inverse of the mean interval.
 It includes stalls and does not measure frames presented by the monitor.
 Pass `--hz 143` to count intervals over a 143 Hz frame budget and see the
 longest consecutive run over budget. The default is 60 Hz. Compare runs at
 the same window size, refresh rate and system load. Add `--precision` to send
-small deltas every 8 ms. Each step still travels 120 units. This checks the
+small deltas every 8 ms. For high-frequency input use `--precision --input-hz 250`
+or `--precision --input-hz 500`. Each precision step travels 120 units over 80 ms. This checks the
 high-frequency wheel path without requiring a physical touchpad.
 
 ## Accounts
