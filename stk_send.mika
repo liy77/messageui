@@ -78,8 +78,9 @@ func void send_giphy(dir: str, id: &Vec<int>)
     println("SET send_note Não foi possível baixar esse GIF. Tente de novo.")
 }
 
-// The picture kept for a favourite, under the name wa_qr.mika gives it (pick_file), or empty.
-func str pick_picture(dir: str, id: &Vec<int>, gif: bool) {
+func Vec<int> safe_name(id: &Vec<int>)
+    ensures { result.len() <= id.len() }
+{
     mut safe = text_bytes("")
     mut i = 0
     while i < id.len() {
@@ -93,6 +94,14 @@ func str pick_picture(dir: str, id: &Vec<int>, gif: bool) {
         }
         i = i + 1
     }
+    return safe
+}
+
+// The picture kept for a favourite, under the name wa_qr.mika gives it (pick_file), or empty.
+func str pick_picture(dir: str, id: &Vec<int>, gif: bool)
+    requires { id.len() > 0 }
+{
+    safe = safe_name(id)
     if gif { return dir + "/wa-gf-" + as_text(&safe) + ".png" }
     whole = dir + "/wa-fs-" + as_text(&safe) + ".webp"
     if Fs::exists(whole) { return whole }
@@ -101,7 +110,7 @@ func str pick_picture(dir: str, id: &Vec<int>, gif: bool) {
 
 func void main() {
     name = env_text("MUI_STK_H")
-    if name.byte_len() == 0 { return }
+    guard name.byte_len() > 0 else { return }
     if env_text("MUI_ACCOUNT") != "1" {
         println("SET send_note Envio pelo Telegram ainda não existe nesta versão.")
         return
@@ -114,7 +123,7 @@ func void main() {
     }
     mark = read_file(dir + "/wa-sel.txt")
     chat = split_at(&mark, 2, 32)
-    if chat.len() == 0 { return }
+    guard chat.len() > 0 else { return }
     id = env_bytes("MUI_STK_H")
     picture = pick_picture(dir, &id, env_text("MUI_STK_KIND") == "gif")
     about = text_bytes("\t" + name + "\t0\t\t" + picture)
@@ -124,4 +133,10 @@ func void main() {
     println("BEGIN\nSET send_note ")
     outbox_show(dir, &chat)
     println("COMMIT")
+}
+
+test "favourite names are safe for files" {
+    v = text_bytes("a+b/c=:")
+    s = safe_name(&v)
+    assert as_text(&s) == "a-b_c"
 }

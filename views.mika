@@ -7,13 +7,21 @@ import { text_bytes, append, append_text, part, hex, buf, as_text, read_file } f
 import { Fs } from @io
 
 // Texts printed at once stay under the 64 KB a text may have.
-func int view_chunk()
-    ensures { result > 0 && result < 65536 }
-{ return 30000 }
+const VIEW_CHUNK: int = 30000
+
+// Where the three parts of a kept picture meet.
+pub struct Parts {
+    lines_end: int,
+    slots_end: int,
+    size: int,
+    invariant { lines_end > 0 && lines_end < slots_end && slots_end < size }
+}
 
 func Vec<int> view_path(dir: &Vec<int>, chat: &Vec<int>)
     requires { chat.len() > 0 }
+    ghost { least = dir.len() + 2 * chat.len() + 11 }
     ensures { result.len() > dir.len() }
+    ensures { result.len() == least }
 {
     mut path = part(dir, 0, dir.len())
     append_text(&mut path, "/wa-v3-")
@@ -25,14 +33,15 @@ func Vec<int> view_path(dir: &Vec<int>, chat: &Vec<int>)
 
 func void put_file(path: &Vec<int>, data: &Vec<int>) {
     raw = buf(data)
+    defer { raw.free() }
     _w = Fs::write_bytes(as_text(path), raw)
-    raw.free()
 }
 
 // First zero byte at or after `from`, or the length of `v`.
 func int zero_at(v: &Vec<int>, from: int)
     requires { from >= 0 }
     ensures { result >= from }
+    ensures { result <= v.len() || result == from }
 {
     mut i = from
     while i < v.len() && v[i] != 0 { i = i + 1 }
@@ -45,7 +54,7 @@ func void print_lines(v: &Vec<int>, end: int)
 {
     mut from = 0
     while from < end {
-        mut to = from + view_chunk()
+        mut to = from + VIEW_CHUNK
         if to >= end {
             to = end
         } else {
@@ -62,19 +71,21 @@ func void print_lines(v: &Vec<int>, end: int)
 // Prints the kept picture of a chat, inside the block the caller opened. False when there is none.
 pub func bool view_show(dir: &Vec<int>, chat: &Vec<int>, slots_path: &Vec<int>, quotes_path: &Vec<int>)
     requires { dir.len() > 0 }
+    ensures { !result || chat.len() > 0 }
 {
-    if chat.len() == 0 { return false }
+    guard chat.len() > 0 else { return false }
     path = view_path(dir, chat)
-    if !Fs::exists(as_text(&path)) { return false }
+    guard Fs::exists(as_text(&path)) else { return false }
     all = read_file(as_text(&path))
     lines_end = zero_at(&all, 0)
-    if lines_end == 0 || lines_end >= all.len() { return false }
+    guard lines_end > 0 && lines_end < all.len() else { return false }
     slots_end = zero_at(&all, lines_end + 1)
-    if slots_end >= all.len() { return false }
-    print_lines(&all, lines_end)
-    slots = part(&all, lines_end + 1, slots_end)
+    guard slots_end < all.len() else { return false }
+    p = Parts { lines_end: lines_end, slots_end: slots_end, size: all.len() }
+    print_lines(&all, p.lines_end)
+    slots = part(&all, p.lines_end + 1, p.slots_end)
     put_file(slots_path, &slots)
-    quotes = part(&all, slots_end + 1, all.len())
+    quotes = part(&all, p.slots_end + 1, p.size)
     put_file(quotes_path, &quotes)
     return true
 }
@@ -83,7 +94,7 @@ pub func bool view_show(dir: &Vec<int>, chat: &Vec<int>, slots_path: &Vec<int>, 
 pub func void view_keep(dir: &Vec<int>, chat: &Vec<int>, lines: &Vec<int>, slots: &Vec<int>, quotes: &Vec<int>)
     requires { dir.len() > 0 }
 {
-    if chat.len() == 0 || lines.len() == 0 { return }
+    guard chat.len() > 0 && lines.len() > 0 else { return }
     mut all = part(lines, 0, lines.len())
     all.push(0)
     append(&mut all, slots)
@@ -91,4 +102,13 @@ pub func void view_keep(dir: &Vec<int>, chat: &Vec<int>, lines: &Vec<int>, slots
     append(&mut all, quotes)
     path = view_path(dir, chat)
     put_file(&path, &all)
+}
+
+test "a kept picture is named after its chat" {
+    d = text_bytes("d")
+    c = text_bytes("ab")
+    p = view_path(&d, &c)
+    assert as_text(&p) == "d/wa-v3-6162.bin"
+    z = [1, 0, 2]
+    assert zero_at(&z, 0) == 1
 }

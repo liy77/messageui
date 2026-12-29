@@ -5,7 +5,7 @@
 // Reports with SET lines: tg_step 1 connecting, 2 QR on screen, 3 linked, 4 failed,
 // 5 missing credentials; tg_qr (png path), tg_state (pill), tg_status (hint).
 
-import { part, append, text_bytes, as_text, buf, parse_int, env_bytes, same } from bytes
+import { part, append, text_bytes, as_text, buf, vec_of, parse_int, env_bytes, same } from bytes
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { Fs } from @io
@@ -25,13 +25,19 @@ func void report(step: &str, state: &str, status: &str) {
 
 // ---- bytes ----
 
-func Vec<int> join(a: &Vec<int>, b: &Vec<int>) {
+func Vec<int> join(a: &Vec<int>, b: &Vec<int>)
+    ghost { want = a.len() + b.len() }
+    ensures { result.len() == want }
+{
     mut out = part(a, 0, a.len())
     append(&mut out, b)
     return out
 }
 
-func Vec<int> xor(a: &Vec<int>, b: &Vec<int>) {
+func Vec<int> xor(a: &Vec<int>, b: &Vec<int>)
+    requires { b.len() >= a.len() }
+    ensures { result.len() == a.len() }
+{
     mut out = []
     mut i = 0
     while i < a.len() {
@@ -41,7 +47,9 @@ func Vec<int> xor(a: &Vec<int>, b: &Vec<int>) {
     return out
 }
 
-func Vec<int> reversed(v: &Vec<int>) {
+func Vec<int> reversed(v: &Vec<int>)
+    ensures { result.len() == v.len() }
+{
     mut out = []
     mut i = v.len()
     while i > 0 {
@@ -51,7 +59,9 @@ func Vec<int> reversed(v: &Vec<int>) {
     return out
 }
 
-func Vec<int> zeros(n: int) {
+func Vec<int> zeros(n: int)
+    ensures { result.len() == n || n < 0 && result.len() == 0 }
+{
     mut out = []
     mut i = 0
     while i < n {
@@ -62,7 +72,9 @@ func Vec<int> zeros(n: int) {
 }
 
 // a < b for equal-length big-endian numbers
-func bool less_be(a: &Vec<int>, b: &Vec<int>) {
+func bool less_be(a: &Vec<int>, b: &Vec<int>)
+    requires { b.len() >= a.len() }
+{
     mut i = 0
     while i < a.len() {
         if a[i] != b[i] {
@@ -77,10 +89,13 @@ func Vec<int> from_hex(s: &str) {
     src = Buffer::from(s)
     out = Buffer::alloc(s.byte_len() / 2)
     _n = Binary::hex_decode_into(src, out)
-    return out.to_bytes()
+    src.free()
+    return vec_of(out)
 }
 
-func Vec<int> num_text(n: int) {
+func Vec<int> num_text(n: int)
+    ensures { n < 0 || result.len() > 0 }
+{
     mut digits = []
     mut x = n
     if x == 0 {
@@ -95,45 +110,60 @@ func Vec<int> num_text(n: int) {
 
 // ---- crypto ----
 
-func Vec<int> sha1(v: &Vec<int>) {
+func Vec<int> sha1(v: &Vec<int>)
+    ensures { result.len() == 20 }
+{
     b = buf(v)
-    d = Crypto::sha1(b)
-    return d.to_bytes()
+    defer { b.free() }
+    return vec_of(Crypto::sha1(b))
 }
 
-func Vec<int> sha256(v: &Vec<int>) {
+func Vec<int> sha256(v: &Vec<int>)
+    ensures { result.len() == 32 }
+{
     b = buf(v)
-    d = Crypto::sha256(b)
-    return d.to_bytes()
+    defer { b.free() }
+    return vec_of(Crypto::sha256(b))
 }
 
-func Vec<int> random_bytes(n: int) {
-    r = Crypto::random(n)
-    return r.to_bytes()
+func Vec<int> random_bytes(n: int)
+    requires { n >= 0 }
+    ensures { result.len() == n }
+{
+    return vec_of(Crypto::random(n))
 }
 
 func Vec<int> ige_encrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
     k = buf(key)
     i = buf(iv)
     d = buf(data)
-    o = Crypto::aes_ige_encrypt(k, i, d)
-    return o.to_bytes()
+    out = vec_of(Crypto::aes_ige_encrypt(k, i, d))
+    k.free()
+    i.free()
+    d.free()
+    return out
 }
 
 func Vec<int> ige_decrypt(key: &Vec<int>, iv: &Vec<int>, data: &Vec<int>) {
     k = buf(key)
     i = buf(iv)
     d = buf(data)
-    o = Crypto::aes_ige_decrypt(k, i, d)
-    return o.to_bytes()
+    out = vec_of(Crypto::aes_ige_decrypt(k, i, d))
+    k.free()
+    i.free()
+    d.free()
+    return out
 }
 
 func Vec<int> modpow(base: &Vec<int>, exp: &Vec<int>, m: &Vec<int>) {
     b = buf(base)
     e = buf(exp)
     n = buf(m)
-    o = Crypto::mod_pow(b, e, n)
-    return o.to_bytes()
+    out = vec_of(Crypto::mod_pow(b, e, n))
+    b.free()
+    e.free()
+    n.free()
+    return out
 }
 
 // ---- TL serialization ----
@@ -184,41 +214,46 @@ func void tl_bytes(out: &mut Vec<int>, data: &Vec<int>) {
     }
 }
 
-func int u32_at(d: &Vec<int>, p: int) {
+func int u32_at(d: &Vec<int>, p: int)
+    ensures { result >= 0 && result <= 4294967295 }
+{
     if p + 4 > d.len() {
         return 0
     }
     return d[p] + d[p + 1] * 256 + d[p + 2] * 65536 + d[p + 3] * 16777216
 }
 
-func int i32_at(d: &Vec<int>, p: int) {
-    v = u32_at(d, p)
-    if v >= 2147483648 {
-        return v - 4294967296
-    }
-    return v
-}
-
-func int tl_head(d: &Vec<int>, p: int) {
+func int tl_head(d: &Vec<int>, p: int)
+    requires { p >= 0 && p < d.len() }
+    ensures { result == 1 || result == 4 }
+{
     if d[p] < 254 {
         return 1
     }
     return 4
 }
 
-func int tl_len(d: &Vec<int>, p: int) {
+func int tl_len(d: &Vec<int>, p: int)
+    requires { p >= 0 && p < d.len() }
+    ensures { result >= 0 }
+{
     if d[p] < 254 {
         return d[p]
     }
     return d[p + 1] + d[p + 2] * 256 + d[p + 3] * 65536
 }
 
-func int tl_next(d: &Vec<int>, p: int) {
+func int tl_next(d: &Vec<int>, p: int)
+    requires { p >= 0 && p < d.len() }
+    ensures { result > p }
+{
     total = tl_head(d, p) + tl_len(d, p)
     return p + total + (4 - total % 4) % 4
 }
 
-func Vec<int> tl_read(d: &Vec<int>, p: int) {
+func Vec<int> tl_read(d: &Vec<int>, p: int)
+    ensures { result.len() <= d.len() }
+{
     if p >= d.len() {
         return []
     }
@@ -239,7 +274,10 @@ func int addmod(a: int, b: int, n: int) {
     return a + b
 }
 
-func int mulmod(a: int, b: int, n: int) {
+func int mulmod(a: int, b: int, n: int)
+    requires { n > 0 }
+    ensures { result >= 0 && result < n }
+{
     mut r = 0
     mut x = a % n
     mut y = b
@@ -264,7 +302,9 @@ func int gcd(a: int, b: int) {
     return x
 }
 
-func int factor(n: int) {
+func int factor(n: int)
+    ensures { result >= 1 }
+{
     if n % 2 == 0 {
         return 2
     }
@@ -336,6 +376,7 @@ func int send_frame(sock: TcpSocket, payload: &Vec<int>) {
     le32(&mut out, payload.len())
     append(&mut out, payload)
     b = Buffer::from_bytes(out)
+    defer { b.free() }
     return sock.write_all(b)
 }
 
@@ -358,7 +399,9 @@ func Vec<int> recv_frame(sock: TcpSocket) {
     return body.to_bytes()
 }
 
-func int new_msg_id(last: int, offset: int) {
+func int new_msg_id(last: int, offset: int)
+    ensures { result > last }
+{
     t = System::wall_millis() + offset
     secs = t / 1000
     ms = t % 1000
@@ -664,7 +707,9 @@ func Vec<int> unwrap(obj: &Vec<int>) {
     return inner
 }
 
-func bool contains_u32(d: &Vec<int>, value: int) {
+func bool contains_u32(d: &Vec<int>, value: int)
+    ensures { !result || d.len() >= 4 }
+{
     mut p = 0
     while p + 4 <= d.len() {
         if u32_at(d, p) == value {
@@ -820,6 +865,7 @@ func int open_transport(sock: TcpSocket) {
     intro.push(238)
     intro.push(238)
     ib = Buffer::from_bytes(intro)
+    defer { ib.free() }
     _t = sock.read_timeout(10000)
     return sock.write_all(ib)
 }
@@ -994,4 +1040,14 @@ func main() {
         _m = login(sock2, dc, api_id, &imp, &data)
         _c2 = sock2.close()
     }
+}
+
+test "tl bytes round trip" {
+    mut out = []
+    d = text_bytes("abc")
+    tl_bytes(&mut out, &d)
+    assert out.len() == 4
+    back = tl_read(&out, 0)
+    assert same(&back, &d) == 1
+    assert factor(15) == 3 || factor(15) == 5
 }

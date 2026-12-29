@@ -1,27 +1,46 @@
 // The emoji box: puts the picked emoji in the composer and first among the recent ones,
 // and answers its search field (assets/emoji-words.txt: an emoji and its words per line).
-import { env_text, text_bytes } from bytes
-import { Buffer } from @buffer
+import { as_text, env_text, numbered, part, text_bytes } from bytes
 import { Fs } from @io
 
-func str text(v: &Vec<int>, a: int, z: int) {
-    mut some = [0]
-    some.truncate(0)
-    mut i = a
-    while i < z {
-        some.push(v[i])
-        i = i + 1
+const CELLS: int = 24
+
+// One line of the word list: the emoji, then its words.
+struct Entry {
+    start: int,
+    cut: int,
+    end: int,
+    invariant { start >= 0 && start <= cut && cut <= end }
+}
+
+func str text(v: &Vec<int>, a: int, z: int)
+    requires { a >= 0 && a <= z && z <= v.len() }
+{
+    some = part(v, a, z)
+    return as_text(&some)
+}
+
+// The plain letter for the second byte of an accented one, or 0.
+func int accent_base(d: int)
+    ensures { result == 0 || result >= 97 && result <= 122 }
+{
+    return match d {
+        160..=165 => 97,
+        167 => 99,
+        168..=171 => 101,
+        172..=175 => 105,
+        177 => 110,
+        178..=182 => 111,
+        185..=188 => 117,
+        _ => 0,
     }
-    b = Buffer::from_bytes(some)
-    out = b.to_string()
-    b.free()
-    return out
 }
 
 // Lower case without accents: "Coração" finds "coracao".
-func Vec<int> plain(v: &Vec<int>) {
-    mut out = [0]
-    out.truncate(0)
+func Vec<int> plain(v: &Vec<int>)
+    ensures { result.len() <= v.len() }
+{
+    mut out = text_bytes("")
     mut i = 0
     while i < v.len() {
         mut c = v[i]
@@ -29,14 +48,7 @@ func Vec<int> plain(v: &Vec<int>) {
             i = i + 1
             mut d = v[i]
             if d < 160 { d = d + 32 }
-            c = 0
-            if d >= 160 && d <= 165 { c = 97 }
-            if d == 167 { c = 99 }
-            if d >= 168 && d <= 171 { c = 101 }
-            if d >= 172 && d <= 175 { c = 105 }
-            if d == 177 { c = 110 }
-            if d >= 178 && d <= 182 { c = 111 }
-            if d >= 185 && d <= 188 { c = 117 }
+            c = accent_base(d)
         }
         if c >= 65 && c <= 90 { c = c + 32 }
         if c > 0 { out.push(c) }
@@ -45,60 +57,60 @@ func Vec<int> plain(v: &Vec<int>) {
     return out
 }
 
-func str digits(n: int) {
-    mut v = [0]
-    v.truncate(0)
-    if n > 9 { v.push(48 + n / 10) }
-    v.push(48 + n % 10)
-    return text(&v, 0, v.len())
-}
-
 func void recents(pick: &str) {
     println("SET rc1 " + pick)
     mut slot = 2
     mut i = 1
-    while i <= 24 && slot <= 24 {
-        one = env_text("MUI_RC" + digits(i))
+    while i <= CELLS && slot <= CELLS {
+        one = env_text(numbered("MUI_RC", i))
         if one != "" && one != pick {
-            println("SET rc" + digits(slot) + " " + one)
+            println("SET " + numbered("rc", slot) + " " + one)
             slot = slot + 1
         }
         i = i + 1
     }
 }
 
+func Entry entry_at(all: &Vec<int>, at: int) {
+    mut end = at
+    while end < all.len() && all[end] != 10 { end = end + 1 }
+    mut cut = at
+    while cut < end && all[cut] != 32 { cut = cut + 1 }
+    return Entry { start: at, cut: cut, end: end }
+}
+
+// Whether a word of the entry begins with `want`.
+func bool begins_word(all: &Vec<int>, e: Entry, want: &Vec<int>) {
+    mut p = e.cut
+    while p < e.end {
+        if all[p] == 32 && p + want.len() < e.end {
+            mut k = 0
+            while k < want.len() && all[p + 1 + k] == want[k] { k = k + 1 }
+            if k == want.len() { return true }
+        }
+        p = p + 1
+    }
+    return false
+}
+
 func void search(asked: &str) {
     raw = text_bytes(asked)
     want = plain(&raw)
-    if want.len() == 0 { return }
+    guard want.len() > 0 else { return }
     all_b = Fs::read_bytes("assets/emoji-words.txt", 65536)
     all = all_b.to_bytes()
     all_b.free()
     mut found = 0
-    // Words that begin with what was typed.
     mut at = 0
-    while at < all.len() && found < 24 {
-        mut end = at
-        while end < all.len() && all[end] != 10 { end = end + 1 }
-        mut cut = at
-        while cut < end && all[cut] != 32 { cut = cut + 1 }
-        mut hit = false
-        mut p = cut
-        while p < end && !hit {
-            if all[p] == 32 && p + want.len() < end {
-                mut k = 0
-                while k < want.len() && all[p + 1 + k] == want[k] { k = k + 1 }
-                if k == want.len() { hit = true }
-            }
-            p = p + 1
-        }
-        if hit {
+    while at < all.len() && found < CELLS {
+        e = entry_at(&all, at)
+        if begins_word(&all, e, &want) {
             found = found + 1
-            println("SET eq" + digits(found) + " " + text(&all, at, cut))
+            println("SET " + numbered("eq", found) + " " + text(&all, e.start, e.cut))
         }
-        at = end + 1
+        at = e.end + 1
     }
-    println("SET eq_n " + digits(found))
+    println("SET " + numbered("eq_n ", found))
 }
 
 func void main() {
@@ -107,7 +119,21 @@ func void main() {
         return
     }
     pick = env_text("MUI_EMOJI_PICK")
-    if pick == "" { return }
+    guard pick != "" else { return }
     println("SET draft " + env_text("MUI_DRAFT") + pick)
     recents(pick)
+}
+
+test "words fold to plain letters" {
+    v = text_bytes("Coração")
+    p = plain(&v)
+    assert as_text(&p) == "coracao"
+}
+
+test "an entry splits at its first space" {
+    v = text_bytes("x heart love\n")
+    e = entry_at(&v, 0)
+    assert e.cut == 1 && e.end == 12
+    w = text_bytes("lo")
+    assert begins_word(&v, e, &w)
 }

@@ -8,73 +8,134 @@
 // differs from the one on screen (decoded images are cached by path).
 
 import { append, text_bytes, as_text, parse_int, env_bytes } from bytes
+import { lifted_color } from limits
 import { Image } from @image
+
+const AUTO_THEME: int = 4
+const SAMPLE_W: int = 16
+const SAMPLE_H: int = 10
+
+enum WallStep { Ready, Working, Failed }
+
+func str step_text(s: WallStep) {
+    return match s {
+        WallStep::Ready => "1",
+        WallStep::Working => "2",
+        WallStep::Failed => "3",
+    }
+}
+
+struct Tint {
+    r: int,
+    g: int,
+    b: int,
+    invariant { r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255 }
+}
+
+func Tint tint_of(packed: int) {
+    return Tint { r: packed / 65536 % 256, g: packed / 256 % 256, b: packed % 256 }
+}
 
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
 }
 
+func void step(s: WallStep) {
+    say("wall_step", step_text(s))
+}
+
 func void fail(msg: &str) {
-    say("wall_step", "3")
+    step(WallStep::Failed)
     say("wall_msg", msg)
 }
 
-func bool ends_with_a(v: &Vec<int>) {
+func bool ends_with_a(v: &Vec<int>)
+    ensures { !result || v.len() >= 5 }
+{
     return v.len() >= 5 && v[v.len() - 5] == 97
 }
 
-func void hex2(out: &mut Vec<int>, v: int) {
-    digits = text_bytes("0123456789ABCDEF")
-    out.push(digits[(v / 16) % 16])
-    out.push(digits[v % 16])
+func int upper_hex(n: int)
+    requires { n >= 0 && n < 16 }
+    ensures { result >= 48 && result <= 70 }
+{
+    if n < 10 { return 48 + n }
+    return 55 + n
+}
+
+func void hex2(out: &mut Vec<int>, v: int)
+    requires { v >= 0 && v <= 255 }
+{
+    out.push(upper_hex(v / 16))
+    out.push(upper_hex(v % 16))
 }
 
 // Channel c moved k percent of the way to t.
-func int mixc(c: int, t: int, k: int) {
+func int mixc(c: int, t: int, k: int)
+    requires { c >= 0 && c <= 255 && t >= 0 && t <= 255 && k >= 0 && k <= 100 }
+    ghost { moved = c + (t - c) * k / 100 }
+    ensures { result == moved && result >= 0 && result <= 255 }
+{
     return c + (t - c) * k / 100
 }
 
 // "#RRGGBB" (plus "BF" when translucent) for the tint mixed k percent toward black or white.
-func void say_mix(name: &str, r: int, g: int, b: int, to: int, k: int, translucent: bool) {
+func Vec<int> mixed(c: Tint, to: int, k: int, translucent: bool) {
     mut out = [35]
-    hex2(&mut out, mixc(r, to, k))
-    hex2(&mut out, mixc(g, to, k))
-    hex2(&mut out, mixc(b, to, k))
+    hex2(&mut out, mixc(c.r, to, k))
+    hex2(&mut out, mixc(c.g, to, k))
+    hex2(&mut out, mixc(c.b, to, k))
     if translucent {
         out.push(66)
         out.push(70)
     }
+    return out
+}
+
+func void say_mix(name: &str, c: Tint, to: int, k: int, translucent: bool) {
+    out = mixed(c, to, k, translucent)
     say(name, as_text(&out))
+}
+
+func int most(a: int, b: int, c: int)
+    ensures { result >= a && result >= b && result >= c }
+{
+    mut m = a
+    if b > m { m = b }
+    if c > m { m = c }
+    return m
+}
+
+func int least(a: int, b: int, c: int)
+    ensures { result <= a && result <= b && result <= c }
+{
+    mut m = a
+    if b < m { m = b }
+    if c < m { m = c }
+    return m
 }
 
 // Theme 4 (Automático): a dark palette tinted by the wallpaper's dominant color, accent from
 // its most vivid bright pixel. Same signals the fixed themes set.
 func void say_palette(img: Image) {
-    small = img.resize(16, 10, 1)
-    if !small.valid() { return }
+    small = img.resize(SAMPLE_W, SAMPLE_H, 1)
+    guard small.valid() else { return }
     mut tr = 0
     mut tg = 0
     mut tb = 0
     mut tw = 0
-    mut ar = 0
-    mut ag = 0
-    mut ab = 0
+    mut accent = 0
     mut best = -1
     mut y = 0
-    while y < 10 {
+    while y < SAMPLE_H {
         mut x = 0
-        while x < 16 {
+        while x < SAMPLE_W {
             v = small.get_pixel(x, y)
             r = (v / 16777216) % 256
             g = (v / 65536) % 256
             b = (v / 256) % 256
-            mut mx = r
-            if g > mx { mx = g }
-            if b > mx { mx = b }
-            mut mn = r
-            if g < mn { mn = g }
-            if b < mn { mn = b }
-            s = mx - mn
+            mx = most(r, g, b)
+            s = mx - least(r, g, b)
             w = s * s / 32 + 1
             tr = tr + r * w
             tg = tg + g * w
@@ -82,74 +143,50 @@ func void say_palette(img: Image) {
             tw = tw + w
             if mx > 90 && s > best {
                 best = s
-                ar = r
-                ag = g
-                ab = b
+                accent = r * 65536 + g * 256 + b
             }
             x = x + 1
         }
         y = y + 1
     }
     _s = small.close()
-    mut r0 = tr / tw
-    mut g0 = tg / tw
-    mut b0 = tb / tw
-    mut m0 = r0
-    if g0 > m0 { m0 = g0 }
-    if b0 > m0 { m0 = b0 }
-    if m0 < 1 { m0 = 1 }
-    r0 = r0 * 200 / m0
-    g0 = g0 * 200 / m0
-    b0 = b0 * 200 / m0
-    if best < 40 {
-        ar = r0
-        ag = g0
-        ab = b0
-    }
-    mut ma = ar
-    if ag > ma { ma = ag }
-    if ab > ma { ma = ab }
-    if ma < 1 { ma = 1 }
-    ar = ar * 245 / ma
-    ag = ag * 245 / ma
-    ab = ab * 245 / ma
-    say_mix("bg0", r0, g0, b0, 0, 78, false)
-    say_mix("bg1", r0, g0, b0, 0, 93, false)
-    say_mix("pn0", r0, g0, b0, 0, 80, true)
-    say_mix("pn1", r0, g0, b0, 0, 88, true)
-    say_mix("pnb", r0, g0, b0, 0, 62, false)
-    say_mix("cd0", r0, g0, b0, 0, 74, false)
-    say_mix("cd1", r0, g0, b0, 0, 82, false)
-    say_mix("cdb", r0, g0, b0, 0, 58, false)
-    say_mix("bt0", r0, g0, b0, 0, 68, false)
-    say_mix("bt1", r0, g0, b0, 0, 78, false)
-    say_mix("btb", r0, g0, b0, 0, 50, false)
-    say_mix("acc", ar, ag, ab, 0, 0, false)
-    say_mix("bme", ar, ag, ab, 0, 36, true)
-    say_mix("bth", r0, g0, b0, 0, 74, true)
-    say_mix("sub", r0, g0, b0, 255, 62, false)
-    say_mix("dv", r0, g0, b0, 0, 72, false)
+    dominant = lifted_color(tr / tw, tg / tw, tb / tw, 200)
+    base = tint_of(dominant)
+    if best < 40 { accent = dominant }
+    vivid = tint_of(accent)
+    hot = tint_of(lifted_color(vivid.r, vivid.g, vivid.b, 245))
+    say_mix("bg0", base, 0, 78, false)
+    say_mix("bg1", base, 0, 93, false)
+    say_mix("pn0", base, 0, 80, true)
+    say_mix("pn1", base, 0, 88, true)
+    say_mix("pnb", base, 0, 62, false)
+    say_mix("cd0", base, 0, 74, false)
+    say_mix("cd1", base, 0, 82, false)
+    say_mix("cdb", base, 0, 58, false)
+    say_mix("bt0", base, 0, 68, false)
+    say_mix("bt1", base, 0, 78, false)
+    say_mix("btb", base, 0, 50, false)
+    say_mix("acc", hot, 0, 0, false)
+    say_mix("bme", hot, 0, 36, true)
+    say_mix("bth", base, 0, 74, true)
+    say_mix("sub", base, 255, 62, false)
+    say_mix("dv", base, 0, 72, false)
 }
 
 func main() {
     src = env_bytes("MUI_WALL_SRC")
     trigger = env_bytes("MUI_SIGNAL")
     theme_v = env_bytes("MUI_THEME")
-    auto_theme = parse_int(&theme_v) == 4
+    auto_theme = parse_int(&theme_v) == AUTO_THEME
     from_slider = trigger.len() == 9 && trigger[5] == 98
-    // A blur change re-renders the preview only once an image was chosen.
-    if from_slider && src.len() == 0 {
-        return
-    }
-    // Picking Automático with no wallpaper keeps the current colors.
-    if auto_theme && src.len() == 0 {
-        return
-    }
+    // A blur change re-renders the preview only once an image was chosen,
+    // and picking Automático with no wallpaper keeps the current colors.
+    guard src.len() > 0 || !(from_slider || auto_theme) else { return }
     if src.len() == 0 {
         fail("Escolha uma imagem.")
         return
     }
-    say("wall_step", "2")
+    step(WallStep::Working)
     src_text = as_text(&src)
     original = Image::open(src_text)
     if !original.valid() {
@@ -181,6 +218,19 @@ func main() {
         return
     }
     say("wall_path", path_text)
-    say("wall_step", "1")
+    step(WallStep::Ready)
     say("wall_msg", "")
+}
+
+test "tints are written in hex" {
+    t = tint_of(255 * 65536 + 16 * 256)
+    a = mixed(t, 0, 0, false)
+    assert as_text(&a) == "#FF1000"
+    b = mixed(t, 0, 100, true)
+    assert as_text(&b) == "#000000BF"
+}
+
+test "mixing moves toward the target" {
+    assert mixc(200, 0, 50) == 100
+    assert mixc(0, 255, 100) == 255
 }

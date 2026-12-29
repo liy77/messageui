@@ -1,47 +1,56 @@
 // The right-click menu of a message: copies it, or queues the action for the connected job (wa_qr.mika).
-import { as_text, env_text, line_at, parse_int, read_file, tab_field, text_bytes, word_at } from bytes
+import { as_text, env_text, host_dir, line_at, parse_int, read_file, tab_field, text_bytes, word_at } from bytes
 import { Fs } from @io
+
+enum Action { Copy, Edit, Reply, Star, Queue }
+
+func Action action_of(act: str) {
+    if act == "copy" { return Action::Copy }
+    if act == "edit" { return Action::Edit }
+    if act == "reply" { return Action::Reply }
+    if act == "star" || act == "unstar" { return Action::Star }
+    return Action::Queue
+}
+
+// Marks the message the composer now edits or answers.
+func void pend(act: str, slot: str, note: str) {
+    println("SET pend_act " + act)
+    println("SET pend_slot " + slot)
+    println("SET pend_note " + note)
+    println("SET pend_on 1")
+}
+
+// The change goes to the account like one of a chat: "action:chat|id|mine|sender".
+func void star(dir: str, act: str, slot: str) {
+    guard Fs::exists(dir + "/wa-slots.txt") && Fs::exists(dir + "/wa-sel.txt") else { return }
+    place = text_bytes(slot)
+    slots = read_file(dir + "/wa-slots.txt")
+    line = line_at(&slots, parse_int(&place) - 1)
+    mark = read_file(dir + "/wa-sel.txt")
+    chat = word_at(&mark, 2)
+    id = tab_field(&line, 1)
+    mine = tab_field(&line, 2)
+    by = tab_field(&line, 3)
+    guard id.len() > 0 && chat.len() > 0 else { return }
+    _s = Fs::write_text(dir + "/wa-chatop.txt", act + ":" + as_text(&chat) + "|" + as_text(&id) + "|" + as_text(&mine) + "|" + as_text(&by) + " 0 0 -")
+}
 
 func void main() {
     // copy, edit (fills the composer), reply (marks it), react, delete, hide
     act = env_text("MUI_ACT")
     slot = env_text("MUI_MENU_I")
     said = env_text("MUI_MT" + slot)
-    if act == "copy" {
-        println("COPY " + said)
-        return
+    what = action_of(act)
+    match what {
+        Action::Copy => println("COPY " + said),
+        Action::Edit => {
+            println("SET draft " + said)
+            pend("edit", slot, "Editando a mensagem")
+        },
+        Action::Reply => pend("reply", slot, "Respondendo: " + said),
+        Action::Star => star(host_dir(), act, slot),
+        Action::Queue => {
+            _w = Fs::write_text(host_dir() + "/wa-outbox.txt", env_text("MUI_SEL") + " " + act + " " + slot + "\n" + env_text("MUI_ACT_EMOJI"))
+        },
     }
-    if act == "edit" {
-        println("SET draft " + said)
-        println("SET pend_act edit")
-        println("SET pend_slot " + slot)
-        println("SET pend_note Editando a mensagem")
-        println("SET pend_on 1")
-        return
-    }
-    if act == "reply" {
-        println("SET pend_act reply")
-        println("SET pend_slot " + slot)
-        println("SET pend_note Respondendo: " + said)
-        println("SET pend_on 1")
-        return
-    }
-    mut dir = env_text("MUI_DATA")
-    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
-    if act == "star" || act == "unstar" {
-        // The change goes to the account like one of a chat: "action:chat|id|mine|sender".
-        if !Fs::exists(dir + "/wa-slots.txt") || !Fs::exists(dir + "/wa-sel.txt") { return }
-        place = text_bytes(slot)
-        slots = read_file(dir + "/wa-slots.txt")
-        line = line_at(&slots, parse_int(&place) - 1)
-        mark = read_file(dir + "/wa-sel.txt")
-        chat = word_at(&mark, 2)
-        id = tab_field(&line, 1)
-        mine = tab_field(&line, 2)
-        by = tab_field(&line, 3)
-        if id.len() == 0 || chat.len() == 0 { return }
-        _s = Fs::write_text(dir + "/wa-chatop.txt", act + ":" + as_text(&chat) + "|" + as_text(&id) + "|" + as_text(&mine) + "|" + as_text(&by) + " 0 0 -")
-        return
-    }
-    _w = Fs::write_text(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " " + act + " " + slot + "\n" + env_text("MUI_ACT_EMOJI"))
 }

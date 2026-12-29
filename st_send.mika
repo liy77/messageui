@@ -1,30 +1,51 @@
 // Status: queues a reply to the post on screen, a new text status or the removal of one, for the
 // connected job (wa_qr.mika).
-import { env_text } from bytes
+import { env_text, host_dir } from bytes
 import { Fs } from @io
 
-func void main() {
-    mut dir = env_text("MUI_DATA")
-    if env_text("MUI_WA_SLOT") == "1" { dir = dir + "/wa1" }
-    if env_text("MUI_SIGNAL") == "st_drop" {
-        if env_text("MUI_ST_ID") == "" { return }
-        _w = Fs::write_text(dir + "/wa-outbox.txt", "0 unpost " + env_text("MUI_ST_ID") + "\n ")
-        println("SET send_note Apagando…")
-        return
-    }
-    if env_text("MUI_SIGNAL") == "st_post" {
-        said = env_text("MUI_ST_NEW_TEXT")
-        if said.byte_len() == 0 { return }
-        _w = Fs::write_text(dir + "/wa-outbox.txt", "0 post " + env_text("MUI_ST_NEW_BG") + "\n" + said)
-        println("SET send_note Publicando…")
-        return
-    }
+enum StatusJob { Drop, Post, Reply }
+
+func StatusJob job_of(signal: str) {
+    if signal == "st_drop" { return StatusJob::Drop }
+    if signal == "st_post" { return StatusJob::Post }
+    return StatusJob::Reply
+}
+
+func void queue(dir: str, head: str, said: str) {
+    _w = Fs::write_text(dir + "/wa-outbox.txt", head + "\n" + said)
+}
+
+func void drop_post(dir: str) {
+    id = env_text("MUI_ST_ID")
+    guard id != "" else { return }
+    queue(dir, "0 unpost " + id, " ")
+    println("SET send_note Apagando…")
+}
+
+func void new_post(dir: str) {
+    said = env_text("MUI_ST_NEW_TEXT")
+    guard said.byte_len() > 0 else { return }
+    queue(dir, "0 post " + env_text("MUI_ST_NEW_BG"), said)
+    println("SET send_note Publicando…")
+}
+
+func void reply(dir: str) {
     mut said = env_text("MUI_ST_EMOJI")
     if said == "" { said = env_text("MUI_ST_DRAFT") }
-    if said.byte_len() == 0 { return }
-    _w = Fs::write_text(dir + "/wa-outbox.txt", env_text("MUI_SEL") + " status " + env_text("MUI_ST_ID") + "\n" + said)
+    guard said.byte_len() > 0 else { return }
+    queue(dir, env_text("MUI_SEL") + " status " + env_text("MUI_ST_ID"), said)
     println("SET st_draft ")
     println("SET st_emoji ")
     println("SET st_run 1")
     println("SET send_note Enviando…")
+}
+
+func void main() {
+    dir = host_dir()
+    job = job_of(env_text("MUI_SIGNAL"))
+    match job {
+        StatusJob::Drop => drop_post(dir),
+        StatusJob::Post => new_post(dir),
+        StatusJob::Reply => reply(dir),
+    }
 }

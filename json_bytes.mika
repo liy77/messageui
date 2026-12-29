@@ -1,21 +1,38 @@
 // JSON read where it lies, without building a tree: a position in the text stands for a value.
 import { same, part, text_bytes } from bytes
 
+const QUOTE: int = 34
+const ESCAPE: int = 92
+const COMMA: int = 44
+const COLON: int = 58
+const OPEN_OBJECT: int = 123
+const OPEN_LIST: int = 91
+
+func bool is_space(c: int) {
+    return match c {
+        32 | 10 | 13 | 9 => true,
+        _ => false,
+    }
+}
+
 func int past_space(v: &Vec<int>, at: int)
     requires { at >= 0 }
+    ensures { result >= at }
 {
     mut i = at
-    while i < v.len() && (v[i] == 32 || v[i] == 10 || v[i] == 13 || v[i] == 9) { i = i + 1 }
+    while i < v.len() && is_space(v[i]) { i = i + 1 }
     return i
 }
 
 // The first position after the string that starts at `at`.
 func int past_string(v: &Vec<int>, at: int)
     requires { at >= 0 }
+    ghost { least = at + 2 }
+    ensures { result >= least }
 {
     mut i = at + 1
-    while i < v.len() && v[i] != 34 {
-        if v[i] == 92 { i = i + 1 }
+    while i < v.len() && v[i] != QUOTE {
+        if v[i] == ESCAPE { i = i + 1 }
         i = i + 1
     }
     return i + 1
@@ -24,6 +41,7 @@ func int past_string(v: &Vec<int>, at: int)
 // The first position after the value that starts at `at`.
 pub func int json_past(v: &Vec<int>, at: int)
     requires { at >= 0 }
+    ensures { result >= at }
 {
     mut i = past_space(v, at)
     if i >= v.len() { return i }
@@ -51,12 +69,13 @@ pub func int json_past(v: &Vec<int>, at: int)
 pub func int json_find(v: &Vec<int>, at: int, key: str)
     requires { at >= 0 }
     ensures { result >= -1 }
+    ensures { result == -1 || result > at }
 {
     want = text_bytes(key)
     mut i = past_space(v, at)
-    if i >= v.len() || v[i] != 123 { return -1 }
+    if i >= v.len() || v[i] != OPEN_OBJECT { return -1 }
     i = past_space(v, i + 1)
-    while i < v.len() && v[i] == 34 {
+    while i < v.len() && v[i] == QUOTE {
         end = past_string(v, i)
         mut hit = false
         if end - i - 2 == want.len() {
@@ -64,11 +83,11 @@ pub func int json_find(v: &Vec<int>, at: int, key: str)
             hit = same(&name, &want) == 1
         }
         i = past_space(v, end)
-        if i >= v.len() || v[i] != 58 { return -1 }
+        if i >= v.len() || v[i] != COLON { return -1 }
         i = past_space(v, i + 1)
         if hit { return i }
         i = past_space(v, json_past(v, i))
-        if i >= v.len() || v[i] != 44 { return -1 }
+        if i >= v.len() || v[i] != COMMA { return -1 }
         i = past_space(v, i + 1)
     }
     return -1
@@ -78,31 +97,37 @@ pub func int json_find(v: &Vec<int>, at: int, key: str)
 pub func int json_item(v: &Vec<int>, at: int, n: int)
     requires { at >= 0 && n >= 0 }
     ensures { result >= -1 }
+    ensures { result == -1 || result > at }
 {
     mut i = past_space(v, at)
-    if i >= v.len() || v[i] != 91 { return -1 }
+    if i >= v.len() || v[i] != OPEN_LIST { return -1 }
     i = past_space(v, i + 1)
     mut left = n
     while i < v.len() && v[i] != 93 {
         if left == 0 { return i }
         i = past_space(v, json_past(v, i))
-        if i >= v.len() || v[i] != 44 { return -1 }
+        if i >= v.len() || v[i] != COMMA { return -1 }
         i = past_space(v, i + 1)
         left = left - 1
     }
     return -1
 }
 
-func int hex_digit(c: int) {
-    if c >= 48 && c <= 57 { return c - 48 }
-    if c >= 97 && c <= 102 { return c - 87 }
-    if c >= 65 && c <= 70 { return c - 55 }
-    return 0
+func int hex_digit(c: int)
+    ensures { result >= 0 && result < 16 }
+{
+    return match c {
+        48..=57 => c - 48,
+        97..=102 => c - 87,
+        65..=70 => c - 55,
+        _ => 0,
+    }
 }
 
 // The string at `at` without its escapes; empty when the value is another kind.
 pub func Vec<int> json_string(v: &Vec<int>, at: int)
     requires { at >= 0 }
+    ensures { result.len() <= v.len() }
 {
     mut out = text_bytes("")
     if at >= v.len() || v[at] != 34 { return out }
@@ -132,4 +157,14 @@ pub func Vec<int> json_string(v: &Vec<int>, at: int)
         i = i + 1
     }
     return out
+}
+
+test "json values are found where they lie" {
+    v = text_bytes("{\"a\": [1, \"x\\ny\"], \"b\": true}")
+    a = json_find(&v, 0, "a")
+    assert a > 0
+    s = json_string(&v, json_item(&v, a, 1))
+    assert s.len() == 3 && s[1] == 10
+    assert json_item(&v, a, 2) == -1
+    assert json_find(&v, 0, "c") == -1
 }

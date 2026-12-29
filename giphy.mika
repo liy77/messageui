@@ -2,13 +2,35 @@
 // a search. The key is the user's own, pasted once in the box and kept in <data>/giphy.txt.
 import { append, append_text, as_text, data_dir, env_text, num, parse_int, part, read_file, same, text_bytes } from bytes
 import { json_find, json_item, json_string } from json_bytes
+import { page_index } from limits
 import { Buffer } from @buffer
 import { Fs, stdin_read_into, stdin_pending } from @io
 import { sleep_ms } from @time
 import { HttpRequest, HttpResponse } from @http
 
+const PAGE: int = 24
+const LIST_ROOM: int = 40000
+const KEPT_CLIPS: int = 300
+
+func bool alnum(c: int) {
+    return match c {
+        48..=57 | 65..=90 | 97..=122 => true,
+        _ => false,
+    }
+}
+
+func int upper_hex(n: int)
+    requires { n >= 0 && n < 16 }
+    ensures { result >= 48 && result <= 70 }
+{
+    if n < 10 { return 48 + n }
+    return 55 + n
+}
+
 // Value of the last "name=value" line of a block, or empty.
-func Vec<int> value(block: &Vec<int>, name: str) {
+func Vec<int> value(block: &Vec<int>, name: str)
+    ensures { result.len() <= block.len() }
+{
     want = text_bytes(name + "=")
     mut out = text_bytes("")
     mut from = 0
@@ -26,20 +48,20 @@ func Vec<int> value(block: &Vec<int>, name: str) {
 
 // A search as it goes in an address.
 func Vec<int> escaped(v: &Vec<int>)
+    ghost { most = 3 * v.len() }
     ensures { result.len() >= v.len() }
+    ensures { result.len() <= most }
 {
     mut out = text_bytes("")
     mut i = 0
     while i < v.len() {
         c = v[i]
-        if c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122 {
+        if alnum(c) {
             out.push(c)
         } else {
             out.push(37)
-            hi = c / 16
-            lo = c % 16
-            if hi < 10 { out.push(48 + hi) } else { out.push(55 + hi) }
-            if lo < 10 { out.push(48 + lo) } else { out.push(55 + lo) }
+            out.push(upper_hex(c / 16))
+            out.push(upper_hex(c % 16))
         }
         i = i + 1
     }
@@ -47,18 +69,21 @@ func Vec<int> escaped(v: &Vec<int>)
 }
 
 // Letters and digits only, as it names a file.
-func bool plain_id(v: &Vec<int>) {
+func bool plain_id(v: &Vec<int>)
+    ensures { !result || v.len() > 0 && v.len() <= 40 }
+{
     if v.len() == 0 || v.len() > 40 { return false }
     mut i = 0
     while i < v.len() {
-        c = v[i]
-        if !(c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122) { return false }
+        if !alnum(v[i]) { return false }
         i = i + 1
     }
     return true
 }
 
-func bool from_giphy(url: &Vec<int>) {
+func bool from_giphy(url: &Vec<int>)
+    ensures { !result || url.len() > 0 }
+{
     // Tests answer from this computer.
     if env_text("MESSAGEUI_GIPHY") != "" { return url.len() > 0 }
     head = text_bytes("https://media")
@@ -91,6 +116,7 @@ func Vec<int> saved_key() {
 
 func void set_slot(out: &mut Vec<int>, head: str, n: int, text: &Vec<int>)
     requires { n > 0 }
+    requires { n <= 24 }
 {
     append_text(out, "SET " + head)
     num(out, n)
@@ -129,7 +155,10 @@ func int asked(url: str) {
 }
 
 // The address of one version of a GIF: images.<which>.<field>.
-func Vec<int> version(all: &Vec<int>, images: int, which: str, field: str) {
+func Vec<int> version(all: &Vec<int>, images: int, which: str, field: str)
+    requires { images >= 0 }
+    ensures { result.len() <= all.len() }
+{
     at = json_find(all, images, which)
     mut none = text_bytes("")
     if at < 0 { return none }
@@ -158,7 +187,7 @@ func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
         append(&mut url, &q)
     }
     append_text(&mut url, "&rating=pg-13&limit=24&offset=")
-    num(&mut url, page * 24)
+    num(&mut url, page * PAGE)
     handle = asked(as_text(&url))
     if handle <= 0 {
         println("SET gy_busy 0\nSET gy_note Sem conexão com o GIPHY.")
@@ -197,7 +226,7 @@ func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
     mut slot = 0
     mut wanted = text_bytes("")
     mut k = 0
-    while k < 24 && slot < 24 && data >= 0 {
+    while k < PAGE && slot < PAGE && data >= 0 {
         item = json_item(&all, data, k)
         k = k + 1
         if item < 0 { break }
@@ -231,7 +260,7 @@ func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
         append(&mut list, &still)
         list.push(10)
     }
-    while slot < 24 {
+    while slot < PAGE {
         slot = slot + 1
         set_slot(&mut show, "gyh", slot, &none)
         set_slot(&mut show, "gym", slot, &none)
@@ -242,7 +271,7 @@ func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
         total_at = json_find(&all, pages, "total_count")
         if total_at >= 0 {
             total = number_at(&all, total_at)
-            if total > (page + 1) * 24 { last = page + 1 }
+            if total > (page + 1) * PAGE { last = page + 1 }
         }
     }
     append_text(&mut show, "SET gy_max ")
@@ -257,14 +286,16 @@ func bool search(words: &Vec<int>, page: int, key: &Vec<int>)
     return bring(dir, &wanted)
 }
 
-func Vec<int> read_list(dir: str) {
+func Vec<int> read_list(dir: str)
+    ensures { result.len() <= 40000 }
+{
     path = dir + "/list.txt"
     mut none = text_bytes("")
     if !Fs::exists(path) { return none }
     all = read_file(path)
     mut end = all.len()
-    if end > 40000 {
-        end = 40000
+    if end > LIST_ROOM {
+        end = LIST_ROOM
         while end > 0 && all[end - 1] != 10 { end = end - 1 }
     }
     return part(&all, 0, end)
@@ -272,12 +303,13 @@ func Vec<int> read_list(dir: str) {
 
 func void keep_list(dir: str, lines: &Vec<int>) {
     b = Buffer::from_bytes(part(lines, 0, lines.len()))
+    defer { b.free() }
     _w = Fs::write_bytes(dir + "/list.txt", b)
-    b.free()
 }
 
 func int number_at(all: &Vec<int>, at: int)
     requires { at >= 0 }
+    ensures { result >= 0 }
 {
     mut n = 0
     mut i = at
@@ -362,6 +394,7 @@ func void drop_all(handles: &Vec<int>) {
 // Where the clip of slot `n` is kept: the first lines of the list are the page on screen.
 func str slot_file(dir: str, n: int)
     requires { n > 0 }
+    requires { n <= 24 }
 {
     all = read_file(dir + "/list.txt")
     mut from = 0
@@ -400,7 +433,7 @@ func void tidy() {
         }
         mut from = 0
         i = 0
-        while i <= names.len() && count > 300 {
+        while i <= names.len() && count > KEPT_CLIPS {
             if i == names.len() || names[i] == 0 {
                 if i > from {
                     name = part(&names, from, i)
@@ -418,6 +451,7 @@ func void main() {
     tidy()
     mut inbox = text_bytes("")
     chunk = Buffer::alloc(65536)
+    defer { chunk.free() }
     // What is on screen: "page words", and whether the box was open.
     mut on_view = "-"
     mut last_words = ""
@@ -439,7 +473,7 @@ func void main() {
             source = value(&block, "gif_src")
             words = value(&block, "gy_q")
             page_v = value(&block, "gy_pg")
-            mut page = parse_int(&page_v)
+            mut page = page_index(parse_int(&page_v))
             pasted = value(&block, "gy_key")
             asked_key = value(&block, "gy_n")
             if pasted.len() > 0 && asked_key.len() > 0 && as_text(&asked_key) != "0" {
@@ -473,5 +507,11 @@ func void main() {
         }
         n = stdin_read_into(chunk)
     }
-    chunk.free()
+}
+
+test "searches are escaped for addresses" {
+    v = text_bytes("a b")
+    e = escaped(&v)
+    assert as_text(&e) == "a%20b"
+    assert !plain_id(&v)
 }

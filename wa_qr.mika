@@ -8,6 +8,7 @@ import { outbox_line, outbox_said, outbox_next, outbox_read, outbox_done, outbox
 import { wa_single, wa_double } from wa_tokens
 import { view_show, view_keep } from views
 import { chunk_index, history_near, history_time } from history
+import { backoff_ms, history_rows_step } from limits
 import { System } from @system
 import { Buffer } from @buffer
 import { Crypto, Binary } from @data
@@ -18,6 +19,12 @@ import { HttpRequest, HttpResponse } from @http
 import { qr_png, photo_png } from qr
 import { Image } from @image
 
+const MSG_FIELDS: int = 14
+const ROW_FIELDS: int = 8
+const DAY_SECS: int = 86400
+const BRASILIA_OFFSET: int = 10800
+const FOREVER: int = 9999999999
+
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
 }
@@ -26,9 +33,8 @@ func Vec<int> sha(v: &Vec<int>)
     ensures { result.len() == 32 }
 {
     a = buf(v)
-    out = vec_of(Crypto::sha256(a))
-    a.free()
-    return out
+    defer { a.free() }
+    return vec_of(Crypto::sha256(a))
 }
 
 func Vec<int> hkdf(salt: &Vec<int>, ikm: &Vec<int>, n: int)
@@ -53,9 +59,8 @@ func Vec<int> hkdf_info(salt: &Vec<int>, ikm: &Vec<int>, info: &Vec<int>, n: int
 
 func Vec<int> x_pub(k: &Vec<int>) {
     a = buf(k)
-    out = vec_of(Crypto::x25519_public(a))
-    a.free()
-    return out
+    defer { a.free() }
+    return vec_of(Crypto::x25519_public(a))
 }
 
 func Vec<int> x_shared(k: &Vec<int>, p: &Vec<int>) {
@@ -74,14 +79,10 @@ func Vec<int> random_bytes(n: int)
     return vec_of(Crypto::random(n))
 }
 
-// Native AOT keeps dynamic strings only inside print calls, so text is built as bytes.
-
-
 func Vec<int> b64(v: &Vec<int>) {
     a = buf(v)
-    out = vec_of(Binary::base64_encode(a))
-    a.free()
-    return out
+    defer { a.free() }
+    return vec_of(Binary::base64_encode(a))
 }
 
 func Vec<int> unhex(v: &Vec<int>) {
@@ -93,7 +94,9 @@ func Vec<int> unhex(v: &Vec<int>) {
 }
 
 // Value after `key` on its own line of `text` (up to the line end), or [].
-func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>) {
+func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>)
+    ensures { result.len() <= text.len() }
+{
     mut p = 0
     while p + key.len() <= text.len() {
         mut hit = p == 0 || text[p - 1] == 10
@@ -116,20 +119,18 @@ func Vec<int> line_value(text: &Vec<int>, key: &Vec<int>) {
     return []
 }
 
-func Vec<int> saved_or_random(saved: &Vec<int>, n: int) {
+func Vec<int> saved_or_random(saved: &Vec<int>, n: int)
+    requires { n > 0 }
+    ensures { result.len() == n }
+{
     if saved.len() == n { return part(saved, 0, n) }
     return random_bytes(n)
 }
 
 // Restarts this job through its sidecar trigger (go_wa), e.g. to log in after pairing.
 func void restart_job() {
-    b = Buffer::alloc(64)
-    n = env_get_into("MUI_GO_WA", b)
-    mut v = 0
-    if n > 0 {
-        raw = b.slice(0, n).to_bytes()
-        v = parse_int(&raw)
-    }
+    raw = env_bytes("MUI_GO_WA")
+    v = parse_int(&raw)
     mut text = text_bytes("SET go_wa ")
     num(&mut text, v + 1)
     println(as_text(&text))
@@ -140,14 +141,7 @@ func int retry_pause(tries: int)
     requires { tries >= 0 }
     ensures { result >= 1000 && result <= 10000 }
 {
-    if tries > 3 { return 10000 }
-    mut pause = 1000
-    mut i = 0
-    while i < tries {
-        pause = pause * 2
-        i = i + 1
-    }
-    return pause
+    return backoff_ms(tries)
 }
 
 // The connection failed before login. A linked account tries again after a rest, as nothing is
@@ -187,11 +181,15 @@ func WebSocket dial(linked: bool) {
 
 // Whether a <failure> says that this device is not linked any more. The other reasons, such as
 // 500 and 503, are troubles of the server that pass.
-func bool unlinked_by(reason: int) {
+func bool unlinked_by(reason: int)
+    ensures { result == (reason == 401 || reason == 403 || reason == 406) }
+{
     return reason == 401 || reason == 403 || reason == 406
 }
 
-func Vec<int> nonce(n: int) {
+func Vec<int> nonce(n: int)
+    ensures { result.len() == 12 }
+{
     mut out = [0, 0, 0, 0, 0, 0, 0, 0]
     out.push((n / 16777216) % 256)
     out.push((n / 65536) % 256)
@@ -420,7 +418,10 @@ func Vec<int> session_get(dir: &Vec<int>, sender: &Vec<int>) {
     return none
 }
 
-func Vec<int> hex_bytes(h: &Vec<int>) {
+func Vec<int> hex_bytes(h: &Vec<int>)
+    ghost { want = h.len() / 2 }
+    ensures { result.len() == want }
+{
     mut out = []
     mut i = 0
     while i + 1 < h.len() {
@@ -658,7 +659,9 @@ func Vec<int> inflate_all(packed: &Vec<int>) {
     return out
 }
 
-func bool starts_with(v: &Vec<int>, head: &Vec<int>) {
+func bool starts_with(v: &Vec<int>, head: &Vec<int>)
+    ensures { !result || head.len() <= v.len() }
+{
     if head.len() > v.len() { return false }
     mut i = 0
     while i < head.len() {
@@ -668,7 +671,9 @@ func bool starts_with(v: &Vec<int>, head: &Vec<int>) {
     return true
 }
 
-func bool ends_with(v: &Vec<int>, tail: &Vec<int>) {
+func bool ends_with(v: &Vec<int>, tail: &Vec<int>)
+    ensures { !result || tail.len() <= v.len() }
+{
     if tail.len() > v.len() { return false }
     at = v.len() - tail.len()
     mut i = 0
@@ -680,7 +685,9 @@ func bool ends_with(v: &Vec<int>, tail: &Vec<int>) {
 }
 
 // Lowercase snake_case like "all_member_add": a protocol value, not user text.
-func bool mode_token(v: &Vec<int>) {
+func bool mode_token(v: &Vec<int>)
+    ensures { v.len() > 0 || result }
+{
     if v.len() == 0 { return true }
     mut i = 0
     while i < v.len() {
@@ -760,7 +767,9 @@ func Vec<int> media_idle(path: &Vec<int>) {
 }
 
 // The line that says a file is gone from the server, for this half of the day.
-func Vec<int> gone_mark(path: &Vec<int>) {
+func Vec<int> gone_mark(path: &Vec<int>)
+    ensures { result.len() >= 5 }
+{
     mut mark = text_bytes("\n")
     num(&mut mark, bytes_hash(path))
     mark.push(32)
@@ -927,10 +936,12 @@ func Vec<int> index_jid(idx: &Vec<int>) {
 
 // Until when a chat is silent, in seconds: muteEndTimestamp is milliseconds, and minus one
 // (ten bytes on the wire) means for good.
-func int mute_until(act: &Vec<int>) {
+func int mute_until(act: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut pos = 0
     if act.len() > 1 && act[0] == 8 { pos = 2 }
-    if pos >= act.len() || act[pos] != 16 { return 9999999999 }
+    if pos >= act.len() || act[pos] != 16 { return FOREVER }
     pos = pos + 1
     mut low = 0
     mut scale = 1
@@ -941,7 +952,7 @@ func int mute_until(act: &Vec<int>) {
         if act[pos + i] < 128 { return low / 1000 }
         i = i + 1
     }
-    return 9999999999
+    return FOREVER
 }
 
 func void state_line(out: &mut Vec<int>, kind: int, jid: &Vec<int>, value: int) {
@@ -1059,7 +1070,9 @@ func Vec<int> custom_lists(state: &Vec<int>) {
 }
 
 // The number a new list gets: one more than any the account ever had.
-func int next_list(state: &Vec<int>) {
+func int next_list(state: &Vec<int>)
+    ensures { result > 4 }
+{
     mut top = 4
     mut line = 0
     while line < state.len() {
@@ -1079,7 +1092,9 @@ func int next_list(state: &Vec<int>) {
     return top + 1
 }
 
-func bool has_bytes(hay: &Vec<int>, needle: &Vec<int>) {
+func bool has_bytes(hay: &Vec<int>, needle: &Vec<int>)
+    ensures { !result || needle.len() <= hay.len() }
+{
     mut i = 0
     while i + needle.len() <= hay.len() {
         if range_is(hay, i, needle.len(), needle) { return true }
@@ -1129,7 +1144,9 @@ func Vec<int> lists_text(dir: &Vec<int>) {
 }
 
 // Which chats the list shows: 0 all, 1 unread, 2 favourites, 3 groups, 11... the user's lists.
-func int list_filter(dir: &Vec<int>) {
+func int list_filter(dir: &Vec<int>)
+    ensures { result >= 0 }
+{
     raw = kept_text(dir, "wa-flt.txt")
     if raw.len() == 0 { return 0 }
     return parse_int(&raw)
@@ -1157,7 +1174,9 @@ func void show_lists(dir: &Vec<int>) {
     say_count("fl_n", total)
 }
 
-func int min_of(a: int, b: int) {
+func int min_of(a: int, b: int)
+    ensures { result <= a && result <= b && (result == a || result == b) }
+{
     if a < b { return a }
     return b
 }
@@ -1268,7 +1287,9 @@ func void chat_state(idx: &Vec<int>, sval: &Vec<int>, out: &mut Vec<int>) {
 }
 
 // SyncActionValue.timestamp (field 1, milliseconds) in seconds, or 1.
-func int pin_stamp(sval: &Vec<int>) {
+func int pin_stamp(sval: &Vec<int>)
+    ensures { result >= 0 }
+{
     if sval.len() < 3 || sval[0] != 8 { return 1 }
     mut low = 0
     mut scale = 1
@@ -1283,7 +1304,9 @@ func int pin_stamp(sval: &Vec<int>) {
 }
 
 // The last value kept for a record: later changes follow earlier ones.
-func Vec<int> last_of(text: &Vec<int>, kind: int, jid: &Vec<int>) {
+func Vec<int> last_of(text: &Vec<int>, kind: int, jid: &Vec<int>)
+    ensures { result.len() <= text.len() }
+{
     mut out = []
     if text.len() == 0 { return out }
     mut key = []
@@ -1302,7 +1325,9 @@ func Vec<int> last_of(text: &Vec<int>, kind: int, jid: &Vec<int>) {
 }
 
 // 1 archived, 0 not, -1 unknown: the account's synced state, by either id of the chat.
-func int synced_flag(text: &Vec<int>, kind: int, hs: &Vec<int>, jid: &Vec<int>) {
+func int synced_flag(text: &Vec<int>, kind: int, hs: &Vec<int>, jid: &Vec<int>)
+    ensures { result >= -1 }
+{
     if text.len() == 0 { return -1 }
     own = last_of(text, kind, jid)
     if own.len() > 0 { return text_int(&own) }
@@ -1311,7 +1336,9 @@ func int synced_flag(text: &Vec<int>, kind: int, hs: &Vec<int>, jid: &Vec<int>) 
 }
 
 // The same when the other id of the person is known.
-func int synced_pair(text: &Vec<int>, kind: int, jid: &Vec<int>, other: &Vec<int>) {
+func int synced_pair(text: &Vec<int>, kind: int, jid: &Vec<int>, other: &Vec<int>)
+    ensures { result >= -1 }
+{
     if text.len() == 0 { return -1 }
     own = last_of(text, kind, jid)
     if own.len() > 0 { return text_int(&own) }
@@ -1321,7 +1348,9 @@ func int synced_pair(text: &Vec<int>, kind: int, jid: &Vec<int>, other: &Vec<int
     return -1
 }
 
-func int text_int(t: &Vec<int>) {
+func int text_int(t: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut n = 0
     mut i = 0
     while i < t.len() {
@@ -1698,7 +1727,10 @@ func void sum_many(s: &mut Vec<int>, macs: &Vec<int>) {
     }
 }
 
-func Vec<int> state_path(dir: &Vec<int>, name: &Vec<int>) {
+func Vec<int> state_path(dir: &Vec<int>, name: &Vec<int>)
+    ghost { want = dir.len() + 1 + 9 + name.len() + 4 }
+    ensures { result.len() == want }
+{
     mut file = text_bytes("wa-state-")
     append(&mut file, name)
     tail = text_bytes(".bin")
@@ -1707,7 +1739,9 @@ func Vec<int> state_path(dir: &Vec<int>, name: &Vec<int>) {
 }
 
 // The version this app already has of a collection: only what came later is asked for.
-func int state_version(dir: &Vec<int>, name: &Vec<int>) {
+func int state_version(dir: &Vec<int>, name: &Vec<int>)
+    ensures { result >= 0 }
+{
     path = state_path(dir, name)
     if !Fs::exists(as_text(&path)) { return 0 }
     kept = read_file(as_text(&path))
@@ -1811,7 +1845,9 @@ func Vec<int> state_base(blobs: &Vec<int>, keys_text: &Vec<int>, name: &Vec<int>
 
 // The lines for the app out of a collection's answer; a snapshot replaces what was known.
 // which: 0 regular_low, 1 regular_high, 2 regular.
-func int state_lines(blobs: &Vec<int>, keys_text: &Vec<int>, dir: &Vec<int>, which: int) {
+func int state_lines(blobs: &Vec<int>, keys_text: &Vec<int>, dir: &Vec<int>, which: int)
+    ensures { result >= 0 }
+{
     if blobs.len() == 0 { return 0 }
     mut fresh = text_bytes("")
     w_ask = text_bytes("WhatsApp App State Keys")
@@ -2085,7 +2121,9 @@ func Vec<int> star_old(all: &Vec<int>, chat: &Vec<int>, jid: &Vec<int>) {
 }
 
 // When a favourite found in the history on disk was sent, or 0.
-func int star_time(dir: &Vec<int>, id: &Vec<int>) {
+func int star_time(dir: &Vec<int>, id: &Vec<int>)
+    ensures { result >= 0 }
+{
     all = kept_text(dir, "wa-star-old.bin")
     mut pos = 0
     while pos < all.len() {
@@ -2262,7 +2300,9 @@ func void star_jump(dir: &Vec<int>, row: int)
 }
 
 // "star:chat|id|mine|sender" 1, "unstar:..." 0, -1 for another action.
-func int star_op(act: &Vec<int>) {
+func int star_op(act: &Vec<int>)
+    ensures { result >= -1 && result <= 1 }
+{
     a = text_bytes("star:")
     b = text_bytes("unstar:")
     if starts_with(act, &a) { return 1 }
@@ -2417,13 +2457,17 @@ func Vec<int> chat_ops(act: &Vec<int>, jid: &Vec<int>, now: int) {
 }
 
 // When the silence asked for ends, 0 to end it now, -1 for another action.
-func int op_hush(act: &Vec<int>, now: int) {
+func int op_hush(act: &Vec<int>, now: int)
+    ensures { result >= -1 }
+{
     name = as_text(act)
-    if name == "mute8" { return now + 28800 }
-    if name == "mute1w" { return now + 604800 }
-    if name == "muteon" { return 9999999999 }
-    if name == "unmute" { return 0 }
-    return -1
+    return match name {
+        "mute8" => now + 28800,
+        "mute1w" => now + 604800,
+        "muteon" => FOREVER,
+        "unmute" => 0,
+        _ => -1,
+    }
 }
 
 // The chat a queued change names. The list may have moved since the menu opened, so the name
@@ -2460,14 +2504,18 @@ func Vec<int> op_collection(act: &Vec<int>) {
     return text_bytes("regular_low")
 }
 
-func int op_which(act: &Vec<int>) {
+func int op_which(act: &Vec<int>)
+    ensures { result >= 0 && result <= 2 }
+{
     if as_text(act) == "clear" || op_hush(act, 0) >= 0 || star_op(act) >= 0 { return 1 }
     if list_op(act) > 0 { return 2 }
     return 0
 }
 
 // "inlist:ID" 1, "outlist:ID" 2, "newlist:ID" 3.
-func int list_op(act: &Vec<int>) {
+func int list_op(act: &Vec<int>)
+    ensures { result >= 0 && result <= 3 }
+{
     a = text_bytes("inlist")
     b = text_bytes("outlist")
     c = text_bytes("newlist")
@@ -2829,7 +2877,9 @@ func int mark_of(marks: &Vec<int>, id: &Vec<int>, base: int, others: int) {
 }
 
 // How many people besides this account are in a group; a very large number while unknown.
-func int others_in(dir: &Vec<int>, jid: &Vec<int>) {
+func int others_in(dir: &Vec<int>, jid: &Vec<int>)
+    ensures { result >= 1 }
+{
     f = text_bytes("wa-members.txt")
     all = card_get(dir, &f, jid)
     if all.len() == 0 { return 1000000 }
@@ -2876,7 +2926,9 @@ func void bump_view(dir: &Vec<int>) {
 }
 
 // Whether a jid is this account: its phone number or its LID.
-func bool is_me(jid: &Vec<int>, user: &Vec<int>, lid: &Vec<int>) {
+func bool is_me(jid: &Vec<int>, user: &Vec<int>, lid: &Vec<int>)
+    ensures { !result || jid.len() > 0 }
+{
     who = user_part(jid)
     if who.len() == 0 { return false }
     if user.len() > 0 && same(&who, user) == 1 { return true }
@@ -3059,7 +3111,9 @@ func void sign_old_lines(dir: &Vec<int>) {
     write_vec(&done, &yes)
 }
 
-func Vec<int> word_of_kind(kind: int) {
+func Vec<int> word_of_kind(kind: int)
+    ensures { result.len() > 0 }
+{
     if kind == 1 { return text_bytes("Foto") }
     if kind == 2 { return text_bytes("Vídeo") }
     if kind == 3 { return text_bytes("Áudio") }
@@ -3070,7 +3124,9 @@ func Vec<int> word_of_kind(kind: int) {
 }
 
 // The kind whose word is all of the line, or all that follows "Name: "; 0 without one.
-func int word_kind(line: &Vec<int>) {
+func int word_kind(line: &Vec<int>)
+    ensures { result >= 0 && result <= 7 }
+{
     mut kind = 1
     while kind <= 7 {
         word = word_of_kind(kind)
@@ -3084,7 +3140,10 @@ func int word_kind(line: &Vec<int>) {
 
 // "+55 11 95401-5609"-style label from a JID's user part when no name is known.
 // Digits of a country calling code, from its first two digits.
-func int country_digits(user: &Vec<int>) {
+func int country_digits(user: &Vec<int>)
+    requires { user.len() > 0 }
+    ensures { result >= 1 && result <= 3 }
+{
     if user[0] == 49 || user[0] == 55 { return 1 }
     pair = (user[0] - 48) * 10 + user[1] - 48
     if pair == 20 || pair == 27 || pair == 36 || pair == 39 || pair == 86 || pair == 98 { return 2 }
@@ -3359,7 +3418,9 @@ func Vec<int> live_pick(all: &Vec<int>, jid: &Vec<int>, mapped: &Vec<int>) {
 
 // Saves a downloaded profile photo where the lists look for it. When it is another photo than
 // the one kept, the large one of before goes away, so it is asked for again.
-func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>) {
+func bool photo_store(dir: &Vec<int>, jid: &Vec<int>, data: &Vec<int>)
+    ensures { !result || jid.len() > 0 && data.len() >= 32 }
+{
     if jid.len() == 0 || data.len() < 32 { return false }
     file = pic_path(dir, jid)
     mut jpg = part(&file, 0, file.len() - 4)
@@ -3472,14 +3533,18 @@ func void photo_is_sure(dir: &Vec<int>, who: &Vec<int>) {
     append_vec(&path, &line)
 }
 
-func bool in_lines(all: &Vec<int>, one: &Vec<int>) {
+func bool in_lines(all: &Vec<int>, one: &Vec<int>)
+    ensures { !result || all.len() >= one.len() + 2 }
+{
     mut mark = [10]
     append(&mut mark, one)
     mark.push(10)
     return has_bytes(all, &mark)
 }
 
-func bool was_tried(tried: &Vec<int>, jid: &Vec<int>) {
+func bool was_tried(tried: &Vec<int>, jid: &Vec<int>)
+    ensures { !result || tried.len() > 0 }
+{
     mark = bytes_hash(jid)
     mut i = 0
     while i < tried.len() {
@@ -3570,7 +3635,9 @@ func Vec<int> when_label(at: int, now: int) {
 }
 
 // Unread messages of a chat: the history's count, what arrived live, and "marked as read".
-func int chat_unread(conv: &Vec<int>, live: &Vec<int>, reads: &Vec<int>, id: &Vec<int>, other: &Vec<int>, newest: int) {
+func int chat_unread(conv: &Vec<int>, live: &Vec<int>, reads: &Vec<int>, id: &Vec<int>, other: &Vec<int>, newest: int)
+    ensures { result >= 0 }
+{
     mut n = pb_find_var(conv, 6)
     if n < 0 { n = 0 }
     if live.len() > 0 {
@@ -3657,7 +3724,10 @@ func Vec<int> brief_chat(hs: &Vec<int>, from: int, to: int, people: &Vec<int>) {
 }
 
 // When the message in hs[from..to] was sent, read in place; -1 without it.
-func int sent_at(hs: &Vec<int>, from: int, to: int) {
+func int sent_at(hs: &Vec<int>, from: int, to: int)
+    requires { from >= 0 && to <= hs.len() }
+    ensures { result >= -1 }
+{
     info = pb_next(hs, from, to)
     if info.len() == 0 || info[0] != 1 || info[1] != 2 { return -1 }
     mut pos = info[2]
@@ -3735,7 +3805,11 @@ func Vec<int> two_fields(v: &Vec<int>, from: int, to: int) {
 }
 
 // Whether `hs` is a brief history, which opens with the tag of field 902.
-func bool has_index(hs: &Vec<int>) { return hs.len() > 2 && hs[0] == 178 && hs[1] == 56 }
+func bool has_index(hs: &Vec<int>)
+    ensures { !result || hs.len() > 2 }
+{
+    return hs.len() > 2 && hs[0] == 178 && hs[1] == 56
+}
 
 // From the index of a brief history: the other half of the pair (field 15) or the name (field 7) of `jid`.
 func Vec<int> booked(hs: &Vec<int>, jid: &Vec<int>, field: int) {
@@ -3788,7 +3862,9 @@ func Vec<int> state_kind(text: &Vec<int>, kind: int) {
     return out
 }
 
-func int newest_stamp(conv: &Vec<int>) {
+func int newest_stamp(conv: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut pos = 0
     mut best = 0
     while pos < conv.len() {
@@ -3805,7 +3881,9 @@ func int newest_stamp(conv: &Vec<int>) {
 
 // The sequence in wa-live.txt is a revision, not a Unix timestamp.
 // Resolve both contact aliases and keep the later server date.
-func int activity_time(times: &Vec<int>, jid: &Vec<int>, other: &Vec<int>) {
+func int activity_time(times: &Vec<int>, jid: &Vec<int>, other: &Vec<int>)
+    ensures { result >= 0 }
+{
     a = last_of(times, 84, jid)
     mut at = text_int(&a)
     if other.len() > 0 {
@@ -4107,9 +4185,10 @@ func Vec<int> listed_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: i
 // document with words 53, an edit 58, group mentions 62, for a bot 67, an animated (Lottie) sticker 74,
 // a photo of an album 91, a group status 96 and 103, passed on by a bot 104, hidden 118, a sticker with sound 134.
 func bool is_wrap(field: int) {
-    if field == 40 || field == 37 || field == 55 || field == 59 || field == 53 || field == 58 { return true }
-    if field == 62 || field == 67 || field == 74 || field == 91 || field == 96 { return true }
-    return field == 103 || field == 104 || field == 118 || field == 134
+    return match field {
+        37 | 40 | 53 | 55 | 58 | 59 | 62 | 67 | 74 | 91 | 96 | 103 | 104 | 118 | 134 => true,
+        _ => false,
+    }
 }
 
 func Vec<int> inner_message(m: &Vec<int>) {
@@ -4137,7 +4216,9 @@ func Vec<int> inner_message(m: &Vec<int>) {
     return cur
 }
 
-func bool view_once(m: &Vec<int>) {
+func bool view_once(m: &Vec<int>)
+    ensures { !result || m.len() > 0 }
+{
     mut cur = part(m, 0, m.len())
     eph = pb_find(m, 40)
     if eph.len() > 0 {
@@ -4171,7 +4252,11 @@ func bool once_notice(tree: &Vec<int>) {
 }
 
 // How a message that opens only once reads in lists, replies and notifications.
-func Vec<int> once_label() { return text_bytes("① Visualização única") }
+func Vec<int> once_label()
+    ensures { result.len() > 4 }
+{
+    return text_bytes("① Visualização única")
+}
 
 // True for that label, also as older versions saved it.
 func bool is_once_label(text: &Vec<int>) {
@@ -4263,7 +4348,9 @@ func Vec<int> quote_context(m: &Vec<int>) {
     return text_bytes("")
 }
 
-func int quoted_kind(m: &Vec<int>) {
+func int quoted_kind(m: &Vec<int>)
+    ensures { result >= 0 && result <= 8 }
+{
     ctx = quote_context(m)
     quoted = pb_find(&ctx, 3)
     if quoted.len() == 0 || view_once(&quoted) { return 0 }
@@ -4326,6 +4413,7 @@ func Vec<int> preview_png(png: &Vec<int>, bytes: &Vec<int>) {
 // Voice notes are Opus in Ogg, which the system player does not open: the same sound as AAC.
 func int audio_clip(ogg: str, m4a: str, again: int)
     requires { again >= 0 && again < 10 }
+    ensures { result == 0 || result == 1 }
 {
     mut more = text_bytes("")
     num(&mut more, again)
@@ -4381,7 +4469,9 @@ func Vec<int> thumb_of(path: &Vec<int>) {
 }
 
 // First frame of a downloaded video, written as a PNG poster next to it.
-func int video_poster(mp4: &str, png: &str) {
+func int video_poster(mp4: &str, png: &str)
+    ensures { result == 0 || result == 1 }
+{
     ff = Command::new("ffmpeg").arg("-y").arg("-loglevel").arg("error").arg("-ss").arg("0.3").arg("-i").arg(mp4).arg("-frames:v").arg("1").arg(png)
     done_ff = ff.output(20000)
     _wf = done_ff.wait(20000)
@@ -5324,7 +5414,10 @@ func void show_gallery(hist: &Vec<int>, jid: &Vec<int>, dir: &Vec<int>) {
 }
 
 // Message records of chat_lines: who and when, then 14 length-prefixed fields.
-func Vec<int> msg_field(lines: &Vec<int>, at: int, which: int) {
+func Vec<int> msg_field(lines: &Vec<int>, at: int, which: int)
+    requires { at >= 0 && which >= 0 }
+    ensures { result.len() <= lines.len() }
+{
     mut p = at + 2
     mut i = 0
     while i < which {
@@ -5347,7 +5440,9 @@ func Vec<int> sender_shade(n: int) {
 }
 
 // 0 text or photo, 1 audio, 2 video, 3 sticker.
-func int msg_kind(lines: &Vec<int>, at: int) {
+func int msg_kind(lines: &Vec<int>, at: int)
+    ensures { result >= 0 && result <= 5 }
+{
     pic = msg_field(lines, at, 2)
     clip = msg_field(lines, at, 6)
     w_aud_mark = text_bytes("/wa-aud-")
@@ -5366,10 +5461,12 @@ func int msg_kind(lines: &Vec<int>, at: int) {
     return 2
 }
 
-func int msg_next(lines: &Vec<int>, at: int) {
+func int msg_next(lines: &Vec<int>, at: int)
+    requires { at >= 0 && at < lines.len() }
+{
     mut p = at + 2
     mut i = 0
-    while i < 14 {
+    while i < MSG_FIELDS {
         p = p + 1 + lines[p]
         i = i + 1
     }
@@ -5411,7 +5508,9 @@ func void say_msg_text(head: str, n: int, value: &Vec<int>) {
     say(as_text(&name), as_text(value))
 }
 
-func Vec<int> msg_places(lines: &Vec<int>) {
+func Vec<int> msg_places(lines: &Vec<int>)
+    requires { lines.len() > 0 }
+{
     mut places = [0]
     places.truncate(0)
     mut at = 1
@@ -5714,28 +5813,23 @@ func Vec<int> before_body(chat: &Vec<int>, id: &Vec<int>, mine: int, until: int)
     return out
 }
 
-func int action_code(name: &Vec<int>) {
-    w_react = text_bytes("react")
-    w_edit = text_bytes("edit")
-    w_delete = text_bytes("delete")
-    w_reply = text_bytes("reply")
-    w_hide = text_bytes("hide")
-    if same(name, &w_react) == 1 { return 1 }
-    if same(name, &w_edit) == 1 { return 2 }
-    if same(name, &w_delete) == 1 { return 3 }
-    if same(name, &w_reply) == 1 { return 4 }
-    if same(name, &w_hide) == 1 { return 5 }
-    w_status = text_bytes("status")
-    if same(name, &w_status) == 1 { return 6 }
-    w_post = text_bytes("post")
-    if same(name, &w_post) == 1 { return 7 }
-    w_stick = text_bytes("sticker")
-    if same(name, &w_stick) == 1 { return 8 }
-    w_gif = text_bytes("gif")
-    if same(name, &w_gif) == 1 { return 10 }
-    w_unpost = text_bytes("unpost")
-    if same(name, &w_unpost) == 1 { return 12 }
-    return 0
+func int action_code(name: &Vec<int>)
+    ensures { result >= 0 && result <= 12 }
+{
+    word = as_text(name)
+    return match word {
+        "react" => 1,
+        "edit" => 2,
+        "delete" => 3,
+        "reply" => 4,
+        "hide" => 5,
+        "status" => 6,
+        "post" => 7,
+        "sticker" => 8,
+        "gif" => 10,
+        "unpost" => 12,
+        _ => 0,
+    }
 }
 
 // The font's sign for what was quoted.
@@ -5751,7 +5845,9 @@ func Vec<int> quote_icon(kind: int) {
     return text_bytes("")
 }
 
-func int letters_in(text: &Vec<int>) {
+func int letters_in(text: &Vec<int>)
+    ensures { result >= 0 && result <= text.len() }
+{
     mut n = 0
     mut i = 0
     while i < text.len() {
@@ -5791,7 +5887,9 @@ func Vec<int> browse_conv(hs: &Vec<int>, jid: &Vec<int>, dir: &Vec<int>) {
 }
 
 // Hashes of the message ids of a conversation.
-func Vec<int> entry_marks(conv: &Vec<int>) {
+func Vec<int> entry_marks(conv: &Vec<int>)
+    ensures { result.len() <= conv.len() }
+{
     mut out = text_bytes("")
     mut pos = 0
     while pos < conv.len() {
@@ -5807,7 +5905,9 @@ func Vec<int> entry_marks(conv: &Vec<int>) {
 }
 
 // Times of the messages of a conversation.
-func Vec<int> entry_times(conv: &Vec<int>) {
+func Vec<int> entry_times(conv: &Vec<int>)
+    ensures { result.len() <= conv.len() }
+{
     mut out = text_bytes("")
     mut pos = 0
     while pos < conv.len() {
@@ -5824,7 +5924,9 @@ func Vec<int> entry_times(conv: &Vec<int>) {
 }
 
 // The smallest number of a list, or with `most` the largest; 0 when it is empty.
-func int edge_of(list: &Vec<int>, most: bool) {
+func int edge_of(list: &Vec<int>, most: bool)
+    ensures { list.len() > 0 || result == 0 }
+{
     if list.len() == 0 { return 0 }
     mut best = list[0]
     mut i = 1
@@ -5836,7 +5938,9 @@ func int edge_of(list: &Vec<int>, most: bool) {
 }
 
 // How many times lie beyond `edge`: before it, or after it and not after `top` (0: no limit).
-func int count_beyond(times: &Vec<int>, edge: int, older: bool, floor: int, top: int) {
+func int count_beyond(times: &Vec<int>, edge: int, older: bool, floor: int, top: int)
+    ensures { result >= 0 && result <= times.len() }
+{
     mut n = 0
     mut i = 0
     while i < times.len() {
@@ -5922,8 +6026,7 @@ func bool history_step(dir: &Vec<int>, older: bool, ask: bool) {
         if older && ask && edge > cleared { older_ask(dir, &jid, &edge_line) }
         return false
     }
-    mut many = 15
-    if beyond < many { many = beyond }
+    many = history_rows_step(beyond)
     mut steps = text_bytes("0")
     if older {
         mut keep = 30 - many
@@ -5963,7 +6066,9 @@ func void older_ask(dir: &Vec<int>, jid: &Vec<int>, line: &Vec<int>) {
 }
 
 // Loads the part of the history around message `id` of a chat. False when it is not on disk.
-func bool browse_around(dir: &Vec<int>, jid: &Vec<int>, id: &Vec<int>) {
+func bool browse_around(dir: &Vec<int>, jid: &Vec<int>, id: &Vec<int>)
+    ensures { !result || id.len() > 0 }
+{
     if id.len() == 0 { return false }
     say("od_busy", "1")
     hist = chat_history(dir, jid)
@@ -6042,7 +6147,10 @@ func void focus_chat_row(place: &str) {
 
 // Slots keep newest-first IDs for media, replies and pagination. The
 // viewport reads oldest first, with an extra row before each day's messages.
-func Vec<int> chat_display_rows(lines: &Vec<int>, places: &Vec<int>) {
+func Vec<int> chat_display_rows(lines: &Vec<int>, places: &Vec<int>)
+    ghost { want = places.len() + 1 }
+    ensures { result.len() == want }
+{
     mut rows = [0]
     mut i = places.len()
     mut day_was = -1
@@ -6050,7 +6158,7 @@ func Vec<int> chat_display_rows(lines: &Vec<int>, places: &Vec<int>) {
     while i > 0 {
         i = i - 1
         stamp = lines[places[i] + 1]
-        day = (stamp - 10800) / 86400
+        day = (stamp - BRASILIA_OFFSET) / DAY_SECS
         if stamp > 0 && stamp < 2000000000 && day != day_was {
             row = row + 1
             day_was = day
@@ -6061,7 +6169,9 @@ func Vec<int> chat_display_rows(lines: &Vec<int>, places: &Vec<int>) {
     return rows
 }
 
-func bool jump_show(slots: &Vec<int>, id: &Vec<int>) {
+func bool jump_show(slots: &Vec<int>, id: &Vec<int>)
+    ensures { !result || id.len() > 0 }
+{
     total = line_total(slots)
     mut i = 0
     while i < total {
@@ -6601,12 +6711,14 @@ func void row_field(out: &mut Vec<int>, v: &Vec<int>) {
 }
 
 // Field `f` (0 name, 1 last message, 2 jid, 3 info, 4 unread, 5 sender photo) of row k (1-based), or empty.
-func Vec<int> row_get(rows: &Vec<int>, k: int, f: int) {
+func Vec<int> row_get(rows: &Vec<int>, k: int, f: int)
+    ensures { result.len() <= rows.len() }
+{
     mut none = []
     if k < 1 || k > rows[0] { return none }
     mut at = 1
     mut i = 0
-    while i < (k - 1) * 8 + f {
+    while i < (k - 1) * ROW_FIELDS + f {
         at = at + 1 + rows[at]
         i = i + 1
     }
@@ -6614,7 +6726,10 @@ func Vec<int> row_get(rows: &Vec<int>, k: int, f: int) {
 }
 
 // Cached profile photo for a jid: <dir>/wa-pic-<user>.jpg.
-func Vec<int> pic_path(dir: &Vec<int>, jid: &Vec<int>) {
+func Vec<int> pic_path(dir: &Vec<int>, jid: &Vec<int>)
+    ghost { least = dir.len() + 12 }
+    ensures { result.len() >= least && result.len() <= least + jid.len() }
+{
     mut p = part(dir, 0, dir.len())
     tb = text_bytes("/wa-pic-")
     append(&mut p, &tb)
@@ -6859,13 +6974,14 @@ func Vec<int> frame(payload: &Vec<int>, intro: int) {
 
 func int send(ws: WebSocket, data: &Vec<int>) {
     b = buf(data)
-    r = ws.send_binary(b)
-    b.free()
-    return r
+    defer { b.free() }
+    return ws.send_binary(b)
 }
 
 // Length of the first complete length-prefixed frame in inbox, or -1 if none yet.
-func int frame_len(inbox: &Vec<int>) {
+func int frame_len(inbox: &Vec<int>)
+    ensures { result == -1 || result >= 0 && result + 3 <= inbox.len() }
+{
     if inbox.len() < 3 { return -1 }
     n = inbox[0] * 65536 + inbox[1] * 256 + inbox[2]
     if inbox.len() < n + 3 { return -1 }
@@ -6998,7 +7114,9 @@ func void record(out: &mut Vec<int>, kind: int, data: &Vec<int>) {
     append(out, data)
 }
 
-func int nibble_char(n: int) {
+func int nibble_char(n: int)
+    ensures { result == -1 || result >= 45 && result <= 57 }
+{
     if n < 10 { return 48 + n }
     if n == 10 { return 45 }
     if n == 11 { return 46 }
@@ -7116,7 +7234,10 @@ func void read_string(d: &Vec<int>, s: &mut Vec<int>) {
     s[1] = 3
 }
 
-func int is_text(s: &Vec<int>, word: &Vec<int>) {
+func int is_text(s: &Vec<int>, word: &Vec<int>)
+    requires { s.len() >= 2 }
+    ensures { result == 0 || result == 1 }
+{
     if s[1] != 3 || s.len() - 3 != word.len() { return 0 }
     mut i = 0
     while i < word.len() {
@@ -7127,7 +7248,10 @@ func int is_text(s: &Vec<int>, word: &Vec<int>) {
 }
 
 // Tag codes: token index, double tokens 1000 + dict * 256 + index, known raw words 5000+.
-func int tag_code(s: &Vec<int>) {
+func int tag_code(s: &Vec<int>)
+    requires { s.len() >= 2 }
+    ensures { result >= -1 && result <= 5007 }
+{
     if s[1] == 1 { return s[2] }
     if s[1] == 2 { return 1000 + s[2] }
     tmp9 = text_bytes("pair-success")
@@ -7724,7 +7848,9 @@ func Vec<int> jid_text(raw: &Vec<int>) {
     return out
 }
 
-func Vec<int> user_part(jid: &Vec<int>) {
+func Vec<int> user_part(jid: &Vec<int>)
+    ensures { result.len() <= jid.len() }
+{
     mut out = []
     mut i = 0
     while i < jid.len() && jid[i] != 64 && jid[i] != 58 {
@@ -7734,14 +7860,19 @@ func Vec<int> user_part(jid: &Vec<int>) {
     return out
 }
 
-func bool jid_is_group(jid: &Vec<int>) {
+func bool jid_is_group(jid: &Vec<int>)
+    ensures { !result || jid.len() >= 5 }
+{
     w_g = text_bytes("@g.us")
     if jid.len() < w_g.len() { return false }
     tail = part(jid, jid.len() - w_g.len(), jid.len())
     return same(&tail, &w_g) == 1
 }
 
-func Vec<int> card_path(dir: &Vec<int>, file: &Vec<int>) {
+func Vec<int> card_path(dir: &Vec<int>, file: &Vec<int>)
+    ghost { want = dir.len() + 1 + file.len() }
+    ensures { result.len() == want }
+{
     mut out = part(dir, 0, dir.len())
     out.push(47)
     append(&mut out, file)
@@ -7883,7 +8014,9 @@ func Vec<int> group_title(hist: &Vec<int>, names: &Vec<int>, gjid: &Vec<int>) {
 // Dados text: recado, groups in common or participants, and media counts.
 // Lines are separated with " · " because a SET value is one line.
 // Whether the member that starts at `at` is `jid`, whatever the device or the server name.
-func bool member_is(all: &Vec<int>, at: int, end: int, jid: &Vec<int>) {
+func bool member_is(all: &Vec<int>, at: int, end: int, jid: &Vec<int>)
+    ensures { !result || jid.len() > 0 }
+{
     mut i = 0
     while i < jid.len() && jid[i] != 64 && jid[i] != 58 {
         if at + i >= end || all[at + i] != jid[i] { return false }
@@ -8396,7 +8529,9 @@ func bool has_chat(hs: &Vec<int>, jid: &Vec<int>) {
     return false
 }
 
-func int live_field_int(line: &Vec<int>, which: int) {
+func int live_field_int(line: &Vec<int>, which: int)
+    ensures { result >= 0 }
+{
     mut at = 0
     mut n = 0
     while n < which {
@@ -8532,7 +8667,10 @@ func Vec<int> chat_on_screen(dir: &Vec<int>) {
 
 // Bound the replay window across batches. Check after decoding, so a retry
 // can still recover a message that wasn't readable on the first attempt.
-func Vec<int> delivery_key(jid: &Vec<int>, id: &Vec<int>) {
+func Vec<int> delivery_key(jid: &Vec<int>, id: &Vec<int>)
+    ghost { want = jid.len() + id.len() + 3 }
+    ensures { result.len() == want }
+{
     mut key = [10]
     append(&mut key, jid)
     key.push(9)
@@ -8809,7 +8947,9 @@ func Vec<int> reaction_summary(info: &Vec<int>) {
     return out
 }
 
-func int current_tab(dir: &Vec<int>) {
+func int current_tab(dir: &Vec<int>)
+    ensures { result >= 0 }
+{
     f = text_bytes("wa-tab.txt")
     path = card_path(dir, &f)
     if !Fs::exists(as_text(&path)) { return 0 }
@@ -9207,7 +9347,9 @@ func Vec<int> row_line(name: &Vec<int>, prev: &Vec<int>, jid: &Vec<int>, info: &
 }
 
 // 0 nothing to show, 1 text, 2 photo, 3 video, 4 voice.
-func int status_kind(body: &Vec<int>) {
+func int status_kind(body: &Vec<int>)
+    ensures { result >= 0 && result <= 4 }
+{
     said = pb_find(body, 1)
     if said.len() > 0 { return 1 }
     ext = pb_find(body, 6)
@@ -9247,7 +9389,9 @@ func Vec<int> status_paint(body: &Vec<int>) {
     return text_bytes("#1F7A6B")
 }
 
-func bool status_seen(seen: &Vec<int>, id: &Vec<int>) {
+func bool status_seen(seen: &Vec<int>, id: &Vec<int>)
+    ensures { !result || seen.len() >= id.len() + 2 }
+{
     mut mark = [10]
     append(&mut mark, id)
     mark.push(10)
@@ -9408,7 +9552,10 @@ func Vec<int> status_body_at(feed: &Vec<int>, posts: &Vec<int>, n: int) {
 }
 
 // How many of these posts were already opened here.
-func int status_seen_count(feed: &Vec<int>, posts: &Vec<int>, seen: &Vec<int>) {
+func int status_seen_count(feed: &Vec<int>, posts: &Vec<int>, seen: &Vec<int>)
+    requires { posts.len() > 0 }
+    ensures { result >= 0 }
+{
     mut many = 0
     mut n = 1
     while n <= posts[0] {
@@ -10000,7 +10147,9 @@ func int history_msg_id(msg: &Vec<int>) {
     return bytes_hash(&id)
 }
 
-func int history_msg_stamp(msg: &Vec<int>) {
+func int history_msg_stamp(msg: &Vec<int>)
+    ensures { result >= -1 }
+{
     info = pb_find(msg, 1)
     return pb_find_var(&info, 3)
 }
@@ -10353,7 +10502,9 @@ func void rail_stamp(dir: &Vec<int>, what: str, tab: int) {
     write_vec(&path, &v)
 }
 
-func int rail_read(dir: &Vec<int>, what: str, tab: int) {
+func int rail_read(dir: &Vec<int>, what: str, tab: int)
+    ensures { result >= 0 }
+{
     mut name = text_bytes(what)
     num(&mut name, tab)
     tail = text_bytes(".txt")
@@ -10580,7 +10731,9 @@ func Vec<int> ask_address(line: &Vec<int>, at: int) {
 }
 
 // How many times the message was asked for, or 0.
-func int ask_count(line: &Vec<int>) {
+func int ask_count(line: &Vec<int>)
+    ensures { result >= 0 }
+{
     if line.len() == 0 { return 0 }
     many = word_at(line, 4)
     return parse_int(&many)
@@ -10955,75 +11108,83 @@ func void decode_dump(dir: &Vec<int>, ident_priv: &Vec<int>, skey_priv: &Vec<int
 // ---- Sending: device list (usync), prekey bundles, X3DH as initiator, one pkmsg per device.
 
 // Small numbers travel as dictionary tokens too (device ids, mostly).
-func int token_number(s: &Vec<int>) {
-    if s[1] == 1 && s[2] == 45 { return 0 }
-    if s[1] == 1 && s[2] == 69 { return 2 }
-    if s[1] == 1 && s[2] == 85 { return 1 }
-    if s[1] == 1 && s[2] == 153 { return 26 }
-    if s[1] == 1 && s[2] == 162 { return 3 }
-    if s[1] == 1 && s[2] == 207 { return 12 }
-    if s[1] == 1 && s[2] == 227 { return 7 }
-    if s[1] == 2 && s[2] == 34 { return 4 }
-    if s[1] == 2 && s[2] == 121 { return 5 }
-    if s[1] == 2 && s[2] == 161 { return 6 }
-    if s[1] == 2 && s[2] == 180 { return 10 }
-    if s[1] == 2 && s[2] == 219 { return 11 }
-    if s[1] == 2 && s[2] == 223 { return 8 }
-    if s[1] == 2 && s[2] == 242 { return 32 }
-    if s[1] == 2 && s[2] == 250 { return 15 }
-    if s[1] == 2 && s[2] == 260 { return 13 }
-    if s[1] == 2 && s[2] == 261 { return 9 }
-    if s[1] == 2 && s[2] == 276 { return 14 }
-    if s[1] == 2 && s[2] == 293 { return 16 }
-    if s[1] == 2 && s[2] == 315 { return 20 }
-    if s[1] == 2 && s[2] == 348 { return 17 }
-    if s[1] == 2 && s[2] == 358 { return 18 }
-    if s[1] == 2 && s[2] == 372 { return 30 }
-    if s[1] == 2 && s[2] == 390 { return 19 }
-    if s[1] == 2 && s[2] == 414 { return 21 }
-    if s[1] == 2 && s[2] == 415 { return 25 }
-    if s[1] == 2 && s[2] == 419 { return 22 }
-    if s[1] == 2 && s[2] == 425 { return 50 }
-    if s[1] == 2 && s[2] == 457 { return 24 }
-    if s[1] == 2 && s[2] == 465 { return 23 }
-    if s[1] == 2 && s[2] == 512 { return 64 }
-    if s[1] == 2 && s[2] == 516 { return 27 }
-    if s[1] == 2 && s[2] == 527 { return 35 }
-    if s[1] == 2 && s[2] == 529 { return 28 }
-    if s[1] == 2 && s[2] == 542 { return 48 }
-    if s[1] == 2 && s[2] == 545 { return 60 }
-    if s[1] == 2 && s[2] == 551 { return 40 }
-    if s[1] == 2 && s[2] == 562 { return 31 }
-    if s[1] == 2 && s[2] == 563 { return 29 }
-    if s[1] == 2 && s[2] == 571 { return 75 }
-    if s[1] == 2 && s[2] == 593 { return 33 }
-    if s[1] == 2 && s[2] == 594 { return 42 }
-    if s[1] == 2 && s[2] == 607 { return 34 }
-    if s[1] == 2 && s[2] == 622 { return 37 }
-    if s[1] == 2 && s[2] == 628 { return 38 }
-    if s[1] == 2 && s[2] == 630 { return 36 }
-    if s[1] == 2 && s[2] == 638 { return 45 }
-    if s[1] == 2 && s[2] == 640 { return 39 }
-    if s[1] == 2 && s[2] == 644 { return 58 }
-    if s[1] == 2 && s[2] == 657 { return 70 }
-    if s[1] == 2 && s[2] == 662 { return 80 }
-    if s[1] == 2 && s[2] == 686 { return 41 }
-    if s[1] == 2 && s[2] == 697 { return 69 }
-    if s[1] == 2 && s[2] == 703 { return 59 }
-    if s[1] == 2 && s[2] == 709 { return 43 }
-    if s[1] == 2 && s[2] == 721 { return 55 }
-    if s[1] == 2 && s[2] == 723 { return 78 }
-    if s[1] == 2 && s[2] == 726 { return 44 }
-    if s[1] == 2 && s[2] == 742 { return 47 }
-    if s[1] == 2 && s[2] == 747 { return 46 }
-    if s[1] == 2 && s[2] == 783 { return 65 }
-    if s[1] == 2 && s[2] == 790 { return 49 }
-    if s[1] == 2 && s[2] == 808 { return 52 }
-    if s[1] == 2 && s[2] == 834 { return 53 }
-    if s[1] == 2 && s[2] == 888 { return 56 }
-    if s[1] == 2 && s[2] == 896 { return 51 }
-    if s[1] == 2 && s[2] == 915 { return 54 }
-    return -1
+func int token_number(s: &Vec<int>)
+    requires { s.len() >= 2 }
+    ensures { result >= -1 && result <= 80 }
+{
+    kind = s[1]
+    guard kind == 1 || kind == 2 else { return -1 }
+    code = s[2]
+    return match (kind, code) {
+        (1, 45) => 0,
+        (1, 69) => 2,
+        (1, 85) => 1,
+        (1, 153) => 26,
+        (1, 162) => 3,
+        (1, 207) => 12,
+        (1, 227) => 7,
+        (2, 34) => 4,
+        (2, 121) => 5,
+        (2, 161) => 6,
+        (2, 180) => 10,
+        (2, 219) => 11,
+        (2, 223) => 8,
+        (2, 242) => 32,
+        (2, 250) => 15,
+        (2, 260) => 13,
+        (2, 261) => 9,
+        (2, 276) => 14,
+        (2, 293) => 16,
+        (2, 315) => 20,
+        (2, 348) => 17,
+        (2, 358) => 18,
+        (2, 372) => 30,
+        (2, 390) => 19,
+        (2, 414) => 21,
+        (2, 415) => 25,
+        (2, 419) => 22,
+        (2, 425) => 50,
+        (2, 457) => 24,
+        (2, 465) => 23,
+        (2, 512) => 64,
+        (2, 516) => 27,
+        (2, 527) => 35,
+        (2, 529) => 28,
+        (2, 542) => 48,
+        (2, 545) => 60,
+        (2, 551) => 40,
+        (2, 562) => 31,
+        (2, 563) => 29,
+        (2, 571) => 75,
+        (2, 593) => 33,
+        (2, 594) => 42,
+        (2, 607) => 34,
+        (2, 622) => 37,
+        (2, 628) => 38,
+        (2, 630) => 36,
+        (2, 638) => 45,
+        (2, 640) => 39,
+        (2, 644) => 58,
+        (2, 657) => 70,
+        (2, 662) => 80,
+        (2, 686) => 41,
+        (2, 697) => 69,
+        (2, 703) => 59,
+        (2, 709) => 43,
+        (2, 721) => 55,
+        (2, 723) => 78,
+        (2, 726) => 44,
+        (2, 742) => 47,
+        (2, 747) => 46,
+        (2, 783) => 65,
+        (2, 790) => 49,
+        (2, 808) => 52,
+        (2, 834) => 53,
+        (2, 888) => 56,
+        (2, 896) => 51,
+        (2, 915) => 54,
+        _ => -1,
+    }
 }
 
 // Only the protocol words the send path reads; other tokens become empty.
@@ -11176,7 +11337,9 @@ func Vec<int> tree_of(body: &Vec<int>) {
 }
 
 // Field `which` (1 tag, 2 attributes, 3 content) of a flattened line.
-func Vec<int> line_field(line: &Vec<int>, which: int) {
+func Vec<int> line_field(line: &Vec<int>, which: int)
+    ensures { result.len() <= line.len() }
+{
     mut pos = 0
     mut seen = 0
     mut out = []
@@ -11191,7 +11354,9 @@ func Vec<int> line_field(line: &Vec<int>, which: int) {
     return out
 }
 
-func Vec<int> attr_of(line: &Vec<int>, name: str) {
+func Vec<int> attr_of(line: &Vec<int>, name: str)
+    ensures { result.len() <= line.len() }
+{
     attrs = line_field(line, 2)
     want = text_bytes(name)
     mut pos = 0
@@ -11214,7 +11379,9 @@ func bool tag_is(line: &Vec<int>, name: str) {
     return same(&tag, &want) == 1
 }
 
-func int colon_at(v: &Vec<int>) {
+func int colon_at(v: &Vec<int>)
+    ensures { result >= 0 && result <= v.len() }
+{
     mut i = 0
     while i < v.len() && v[i] != 58 { i = i + 1 }
     return i
@@ -11413,7 +11580,9 @@ func void iq_head(out: &mut Vec<int>, id: str, xmlns: str) {
     out.push(3)
 }
 
-func int line_total(all: &Vec<int>) {
+func int line_total(all: &Vec<int>)
+    ensures { result >= 0 && result <= all.len() }
+{
     mut i = 0
     mut n = 0
     while i < all.len() {
@@ -11561,7 +11730,9 @@ func Vec<int> channel_posts_ask(jid: &Vec<int>) {
     return out
 }
 
-func int find_from(data: &Vec<int>, want: &Vec<int>, from: int, end: int) {
+func int find_from(data: &Vec<int>, want: &Vec<int>, from: int, end: int)
+    ensures { result == -1 || result >= from && result + want.len() <= end }
+{
     mut i = from
     while i + want.len() <= end {
         if data[i] == want[0] && range_is(data, i, want.len(), want) { return i }
@@ -11691,7 +11862,9 @@ func Vec<int> json_key(name: str, opens: int) {
 }
 
 // Keeps the posts in a channel's answer or live message; returns how many were new.
-func int channel_store(tree: &Vec<int>, dir: &Vec<int>, jid: &Vec<int>) {
+func int channel_store(tree: &Vec<int>, dir: &Vec<int>, jid: &Vec<int>)
+    ensures { result >= 0 }
+{
     known = live_marks(jid, dir)
     mut added = 0
     mut id = text_bytes("")
@@ -11793,7 +11966,10 @@ func Vec<int> big_pic_ask(dir: &Vec<int>, id: &Vec<int>, jid: &Vec<int>) {
     return out
 }
 
-func Vec<int> big_pic_path(dir: &Vec<int>, jid: &Vec<int>) {
+func Vec<int> big_pic_path(dir: &Vec<int>, jid: &Vec<int>)
+    ghost { least = dir.len() + 14 }
+    ensures { result.len() >= least && result.len() <= least + jid.len() }
+{
     small = pic_path(dir, jid)
     mut out = part(&small, 0, small.len() - 4)
     // The "-g" files of older versions may show someone else.
@@ -11802,11 +11978,15 @@ func Vec<int> big_pic_path(dir: &Vec<int>, jid: &Vec<int>) {
     return out
 }
 
-func int hex_digit(c: int) {
-    if c >= 48 && c <= 57 { return c - 48 }
-    if c >= 97 && c <= 102 { return c - 87 }
-    if c >= 65 && c <= 70 { return c - 55 }
-    return 0
+func int hex_digit(c: int)
+    ensures { result >= 0 && result < 16 }
+{
+    return match c {
+        48..=57 => c - 48,
+        97..=102 => c - 87,
+        65..=70 => c - 55,
+        _ => 0,
+    }
 }
 
 // The about text of a usync answer; "-" when the person has none or hides it.
@@ -12483,7 +12663,9 @@ func Vec<int> id_table(all: &Vec<int>, from: int) {
     return table
 }
 
-func bool table_has(table: &Vec<int>, h: int) {
+func bool table_has(table: &Vec<int>, h: int)
+    requires { table.len() > 0 }
+{
     size = table.len()
     mut at = h % size
     while table[at] != 0 {
@@ -12498,7 +12680,9 @@ func Vec<int> room_file() {
 }
 
 // Where the devices start in "id iteration chain signing device device ...".
-func int room_devices_at(record: &Vec<int>) {
+func int room_devices_at(record: &Vec<int>)
+    ensures { result >= 0 && result <= record.len() }
+{
     mut n = 0
     mut i = 0
     while i < record.len() && n < 4 {
@@ -13024,7 +13208,9 @@ func Vec<int> room_message(tree: &Vec<int>, dir: &Vec<int>, ident_priv: &Vec<int
 }
 
 // The "retry" child of a receipt: how many times that device failed to open the message, or 0.
-func int retry_count(tree: &Vec<int>) {
+func int retry_count(tree: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut pos = 0
     while pos < tree.len() {
         mut end = pos
@@ -13272,7 +13458,9 @@ func Vec<int> new_message_id() {
 }
 
 // Where the last complete "name=value" block (closed by an empty line) starts and ends.
-func int block_end(inbox: &Vec<int>) {
+func int block_end(inbox: &Vec<int>)
+    ensures { result == -1 || result >= 2 && result <= inbox.len() }
+{
     mut i = inbox.len() - 1
     while i > 0 {
         if inbox[i] == 10 && inbox[i - 1] == 10 { return i + 1 }
@@ -13797,7 +13985,9 @@ func void gifs_collect(dir: &Vec<int>) {
 }
 
 // A number field of v[a..b], or -1.
-func int pb_number(v: &Vec<int>, a: int, b: int, field: int) {
+func int pb_number(v: &Vec<int>, a: int, b: int, field: int)
+    ensures { result >= -1 }
+{
     mut pos = a
     while pos < b {
         f = pb_next(v, pos, b)
@@ -14010,7 +14200,9 @@ func void resend_want(dir: &Vec<int>, chat: &Vec<int>, mine: int, id: &Vec<int>,
 }
 
 // The messages the phone sent again go into their conversations; how many came.
-func int resend_answers(dir: &Vec<int>, brief: &Vec<int>, answer: &Vec<int>) {
+func int resend_answers(dir: &Vec<int>, brief: &Vec<int>, answer: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut count = 0
     mut pos = 0
     while pos < answer.len() {
@@ -14052,7 +14244,9 @@ func int resend_answers(dir: &Vec<int>, brief: &Vec<int>, answer: &Vec<int>) {
     return count
 }
 
-func int sticker_answers(dir: &Vec<int>, answer: &Vec<int>) {
+func int sticker_answers(dir: &Vec<int>, answer: &Vec<int>)
+    ensures { result >= 0 }
+{
     mut lines = text_bytes("")
     mut count = 0
     mut pos = 0
@@ -17650,4 +17844,18 @@ func main() {
     }
     say("wa_status", "O WhatsApp não respondeu. Tentando de novo...")
     restart_job()
+}
+
+test "helpers of the connection" {
+    assert retry_pause(0) == 1000 && retry_pause(9) == 10000
+    a = text_bytes("react")
+    assert action_code(&a) == 1
+    m = text_bytes("mute8")
+    assert op_hush(&m, 100) == 28900
+    j = text_bytes("123:4@s.whatsapp.net")
+    u = user_part(&j)
+    assert as_text(&u) == "123"
+    h = text_bytes("0aff")
+    b = hex_bytes(&h)
+    assert b.len() == 2 && b[0] == 10 && b[1] == 255
 }

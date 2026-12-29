@@ -1,10 +1,26 @@
 // Opens what was tapped in "Mídia, links e docs": 1-24 a photo or video, 101-112 a
 // link, 201-212 a document.
-import { env_text, env_bytes, text_bytes } from bytes
+import { env_text, env_bytes, exact_int, numbered, text_bytes } from bytes
 import { Command } from @process
 
+const LINK_BASE: int = 100
+const DOC_BASE: int = 200
+
+enum Pick { Media(int), Link(int), Doc(int), Nothing }
+
+func Pick pick_of(n: int) {
+    return match n {
+        1..=24 => Pick::Media(n),
+        101..=112 => Pick::Link(n - LINK_BASE),
+        201..=212 => Pick::Doc(n - DOC_BASE),
+        _ => Pick::Nothing,
+    }
+}
+
 // Whether v begins (at_end false) or ends (at_end true) with mark, ignoring ASCII case.
-func bool edge_is(v: &Vec<int>, mark: &Vec<int>, at_end: bool) {
+func bool edge_is(v: &Vec<int>, mark: &Vec<int>, at_end: bool)
+    ensures { !result || mark.len() <= v.len() }
+{
     if mark.len() > v.len() { return false }
     mut from = 0
     if at_end { from = v.len() - mark.len() }
@@ -18,42 +34,25 @@ func bool edge_is(v: &Vec<int>, mark: &Vec<int>, at_end: bool) {
     return true
 }
 
-// A document someone sent is opened only when its type cannot run code.
-func bool harmless(path: &Vec<int>) {
-    e0 = text_bytes(".pdf")
-    if edge_is(path, &e0, true) { return true }
-    e1 = text_bytes(".txt")
-    if edge_is(path, &e1, true) { return true }
-    e2 = text_bytes(".csv")
-    if edge_is(path, &e2, true) { return true }
-    e3 = text_bytes(".docx")
-    if edge_is(path, &e3, true) { return true }
-    e4 = text_bytes(".xlsx")
-    if edge_is(path, &e4, true) { return true }
-    e5 = text_bytes(".pptx")
-    if edge_is(path, &e5, true) { return true }
-    e6 = text_bytes(".odt")
-    if edge_is(path, &e6, true) { return true }
-    e7 = text_bytes(".zip")
-    if edge_is(path, &e7, true) { return true }
-    e8 = text_bytes(".png")
-    if edge_is(path, &e8, true) { return true }
-    e9 = text_bytes(".jpg")
-    if edge_is(path, &e9, true) { return true }
-    e10 = text_bytes(".jpeg")
-    if edge_is(path, &e10, true) { return true }
-    e11 = text_bytes(".mp3")
-    if edge_is(path, &e11, true) { return true }
-    e12 = text_bytes(".mp4")
-    if edge_is(path, &e12, true) { return true }
-    e13 = text_bytes(".ogg")
-    if edge_is(path, &e13, true) { return true }
-    e14 = text_bytes(".webp")
-    if edge_is(path, &e14, true) { return true }
-    return false
+func bool ends_as(path: &Vec<int>, tail: str) {
+    mark = text_bytes(tail)
+    return edge_is(path, &mark, true)
 }
 
-func bool web_address(path: &Vec<int>) {
+// A document someone sent is opened only when its type cannot run code.
+func bool harmless(path: &Vec<int>)
+    ensures { !result || path.len() >= 4 }
+{
+    if ends_as(path, ".pdf") || ends_as(path, ".txt") || ends_as(path, ".csv") { return true }
+    if ends_as(path, ".docx") || ends_as(path, ".xlsx") || ends_as(path, ".pptx") { return true }
+    if ends_as(path, ".odt") || ends_as(path, ".zip") { return true }
+    if ends_as(path, ".png") || ends_as(path, ".jpg") || ends_as(path, ".jpeg") || ends_as(path, ".webp") { return true }
+    return ends_as(path, ".mp3") || ends_as(path, ".mp4") || ends_as(path, ".ogg")
+}
+
+func bool web_address(path: &Vec<int>)
+    ensures { !result || path.len() >= 7 }
+{
     plain = text_bytes("http://")
     secure = text_bytes("https://")
     if edge_is(path, &plain, false) { return true }
@@ -69,328 +68,63 @@ func void shell_open(target: &str) {
     _x = run.close()
 }
 
-func void main() {
-    which = env_text("MUI_GAL_I")
-    mut movie = ""
-    mut photo = ""
-    if which == "1" {
-        movie = env_text("MUI_GV1")
-        photo = env_text("MUI_GP1")
-    }
-    if which == "2" {
-        movie = env_text("MUI_GV2")
-        photo = env_text("MUI_GP2")
-    }
-    if which == "3" {
-        movie = env_text("MUI_GV3")
-        photo = env_text("MUI_GP3")
-    }
-    if which == "4" {
-        movie = env_text("MUI_GV4")
-        photo = env_text("MUI_GP4")
-    }
-    if which == "5" {
-        movie = env_text("MUI_GV5")
-        photo = env_text("MUI_GP5")
-    }
-    if which == "6" {
-        movie = env_text("MUI_GV6")
-        photo = env_text("MUI_GP6")
-    }
-    if which == "7" {
-        movie = env_text("MUI_GV7")
-        photo = env_text("MUI_GP7")
-    }
-    if which == "8" {
-        movie = env_text("MUI_GV8")
-        photo = env_text("MUI_GP8")
-    }
-    if which == "9" {
-        movie = env_text("MUI_GV9")
-        photo = env_text("MUI_GP9")
-    }
-    if which == "10" {
-        movie = env_text("MUI_GV10")
-        photo = env_text("MUI_GP10")
-    }
-    if which == "11" {
-        movie = env_text("MUI_GV11")
-        photo = env_text("MUI_GP11")
-    }
-    if which == "12" {
-        movie = env_text("MUI_GV12")
-        photo = env_text("MUI_GP12")
-    }
-    if which == "13" {
-        movie = env_text("MUI_GV13")
-        photo = env_text("MUI_GP13")
-    }
-    if which == "14" {
-        movie = env_text("MUI_GV14")
-        photo = env_text("MUI_GP14")
-    }
-    if which == "15" {
-        movie = env_text("MUI_GV15")
-        photo = env_text("MUI_GP15")
-    }
-    if which == "16" {
-        movie = env_text("MUI_GV16")
-        photo = env_text("MUI_GP16")
-    }
-    if which == "17" {
-        movie = env_text("MUI_GV17")
-        photo = env_text("MUI_GP17")
-    }
-    if which == "18" {
-        movie = env_text("MUI_GV18")
-        photo = env_text("MUI_GP18")
-    }
-    if which == "19" {
-        movie = env_text("MUI_GV19")
-        photo = env_text("MUI_GP19")
-    }
-    if which == "20" {
-        movie = env_text("MUI_GV20")
-        photo = env_text("MUI_GP20")
-    }
-    if which == "21" {
-        movie = env_text("MUI_GV21")
-        photo = env_text("MUI_GP21")
-    }
-    if which == "22" {
-        movie = env_text("MUI_GV22")
-        photo = env_text("MUI_GP22")
-    }
-    if which == "23" {
-        movie = env_text("MUI_GV23")
-        photo = env_text("MUI_GP23")
-    }
-    if which == "24" {
-        movie = env_text("MUI_GV24")
-        photo = env_text("MUI_GP24")
-    }
+func void open_media(k: int)
+    requires { k >= 1 && k <= 24 }
+{
+    movie = env_text(numbered("MUI_GV", k))
+    photo = env_text(numbered("MUI_GP", k))
     if movie.byte_len() > 0 {
         println("SET play_open 1")
         println("SET play_src " + movie)
     } else if photo.byte_len() > 0 {
         println("SET view_img " + photo)
     }
+}
 
-    if which == "101" {
-        link = env_bytes("MUI_GL1")
-        if web_address(&link) {
-            address = env_text("MUI_GL1")
-            shell_open(address)
-        }
-    }
-    if which == "102" {
-        link = env_bytes("MUI_GL2")
-        if web_address(&link) {
-            address = env_text("MUI_GL2")
-            shell_open(address)
-        }
-    }
-    if which == "103" {
-        link = env_bytes("MUI_GL3")
-        if web_address(&link) {
-            address = env_text("MUI_GL3")
-            shell_open(address)
-        }
-    }
-    if which == "104" {
-        link = env_bytes("MUI_GL4")
-        if web_address(&link) {
-            address = env_text("MUI_GL4")
-            shell_open(address)
-        }
-    }
-    if which == "105" {
-        link = env_bytes("MUI_GL5")
-        if web_address(&link) {
-            address = env_text("MUI_GL5")
-            shell_open(address)
-        }
-    }
-    if which == "106" {
-        link = env_bytes("MUI_GL6")
-        if web_address(&link) {
-            address = env_text("MUI_GL6")
-            shell_open(address)
-        }
-    }
-    if which == "107" {
-        link = env_bytes("MUI_GL7")
-        if web_address(&link) {
-            address = env_text("MUI_GL7")
-            shell_open(address)
-        }
-    }
-    if which == "108" {
-        link = env_bytes("MUI_GL8")
-        if web_address(&link) {
-            address = env_text("MUI_GL8")
-            shell_open(address)
-        }
-    }
-    if which == "109" {
-        link = env_bytes("MUI_GL9")
-        if web_address(&link) {
-            address = env_text("MUI_GL9")
-            shell_open(address)
-        }
-    }
-    if which == "110" {
-        link = env_bytes("MUI_GL10")
-        if web_address(&link) {
-            address = env_text("MUI_GL10")
-            shell_open(address)
-        }
-    }
-    if which == "111" {
-        link = env_bytes("MUI_GL11")
-        if web_address(&link) {
-            address = env_text("MUI_GL11")
-            shell_open(address)
-        }
-    }
-    if which == "112" {
-        link = env_bytes("MUI_GL12")
-        if web_address(&link) {
-            address = env_text("MUI_GL12")
-            shell_open(address)
-        }
-    }
+func void open_link(k: int)
+    requires { k >= 1 && k <= 12 }
+{
+    name = numbered("MUI_GL", k)
+    link = env_bytes(name)
+    guard web_address(&link) else { return }
+    shell_open(env_text(name))
+}
 
-    if which == "201" {
-        saved = env_bytes("MUI_GD1")
-        file = env_text("MUI_GD1")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
+func void open_doc(k: int)
+    requires { k >= 1 && k <= 12 }
+{
+    name = numbered("MUI_GD", k)
+    saved = env_bytes(name)
+    file = env_text(name)
+    if file.byte_len() == 0 {
+        println("SET send_note O documento ainda está baixando.")
+    } else if harmless(&saved) {
+        shell_open(file)
+    } else {
+        println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
     }
-    if which == "202" {
-        saved = env_bytes("MUI_GD2")
-        file = env_text("MUI_GD2")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
+}
+
+func void main() {
+    pick = pick_of(exact_int(env_text("MUI_GAL_I")))
+    match pick {
+        Pick::Media(k) => open_media(k),
+        Pick::Link(k) => open_link(k),
+        Pick::Doc(k) => open_doc(k),
+        Pick::Nothing => {},
     }
-    if which == "203" {
-        saved = env_bytes("MUI_GD3")
-        file = env_text("MUI_GD3")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "204" {
-        saved = env_bytes("MUI_GD4")
-        file = env_text("MUI_GD4")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "205" {
-        saved = env_bytes("MUI_GD5")
-        file = env_text("MUI_GD5")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "206" {
-        saved = env_bytes("MUI_GD6")
-        file = env_text("MUI_GD6")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "207" {
-        saved = env_bytes("MUI_GD7")
-        file = env_text("MUI_GD7")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "208" {
-        saved = env_bytes("MUI_GD8")
-        file = env_text("MUI_GD8")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "209" {
-        saved = env_bytes("MUI_GD9")
-        file = env_text("MUI_GD9")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "210" {
-        saved = env_bytes("MUI_GD10")
-        file = env_text("MUI_GD10")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "211" {
-        saved = env_bytes("MUI_GD11")
-        file = env_text("MUI_GD11")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
-    if which == "212" {
-        saved = env_bytes("MUI_GD12")
-        file = env_text("MUI_GD12")
-        if file.byte_len() == 0 {
-            println("SET send_note O documento ainda está baixando.")
-        } else if harmless(&saved) {
-            shell_open(file)
-        } else {
-            println("SET send_note Este tipo de arquivo não abre daqui, por segurança. Ele está em .data.")
-        }
-    }
+}
+
+test "only harmless documents open" {
+    a = text_bytes("Report.PDF")
+    b = text_bytes("run.exe")
+    assert harmless(&a)
+    assert !harmless(&b)
+}
+
+test "only web addresses open" {
+    a = text_bytes("https://example.com")
+    b = text_bytes("file:///c:/x")
+    assert web_address(&a)
+    assert !web_address(&b)
 }

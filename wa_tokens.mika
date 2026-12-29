@@ -1296,15 +1296,19 @@ func String wa_double_3(i: int) {
 
 // A word of two bytes: which dictionary, then its place there.
 pub func String wa_double(dict: int, i: int) {
-    if dict == 0 { return wa_double_0(i) }
-    if dict == 1 { return wa_double_1(i) }
-    if dict == 2 { return wa_double_2(i) }
-    if dict == 3 { return wa_double_3(i) }
-    return ""
+    return match dict {
+        0 => wa_double_0(i),
+        1 => wa_double_1(i),
+        2 => wa_double_2(i),
+        3 => wa_double_3(i),
+        _ => "",
+    }
 }
 
 // The number of a word of one byte, or -1.
-pub func int wa_single_index(s: &str) {
+pub func int wa_single_index(s: &str)
+    ensures { result >= -1 && result < 236 }
+{
     mut i = 0
     while i < 236 {
         word = wa_single(i)
@@ -1315,7 +1319,9 @@ pub func int wa_single_index(s: &str) {
 }
 
 // Where a word of two bytes is, as dictionary * 256 + place, or -1.
-func int wa_double_place(s: &str) {
+func int wa_double_place(s: &str)
+    ensures { result >= -1 && result < 1024 }
+{
     mut i = 0
     while i < 1024 {
         word = wa_double(i / 256, i % 256)
@@ -1326,15 +1332,26 @@ func int wa_double_place(s: &str) {
 }
 
 // The dictionary of a word of two bytes, or -1.
-pub func int wa_double_dict(s: &str) {
+pub func int wa_double_dict(s: &str)
+    ensures { result >= -1 && result < 4 }
+{
     place = wa_double_place(s)
     if place < 0 { return -1 }
     return place / 256
 }
 
 // Its place in that dictionary, or -1.
-pub func int wa_double_index(s: &str) {
+pub func int wa_double_index(s: &str)
+    ensures { result >= -1 && result < 256 }
+{
     place = wa_double_place(s)
     if place < 0 { return -1 }
     return place % 256
+}
+
+test "tokens go both ways" {
+    assert wa_single(4) == "type"
+    assert wa_single_index("type") == 4
+    assert wa_double_dict("read-self") == 0
+    assert wa_double_index("read-self") == 0
 }

@@ -1,13 +1,36 @@
 // Resident job (send_n@ in the sidecar): queues what the composer sends and shows its bubble at
 // once; the connected job (wa_qr.mika) delivers it. It answers in a few milliseconds because no
 // process starts and nothing here waits for the network.
-import { text_bytes, append_text, num, part, line_at, tab_field, line_count, as_text, read_file, data_dir } from bytes
+import { text_bytes, append, append_text, num, part, line_at, tab_field, line_count, as_text, read_file, data_dir } from bytes
 import { Buffer } from @buffer
 import { stdin_read_into, Fs } from @io
 import { sleep_ms, SystemTime } from @time
 import { Image } from @image
 import { Command } from @process
 import { outbox_add, outbox_show, outbox_again, outbox_drop } from outbox
+
+const STRIP: int = 6
+const OPEN_TRIES: int = 80
+const ARCHIVED: int = 100
+
+enum FileKind { Picture, Film, Sound, Other }
+
+func str kind_name(k: FileKind) {
+    return match k {
+        FileKind::Picture => "image",
+        FileKind::Film => "video",
+        FileKind::Sound => "audio",
+        FileKind::Other => "file",
+    }
+}
+
+// Whether a file of this kind may be seen only once.
+func bool viewable(kind: str) {
+    return match kind {
+        "image" | "video" => true,
+        _ => false,
+    }
+}
 
 // The value of "name=" in a block, with the host's \n and \\ undone.
 func Vec<int> value(block: &Vec<int>, name: str)
@@ -55,7 +78,7 @@ func Vec<int> chat_on(dir: &str, sel: &str) {
     mut here = as_text(&row)
     if mark[0] == 49 {
         // The archived list counts from 101.
-        mut n = 100
+        mut n = ARCHIVED
         mut unit = 0
         mut i = 0
         while i < row.len() {
@@ -74,7 +97,9 @@ func Vec<int> chat_on(dir: &str, sel: &str) {
     return part(&mark, end + 1, mark.len())
 }
 
-func Vec<int> chat_at(at: &Vec<int>, sel: str) {
+func Vec<int> chat_at(at: &Vec<int>, sel: str)
+    ensures { result.len() <= at.len() }
+{
     mut end = 0
     while end < at.len() && at[end] != 32 { end = end + 1 }
     row = part(at, 0, end)
@@ -94,17 +119,22 @@ func bool ends_in(low: &Vec<int>, tail: str) {
 }
 
 // How WhatsApp shows a file: "image", "video", "audio" or "file".
-func str kind_of(path: &Vec<int>) {
+func FileKind file_kind(path: &Vec<int>) {
     mut low = part(path, 0, path.len())
     mut i = 0
     while i < low.len() {
         if low[i] >= 65 && low[i] <= 90 { low[i] = low[i] + 32 }
         i = i + 1
     }
-    if ends_in(&low, ".jpg") || ends_in(&low, ".jpeg") || ends_in(&low, ".png") || ends_in(&low, ".webp") || ends_in(&low, ".bmp") { return "image" }
-    if ends_in(&low, ".mp4") { return "video" }
-    if ends_in(&low, ".mp3") || ends_in(&low, ".m4a") || ends_in(&low, ".aac") || ends_in(&low, ".ogg") || ends_in(&low, ".opus") { return "audio" }
-    return "file"
+    if ends_in(&low, ".jpg") || ends_in(&low, ".jpeg") || ends_in(&low, ".png") || ends_in(&low, ".webp") || ends_in(&low, ".bmp") { return FileKind::Picture }
+    if ends_in(&low, ".mp4") { return FileKind::Film }
+    if ends_in(&low, ".mp3") || ends_in(&low, ".m4a") || ends_in(&low, ".aac") || ends_in(&low, ".ogg") || ends_in(&low, ".opus") { return FileKind::Sound }
+    return FileKind::Other
+}
+
+func str kind_of(path: &Vec<int>) {
+    k = file_kind(path)
+    return kind_name(k)
 }
 
 // Adds the picked files ("|" between paths) to `ready`, one "kind TAB path TAB name TAB picture" line each.
@@ -126,7 +156,7 @@ func void take_files(ready: &mut Vec<int>, picked: &Vec<int>, dir: str)
             name = part(&path, at, path.len())
             mut kind = kind_of(&path)
             mut pic = text_bytes("")
-            if kind == "image" || kind == "video" {
+            if viewable(kind) {
                 mut to = text_bytes(dir)
                 append_text(&mut to, "/out/pre-")
                 now = SystemTime::now()
@@ -155,23 +185,11 @@ func void take_files(ready: &mut Vec<int>, picked: &Vec<int>, dir: str)
             }
             append_text(ready, kind)
             ready.push(9)
-            mut i = 0
-            while i < path.len() {
-                ready.push(path[i])
-                i = i + 1
-            }
+            append(ready, &path)
             ready.push(9)
-            i = 0
-            while i < name.len() {
-                ready.push(name[i])
-                i = i + 1
-            }
+            append(ready, &name)
             ready.push(9)
-            i = 0
-            while i < pic.len() {
-                ready.push(pic[i])
-                i = i + 1
-            }
+            append(ready, &pic)
             ready.push(10)
             n = n + 1
         }
@@ -191,9 +209,9 @@ func void show_files(ready: &Vec<int>) {
         name = tab_field(&line, 2)
         pic = tab_field(&line, 3)
         kind_t = as_text(&kind)
-        if kind_t == "image" || kind_t == "video" { once = "1" }
+        if viewable(kind_t) { once = "1" }
         k = k + 1
-        if k <= 6 {
+        if k <= STRIP {
             append_text(&mut out, "SET fx_p")
             num(&mut out, k)
             append_text(&mut out, " " + as_text(&pic) + "\nSET fx_n")
@@ -223,7 +241,7 @@ func void deliver(block: &Vec<int>, files: &Vec<int>, dir: str) {
     mut chat = chat_at(&opened, sel)
     if chat.len() == 0 { chat = chat_on(dir, sel) }
     mut tries = 0
-    while chat.len() == 0 && tries < 80 {
+    while chat.len() == 0 && tries < OPEN_TRIES {
         sleep_ms(25)
         chat = chat_on(dir, sel)
         tries = tries + 1
@@ -268,7 +286,7 @@ func void deliver(block: &Vec<int>, files: &Vec<int>, dir: str) {
         kind = tab_field(&line, 0)
         kind_t = as_text(&kind)
         mut one = part(&kind, 0, kind.len())
-        if as_text(&once_v) == "1" && (kind_t == "image" || kind_t == "video") { one.push(49) }
+        if as_text(&once_v) == "1" && viewable(kind_t) { one.push(49) }
         mut i = kind.len()
         while i < line.len() {
             one.push(line[i])
@@ -304,6 +322,7 @@ func void main() {
     mut inbox = [0]
     inbox.truncate(0)
     chunk = Buffer::alloc(65536)
+    defer { chunk.free() }
     mut seen_send = ""
     mut seen_out = ""
     mut seen_att = ""
@@ -315,14 +334,10 @@ func void main() {
         piece = chunk.slice(0, n)
         got = piece.to_bytes()
         piece.free()
-        mut i = 0
-        while i < got.len() {
-            inbox.push(got[i])
-            i = i + 1
-        }
+        append(&mut inbox, &got)
         // Every block counts here: each may be a message.
         mut from = 0
-        i = 1
+        mut i = 1
         while i < inbox.len() {
             if inbox[i] == 10 && inbox[i - 1] == 10 {
                 block = part(&inbox, from, i)
@@ -365,11 +380,7 @@ func void main() {
                         while k < total {
                             line = line_at(&ready, k)
                             if as_text(&rm_v) != "all" && k + 49 != rm_v[0] {
-                                mut j = 0
-                                while j < line.len() {
-                                    left.push(line[j])
-                                    j = j + 1
-                                }
+                                append(&mut left, &line)
                                 left.push(10)
                             }
                             k = k + 1
@@ -406,5 +417,13 @@ func void main() {
         inbox = part(&inbox, from, inbox.len())
         n = stdin_read_into(chunk)
     }
-    chunk.free()
+}
+
+test "files are sorted by their ending" {
+    a = text_bytes("C:/x/Photo.JPG")
+    b = text_bytes("song.mp3")
+    c = text_bytes("notes")
+    assert kind_of(&a) == "image"
+    assert kind_of(&b) == "audio"
+    assert kind_of(&c) == "file"
 }

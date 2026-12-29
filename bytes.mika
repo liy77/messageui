@@ -4,6 +4,12 @@ import { Buffer } from @buffer
 import { env_get_into, Fs, File } from @io
 import { SystemTime } from @time
 
+const TAB: int = 9
+const LINE_END: int = 10
+const SPACE: int = 32
+const FILE_CHUNK: int = 65536
+const ENV_ROOM: int = 8192
+
 // The bytes of `s` in UTF-8.
 pub func Vec<int> text_bytes(s: &str) {
     mut out = []
@@ -60,6 +66,7 @@ pub func Vec<int> part(v: &Vec<int>, a: int, b: int)
 // 1 when both hold the same bytes, 0 otherwise.
 pub func int same(a: &Vec<int>, b: &Vec<int>)
     ensures { result == 0 || a.len() == b.len() }
+    ensures { result == 0 || result == 1 }
 {
     if a.len() != b.len() { return 0 }
     mut i = 0
@@ -102,11 +109,49 @@ pub func Vec<int> split_at(line: &Vec<int>, k: int, mark: int)
     return part(line, at, end)
 }
 
-pub func Vec<int> word_at(line: &Vec<int>, k: int) { return split_at(line, k, 32) }
+pub func Vec<int> word_at(line: &Vec<int>, k: int)
+    ensures { result.len() <= line.len() }
+{
+    return split_at(line, k, SPACE)
+}
 
-pub func Vec<int> tab_field(line: &Vec<int>, k: int) { return split_at(line, k, 9) }
+pub func Vec<int> tab_field(line: &Vec<int>, k: int)
+    ensures { result.len() <= line.len() }
+{
+    return split_at(line, k, TAB)
+}
 
-pub func Vec<int> line_at(all: &Vec<int>, k: int) { return split_at(all, k, 10) }
+pub func Vec<int> line_at(all: &Vec<int>, k: int)
+    ensures { result.len() <= all.len() }
+{
+    return split_at(all, k, LINE_END)
+}
+
+// `prefix` followed by the number `n`, as the names of the interface's rows are made.
+pub func str numbered(prefix: str, n: int) {
+    mut out = text_bytes(prefix)
+    num(&mut out, n)
+    return as_text(&out)
+}
+
+// The number written in `s` when `s` is exactly its digits ("7", not "07"); -1 otherwise.
+pub func int exact_int(s: str)
+    ensures { result >= -1 }
+{
+    v = text_bytes(s)
+    n = parse_int(&v)
+    mut back = text_bytes("")
+    num(&mut back, n)
+    if same(&v, &back) == 0 { return -1 }
+    return n
+}
+
+// The folder of the account the host picked in MUI_WA_SLOT, under MUI_DATA.
+pub func str host_dir() {
+    dir = env_text("MUI_DATA")
+    if env_text("MUI_WA_SLOT") == "1" { return dir + "/wa1" }
+    return dir
+}
 
 // How many line ends `v` has.
 pub func int line_count(v: &Vec<int>)
@@ -115,7 +160,7 @@ pub func int line_count(v: &Vec<int>)
     mut n = 0
     mut i = 0
     while i < v.len() {
-        if v[i] == 10 { n = n + 1 }
+        if v[i] == LINE_END { n = n + 1 }
         i = i + 1
     }
     return n
@@ -164,9 +209,9 @@ pub func Vec<int> read_file(path: &str) {
     mut out = []
     file = File::open_read(path)
     if !file.valid() { return out }
-    chunk = Buffer::alloc(65536)
+    chunk = Buffer::alloc(FILE_CHUNK)
     mut n = file.read_into(chunk)
-    while n == 65536 {
+    while n == FILE_CHUNK {
         got = chunk.to_bytes()
         append(&mut out, &got)
         n = file.read_into(chunk)
@@ -183,18 +228,21 @@ pub func Vec<int> read_file(path: &str) {
 }
 
 // An environment variable as bytes; empty without it.
-pub func Vec<int> env_bytes(name: &str) {
-    b = Buffer::alloc(8192)
+pub func Vec<int> env_bytes(name: &str)
+    ensures { result.len() <= 8192 }
+{
+    b = Buffer::alloc(ENV_ROOM)
+    defer { b.free() }
     n = env_get_into(name, b)
     mut out = []
     if n > 0 { out = vec_of(b.slice(0, n)) }
-    b.free()
     return out
 }
 
 // An environment variable, or "" without it.
 pub func str env_text(name: &str) {
-    b = Buffer::alloc(8192)
+    b = Buffer::alloc(ENV_ROOM)
+    defer { b.free() }
     n = env_get_into(name, b)
     mut out = ""
     if n > 0 {
@@ -202,7 +250,6 @@ pub func str env_text(name: &str) {
         out = piece.to_string()
         piece.free()
     }
-    b.free()
     return out
 }
 
@@ -220,4 +267,28 @@ pub func str data_dir(second: bool) {
     if dir == "" { dir = ".data" }
     if second { dir = dir + "/wa1" }
     return dir
+}
+
+test "numbers read and written" {
+    v = text_bytes("a12b3")
+    assert parse_int(&v) == 123
+    assert numbered("wc", 12) == "wc12"
+    assert exact_int("12") == 12
+    assert exact_int("012") == -1
+    assert exact_int("") == -1
+}
+
+test "fields and lines" {
+    v = text_bytes("one\ttwo\nthree")
+    f = tab_field(&v, 1)
+    assert as_text(&f) == "two\nthree"
+    l = line_at(&v, 1)
+    assert as_text(&l) == "three"
+    assert line_count(&v) == 1
+}
+
+test "hex doubles the length" {
+    v = [0, 171, 255]
+    h = hex(&v)
+    assert as_text(&h) == "00abff"
 }

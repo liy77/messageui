@@ -1,0 +1,103 @@
+// Bounded numbers of MessageUI. Each field keeps itself inside its range whenever it is set.
+// Property wrappers live in a file of their own: a file with them cannot hold contracts.
+
+// Keeps a number at zero or above.
+@propertyWrapper(field)
+func int AtLeastZero(value: int) {
+    if value < 0 { return 0 }
+    return value
+}
+
+// Every channel of a color stays between 0 and 255.
+@propertyWrapper(struct)
+func int Channel(value: int) {
+    if value < 0 { return 0 }
+    if value > 255 { return 255 }
+    return value
+}
+
+@Channel
+struct Rgb {
+    red: int
+    green: int
+    blue: int
+}
+
+struct Backoff {
+    @Clamped(1000, 10000) wait_ms: int
+}
+
+struct Step {
+    @Clamped(1, 15) rows: int
+}
+
+struct Page {
+    @AtLeastZero @Clamped(0, 1000000) index: int
+}
+
+struct Account {
+    @Clamped(0, 3) active: int
+}
+
+// The color `red`, `green`, `blue` scaled so its strongest channel is `peak`, as 0xRRGGBB.
+pub func int lifted_color(red: int, green: int, blue: int, peak: int) {
+    mut c = Rgb { red: red, green: green, blue: blue }
+    mut top = c.red
+    if c.green > top { top = c.green }
+    if c.blue > top { top = c.blue }
+    if top < 1 { top = 1 }
+    c.red = c.red * peak / top
+    c.green = c.green * peak / top
+    c.blue = c.blue * peak / top
+    return c.red * 65536 + c.green * 256 + c.blue
+}
+
+// The rest before connection attempt `tries` + 1: 1, 2, 4, 8 and then 10 s.
+pub func int backoff_ms(tries: int) {
+    mut b = Backoff { wait_ms: 1000 }
+    mut i = 0
+    while i < tries && i < 4 {
+        b.wait_ms = b.wait_ms * 2
+        i = i + 1
+    }
+    return b.wait_ms
+}
+
+// How many rows one step through the history moves.
+pub func int history_rows_step(beyond: int) {
+    s = Step { rows: beyond }
+    return s.rows
+}
+
+// A page of results, never below the first.
+pub func int page_index(asked: int) {
+    p = Page { index: asked }
+    return p.index
+}
+
+// One of the four accounts of the old backend.
+pub func int account_index(asked: int) {
+    a = Account { active: asked }
+    return a.active
+}
+
+test "colors stay in range" {
+    assert lifted_color(100, 50, 0, 200) == 200 * 65536 + 100 * 256
+    assert lifted_color(-5, 0, 0, 200) == 0
+    assert lifted_color(10, 0, 0, 300) == 255 * 65536
+}
+
+test "backoff doubles up to ten seconds" {
+    assert backoff_ms(0) == 1000
+    assert backoff_ms(1) == 2000
+    assert backoff_ms(3) == 8000
+    assert backoff_ms(4) == 10000
+    assert backoff_ms(99) == 10000
+}
+
+test "bounded counts" {
+    assert history_rows_step(40) == 15
+    assert history_rows_step(3) == 3
+    assert page_index(-1) == 0
+    assert account_index(9) == 3
+}

@@ -4,12 +4,13 @@
 import { env, run } from mika
 import { read, write, exists, mkdir } from fs
 import { now_ms } from time
+import { account_index } from limits
 import {
-    wa_begin, wa_poll, wa_close, wa_phase, wa_status, wa_qr_path, wa_send_text, wa_export_session
+    wa_begin, wa_poll, wa_close, wa_phase_now, wa_status_now, wa_qr_file, wa_send_text, wa_export_session
 } from whatsapp
 import {
-    tg_begin, tg_poll, tg_close, tg_status, tg_phase, tg_send_text, tg_qr_path,
-    tg_chat_title, tg_open_chat, tg_thread
+    tg_begin, tg_poll, tg_close, tg_status_now, tg_phase_now, tg_send_text, tg_qr_file,
+    tg_chat_title, tg_open_chat, tg_thread_now
 } from telegram
 
 mut mu_ready = 0
@@ -81,7 +82,9 @@ func String mu_field(obj: &str, key: &str) {
     return after.slice(0, end)
 }
 
-func int mu_count() {
+func int mu_count()
+    ensures { result >= 0 }
+{
     if mu_accounts == "" {
         return 0
     }
@@ -135,10 +138,18 @@ func String mu_id_of(n: int) {
     return mu_part(mu_line(n), 0)
 }
 
+// The account nearest to `index` among `count`.
+func int mu_clamped(index: int, count: int)
+    requires { count > 0 }
+    ghost { last = count - 1 }
+    ensures { result >= 0 && result <= last }
+{
+    if index < 0 { return 0 }
+    if index >= count { return count - 1 }
+    return index
+}
+
 func void mu_activate(index: int) {
-    if index < 0 {
-        index = 0
-    }
     if mu_count() == 0 {
         mu_active = 0
         mu_live = ""
@@ -146,9 +157,7 @@ func void mu_activate(index: int) {
         tg_close()
         return
     }
-    if index >= mu_count() {
-        index = mu_count() - 1
-    }
+    index = mu_clamped(index, mu_count())
     if mu_live != "" && mu_live != mu_id_of(index) {
         wa_close()
         tg_close()
@@ -156,10 +165,10 @@ func void mu_activate(index: int) {
     mu_active = index
     mut kind = mu_kind_of(index)
     mut id = mu_id_of(index)
-    if mu_live == id && kind == "wa" && wa_phase != "idle" && wa_phase != "fail" {
+    if mu_live == id && kind == "wa" && wa_phase_now() != "idle" && wa_phase_now() != "fail" {
         return
     }
-    if mu_live == id && kind == "tg" && tg_phase != "idle" {
+    if mu_live == id && kind == "tg" && tg_phase_now() != "idle" {
         return
     }
     mu_live = id
@@ -197,29 +206,29 @@ func String mu_status() {
     }
     mut kind = mu_kind_of(mu_active)
     if kind == "wa" {
-        if wa_phase == "qr" {
+        if wa_phase_now() == "qr" {
             return "Aguardando leitura"
         }
-        if wa_phase == "linked" {
+        if wa_phase_now() == "linked" {
             return "Conectado"
         }
-        if wa_phase == "fail" {
-            return wa_status
+        if wa_phase_now() == "fail" {
+            return wa_status_now()
         }
         return "Conectando"
     }
     if kind == "tg" {
-        if tg_phase == "setup" {
-            return tg_status
+        if tg_phase_now() == "setup" {
+            return tg_status_now()
         }
-        if tg_phase == "qr" {
+        if tg_phase_now() == "qr" {
             return "Aguardando leitura"
         }
-        if tg_phase == "linked" {
+        if tg_phase_now() == "linked" {
             return "Conectado"
         }
-        if tg_phase == "fail" {
-            return tg_status
+        if tg_phase_now() == "fail" {
+            return tg_status_now()
         }
         return "Conectando"
     }
@@ -227,11 +236,11 @@ func String mu_status() {
 }
 
 func String mu_qr() {
-    if mu_kind_of(mu_active) == "wa" && wa_phase == "qr" {
-        return wa_qr_path
+    if mu_kind_of(mu_active) == "wa" && wa_phase_now() == "qr" {
+        return wa_qr_file()
     }
-    if mu_kind_of(mu_active) == "tg" && tg_phase == "qr" {
-        return tg_qr_path
+    if mu_kind_of(mu_active) == "tg" && tg_phase_now() == "qr" {
+        return tg_qr_file()
     }
     return ""
 }
@@ -249,28 +258,28 @@ func String mu_conn() {
     }
     mut kind = mu_kind_of(mu_active)
     if kind == "wa" {
-        if wa_phase == "linked" {
+        if wa_phase_now() == "linked" {
             return "Conectado"
         }
-        if wa_phase == "qr" {
+        if wa_phase_now() == "qr" {
             return "Aguardando QR"
         }
-        if wa_phase == "fail" {
+        if wa_phase_now() == "fail" {
             return "Falha"
         }
         return "Conectando"
     }
     if kind == "tg" {
-        if tg_phase == "linked" {
+        if tg_phase_now() == "linked" {
             return "Conectado"
         }
-        if tg_phase == "qr" {
+        if tg_phase_now() == "qr" {
             return "Aguardando QR"
         }
-        if tg_phase == "setup" {
+        if tg_phase_now() == "setup" {
             return "Faltam credenciais"
         }
-        if tg_phase == "fail" {
+        if tg_phase_now() == "fail" {
             return "Falha"
         }
         return "Conectando"
@@ -285,9 +294,9 @@ func String mu_thread() {
     if mu_count() == 0 {
         return "Nenhuma conversa aberta."
     }
-    if mu_kind_of(mu_active) == "tg" && tg_phase == "linked" {
-        if mu_open >= 0 && tg_thread != "" {
-            return tg_thread
+    if mu_kind_of(mu_active) == "tg" && tg_phase_now() == "linked" {
+        if mu_open >= 0 && tg_thread_now() != "" {
+            return tg_thread_now()
         }
         return "Escolha uma conversa."
     }
@@ -298,7 +307,7 @@ func String mu_thread() {
 }
 
 func String mu_chat(n: int) {
-    if mu_kind_of(mu_active) == "tg" && tg_phase == "linked" {
+    if mu_kind_of(mu_active) == "tg" && tg_phase_now() == "linked" {
         return tg_chat_title(n)
     }
     return ""
@@ -321,7 +330,9 @@ func String mu_trim(s: &str) {
     return s.trim()
 }
 
-func int mu_probe_input(kind: &str) {
+func int mu_probe_input(kind: &str)
+    ensures { result == 0 || result == 1 }
+{
     if kind == "alsa" {
         if exists("/dev/snd") {
             return 1
@@ -366,7 +377,9 @@ func void mu_rec_start() {
     mu_rec_label = "Gravando"
 }
 
-func int mu_rec_alive() {
+func int mu_rec_alive()
+    ensures { result == 0 || result == 1 }
+{
     if mu_rec_pid == "" {
         return 0
     }
@@ -377,7 +390,9 @@ func int mu_rec_alive() {
     return 0
 }
 
-func int mu_digit(ch: &str) {
+func int mu_digit(ch: &str)
+    ensures { result >= -1 && result <= 9 }
+{
     if ch == "0" { return 0 }
     if ch == "1" { return 1 }
     if ch == "2" { return 2 }
@@ -391,7 +406,9 @@ func int mu_digit(ch: &str) {
     return -1
 }
 
-func int mu_voice_bytes() {
+func int mu_voice_bytes()
+    ensures { result >= 0 }
+{
     mut path = mu_dir + "/voice.wav"
     if exists(path) == false {
         return 0
@@ -418,13 +435,13 @@ func String mu_send_voice() {
     }
     mut kind = mu_kind_of(mu_active)
     if kind == "wa" {
-        if wa_phase != "linked" {
+        if wa_phase_now() != "linked" {
             return "Áudio não enviado: a conta não está conectada."
         }
         return "Áudio não enviado: a conta não aceitou a mensagem de voz."
     }
     if kind == "tg" {
-        if tg_phase != "linked" {
+        if tg_phase_now() != "linked" {
             return "Áudio não enviado: a conta não está conectada."
         }
         return "Áudio não enviado: a conta não aceitou a mensagem de voz."
@@ -527,7 +544,7 @@ func String mu_patch() {
     return body
 }
 
-func String gui_seed() {
+pub func String gui_seed() {
     mu_load()
     if mu_count() > 0 {
         mu_activate(0)
@@ -536,11 +553,11 @@ func String gui_seed() {
     return mu_last
 }
 
-func String gui_watch() {
+pub func String gui_watch() {
     return "active,add_wa,add_tg,send_n,open_chat,rec_n,ack_n"
 }
 
-func String gui_on(event: &str, state_json: &str) {
+pub func String gui_on(event: &str, state_json: &str) {
     if mu_ready == 0 {
         mu_load()
     }
@@ -549,25 +566,16 @@ func String gui_on(event: &str, state_json: &str) {
     } else if event == "add_tg" {
         mu_add("tg")
     } else if event == "active" {
-        mut raw = mu_field(state_json, "active")
+        raw = mu_field(state_json, "active")
         mut idx = 0
-        if raw == "1" {
-            idx = 1
-        } else if raw == "2" {
-            idx = 2
-        } else if raw == "3" {
-            idx = 3
-        }
-        mu_activate(idx)
+        if raw.len() == 1 { idx = mu_digit(raw) }
+        if idx < 0 || idx > 3 { idx = 0 }
+        mu_activate(account_index(idx))
     } else if event == "open_chat" {
-        mut raw = mu_field(state_json, "open_chat")
+        raw = mu_field(state_json, "open_chat")
         mut idx = -1
-        if raw == "0" { idx = 0 }
-        if raw == "1" { idx = 1 }
-        if raw == "2" { idx = 2 }
-        if raw == "3" { idx = 3 }
-        if raw == "4" { idx = 4 }
-        if idx >= 0 && mu_kind_of(mu_active) == "tg" && tg_phase == "linked" {
+        if raw.len() == 1 { idx = mu_digit(raw) }
+        if idx >= 0 && idx <= 4 && mu_kind_of(mu_active) == "tg" && tg_phase_now() == "linked" {
             mu_open = idx
             tg_open_chat(idx)
             mu_send_note = ""
@@ -599,14 +607,14 @@ func String gui_on(event: &str, state_json: &str) {
     return mu_last
 }
 
-func String gui_poll(state_json: &str) {
+pub func String gui_poll(state_json: &str) {
     if mu_ready == 0 {
         mu_load()
     }
     wa_poll()
     tg_poll()
     mu_rec_tick()
-    if wa_phase == "linked" {
+    if wa_phase_now() == "linked" {
         mut saved_session = write(mu_dir + "/session-" + mu_live + ".txt", wa_export_session())
     }
     mut patch = mu_patch()

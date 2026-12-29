@@ -13,8 +13,22 @@ import { Command } from @process
 import { HttpRequest } from @http
 import { outbox_line, outbox_said, outbox_upload, outbox_read_upload, outbox_uploaded, outbox_upload_failed, outbox_show } from outbox
 
+const TINY_MAX: int = 12000
+const PASS_TRIES: int = 150
+
+// Width, height and whole seconds of a film or sound.
+struct Facts {
+    wide: int,
+    high: int,
+    secs: int,
+    invariant { wide >= 0 && high >= 0 && secs >= 0 }
+}
+
 // Base64 with the alphabet of addresses and without "=".
-func Vec<int> b64_url(v: &Vec<int>) {
+func Vec<int> b64_url(v: &Vec<int>)
+    ghost { most = (v.len() + 2) / 3 * 4 }
+    ensures { result.len() <= most }
+{
     c = part(v, 0, v.len())
     a = Buffer::from_bytes(c)
     b = Binary::base64_encode(a)
@@ -25,10 +39,13 @@ func Vec<int> b64_url(v: &Vec<int>) {
     out.truncate(0)
     mut i = 0
     while i < raw.len() {
-        if raw[i] == 43 { out.push(45) } else {
-            if raw[i] == 47 { out.push(95) } else {
-                if raw[i] != 61 { out.push(raw[i]) }
-            }
+        c1 = raw[i]
+        if c1 == 43 {
+            out.push(45)
+        } else if c1 == 47 {
+            out.push(95)
+        } else if c1 != 61 {
+            out.push(c1)
         }
         i = i + 1
     }
@@ -62,8 +79,7 @@ func Vec<int> json_text(all: &Vec<int>, name: str)
     ensures { result.len() <= all.len() }
 {
     want = text_bytes("\"" + name + "\":\"")
-    mut out = [0]
-    out.truncate(0)
+    mut out = text_bytes("")
     mut at = 0
     while at + want.len() < all.len() {
         mut hit = true
@@ -76,6 +92,7 @@ func Vec<int> json_text(all: &Vec<int>, name: str)
             i = at + want.len()
             while i < all.len() && all[i] != 34 {
                 if all[i] == 92 { i = i + 1 }
+                if i >= all.len() { break }
                 out.push(all[i])
                 i = i + 1
             }
@@ -92,7 +109,7 @@ func Vec<int> json_text(all: &Vec<int>, name: str)
 func Vec<int> upload_pass(dir: str) {
     path = dir + "/wa-media.txt"
     mut tries = 0
-    while tries < 150 {
+    while tries < PASS_TRIES {
         all = read_file(path)
         since = split_at(&all, 0, 10)
         good = split_at(&all, 2, 10)
@@ -118,38 +135,40 @@ func str mime_of(name: &Vec<int>) {
         i = i + 1
     }
     t = as_text(&low)
-    if t == "pdf" { return "application/pdf" }
-    if t == "txt" { return "text/plain" }
-    if t == "csv" { return "text/csv" }
-    if t == "zip" { return "application/zip" }
-    if t == "rar" { return "application/vnd.rar" }
-    if t == "7z" { return "application/x-7z-compressed" }
-    if t == "doc" { return "application/msword" }
-    if t == "docx" { return "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }
-    if t == "xls" { return "application/vnd.ms-excel" }
-    if t == "xlsx" { return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
-    if t == "ppt" { return "application/vnd.ms-powerpoint" }
-    if t == "pptx" { return "application/vnd.openxmlformats-officedocument.presentationml.presentation" }
-    if t == "gif" { return "image/gif" }
-    if t == "jpg" || t == "jpeg" { return "image/jpeg" }
-    if t == "png" { return "image/png" }
-    if t == "webp" { return "image/webp" }
-    if t == "mov" { return "video/quicktime" }
-    if t == "mkv" { return "video/x-matroska" }
-    if t == "webm" { return "video/webm" }
-    if t == "wav" { return "audio/wav" }
-    if t == "mp3" { return "audio/mpeg" }
-    if t == "m4a" { return "audio/mp4" }
-    if t == "aac" { return "audio/aac" }
-    if t == "ogg" || t == "opus" { return "audio/ogg; codecs=opus" }
-    return "application/octet-stream"
+    return match t {
+        "pdf" => "application/pdf",
+        "txt" => "text/plain",
+        "csv" => "text/csv",
+        "zip" => "application/zip",
+        "rar" => "application/vnd.rar",
+        "7z" => "application/x-7z-compressed",
+        "doc" => "application/msword",
+        "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "xls" => "application/vnd.ms-excel",
+        "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "ppt" => "application/vnd.ms-powerpoint",
+        "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "gif" => "image/gif",
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "mov" => "video/quicktime",
+        "mkv" => "video/x-matroska",
+        "webm" => "video/webm",
+        "wav" => "audio/wav",
+        "mp3" => "audio/mpeg",
+        "m4a" => "audio/mp4",
+        "aac" => "audio/aac",
+        "ogg" | "opus" => "audio/ogg; codecs=opus",
+        _ => "application/octet-stream",
+    }
 }
 
 // Width, height and whole seconds of a film or sound; zeros without ffprobe.
-func Vec<int> film_facts(path: str)
-    ensures { result.len() == 3 }
-{
-    mut out = [0, 0, 0]
+func Facts film_facts(path: str) {
+    mut wide = 0
+    mut high = 0
+    mut secs = 0
     ff = Command::new("ffprobe").arg("-v").arg("error").arg("-show_entries").arg("stream=width,height:format=duration").arg("-of").arg("default=noprint_wrappers=1").arg(path)
     done = ff.output(8000)
     _w = done.wait(8000)
@@ -165,15 +184,15 @@ func Vec<int> film_facts(path: str)
             amount = split_at(&line, 1, 61)
             whole = split_at(&amount, 0, 46)
             v = parse_int(&whole)
-            if what == "width" && v > 0 { out[0] = v }
-            if what == "height" && v > 0 { out[1] = v }
-            if what == "duration" { out[2] = v }
+            if what == "width" && v > 0 { wide = v }
+            if what == "height" && v > 0 { high = v }
+            if what == "duration" { secs = v }
             k = k + 1
         }
     }
     _c = done.close()
     _d = ff.close()
-    return out
+    return Facts { wide: wide, high: high, secs: secs }
 }
 
 // A tiny JPEG shown while the real one loads.
@@ -188,11 +207,10 @@ func Vec<int> tiny(path: str, dir: str)
     if img.save_jpeg(to, 50) == 0 { out = read_file(to) }
     _c = img.close()
     _r = Fs::remove_file(to)
-    if out.len() > 12000 { out.truncate(0) }
+    if out.len() > TINY_MAX { out.truncate(0) }
     return out
 }
 
-// Encrypts, uploads and gives back the finished message; empty when it did not work.
 // Why an upload did not work and how long each part took; never the pass itself.
 func void note(dir: str, words: str) {
     mut line = text_bytes("")
@@ -208,7 +226,9 @@ func str count_text(n: int) {
 }
 
 // Sends the encrypted file once. The answer of the server, empty when it did not take it.
-func Vec<int> post_file(dir: str, url: str, sealed: str) {
+func Vec<int> post_file(dir: str, url: str, sealed: str)
+    ensures { result.len() <= 16384 }
+{
     mut answer = [0]
     answer.truncate(0)
     began = System::monotonic_millis()
@@ -252,6 +272,7 @@ func void keep_own(dir: str, about: &Vec<int>, id: &Vec<int>) {
     _v = Fs::copy(as_text(&path_v), base + ".mp4")
 }
 
+// Encrypts, uploads and gives back the finished message; empty when it did not work.
 func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: str)
     requires { about.len() > 0 }
 {
@@ -303,9 +324,9 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     film = kind == "video" || kind == "gif"
     if film {
         facts = film_facts(source)
-        wide = facts[0]
-        high = facts[1]
-        secs = facts[2]
+        wide = facts.wide
+        high = facts.high
+        secs = facts.secs
         mime = "video/mp4"
         place = "video"
         secret = "WhatsApp Video Keys"
@@ -313,7 +334,7 @@ func Vec<int> uploaded(dir: str, about: &Vec<int>, said: &Vec<int>, host_over: s
     }
     if kind == "audio" {
         facts2 = film_facts(source)
-        secs = facts2[2]
+        secs = facts2.secs
         place = "audio"
         secret = "WhatsApp Audio Keys"
     }
@@ -461,7 +482,8 @@ func void work(dir: str) {
         all = outbox_read_upload(dir, &name)
         about = outbox_line(&all, 3)
         said = outbox_said(&all)
-        message = uploaded(dir, &about, &said, over)
+        mut message = text_bytes("")
+        if about.len() > 0 { message = uploaded(dir, &about, &said, over) }
         if message.len() > 0 {
             h = hex(&message)
             sent_id = outbox_line(&all, 4)
@@ -481,6 +503,7 @@ func void work(dir: str) {
 
 func void main() {
     chunk = Buffer::alloc(65536)
+    defer { chunk.free() }
     mut n = stdin_read_into(chunk)
     while n > 0 {
         piece = chunk.slice(0, n)
@@ -503,5 +526,14 @@ func void main() {
         work(data_dir(second))
         n = stdin_read_into(chunk)
     }
-    chunk.free()
+}
+
+test "types of documents" {
+    a = text_bytes("Report.PDF")
+    b = text_bytes("noext")
+    assert mime_of(&a) == "application/pdf"
+    assert mime_of(&b) == "application/octet-stream"
+    j = text_bytes("{\"url\":\"abc\"}")
+    u = json_text(&j, "url")
+    assert as_text(&u) == "abc"
 }

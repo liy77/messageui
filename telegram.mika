@@ -3,7 +3,7 @@
 
 import { env } from mika
 import { psock_connect, psock_send, psock_recv, psock_close, psock_error } from psock
-import { png } from qr
+import { qr_png } from qr
 import { read, write, exists } from fs
 import { now_ms } from time
 import {
@@ -46,7 +46,17 @@ mut tg_last_rpc = ""
 mut tg_rpc_body = ""
 mut tg_wait_id = ""
 
-func int tg_api_id() {
+pub func String tg_phase_now() { return tg_phase }
+
+pub func String tg_status_now() { return tg_status }
+
+pub func String tg_qr_file() { return tg_qr_path }
+
+pub func String tg_thread_now() { return tg_thread }
+
+func int tg_api_id()
+    ensures { result >= 0 }
+{
     mut id = env("TELEGRAM_API_ID")
     if id == "" {
         id = env("TG_API_ID")
@@ -62,7 +72,9 @@ func String tg_api_hash() {
     return hash
 }
 
-func int tg_digits(s: &str) {
+func int tg_digits(s: &str)
+    ensures { result >= 0 }
+{
     mut n = 0
     mut i = 0
     while i < s.len() {
@@ -108,7 +120,9 @@ func String tg_rev(raw: &str) {
     return out
 }
 
-func int tg_u32le(raw: &str, at: int) {
+func int tg_u32le(raw: &str, at: int)
+    requires { at >= 0 }
+{
     mut b0 = hex_byte(raw, at)
     mut b1 = hex_byte(raw, at + 1)
     mut b2 = hex_byte(raw, at + 2)
@@ -215,7 +229,9 @@ func void tg_close_sock() {
     tg_intro = 0
 }
 
-func int tg_open() {
+func int tg_open()
+    ensures { result == 0 || result == 1 }
+{
     tg_close_sock()
     mut h = psock_connect(tg_host, 443, 8000)
     if h == 0 {
@@ -232,7 +248,9 @@ func int tg_open() {
     return 1
 }
 
-func int tg_send_packet(payload: &str) {
+func int tg_send_packet(payload: &str)
+    ensures { result == 0 || result == 1 }
+{
     mut n = hex_nbytes(payload)
     mut pkt = hex_concat(tg_le32(n), payload)
     mut ok = psock_send(tg_sock, pkt)
@@ -282,7 +300,9 @@ func String tg_recv_packet(timeout: int) {
     return ""
 }
 
-func int tg_send_plain(body: &str) {
+func int tg_send_plain(body: &str)
+    ensures { result == 0 || result == 1 }
+{
     mut msg = "0000000000000000"
     msg = hex_concat(msg, tg_next_id())
     msg = hex_concat(msg, tg_le32(hex_nbytes(body)))
@@ -300,7 +320,10 @@ func String tg_aes_key_iv(x: int) {
 
 mut tg_msg_key_tmp = ""
 
-func int tg_send_encrypted(body: &str, content: int) {
+func int tg_send_encrypted(body: &str, content: int)
+    requires { content == 0 || content == 1 }
+    ensures { result == 0 || result == 1 }
+{
     mut seq = tg_seq * 2
     if content == 1 {
         seq = seq + 1
@@ -691,20 +714,22 @@ func void tg_handle_body(body: &str) {
     }
 }
 
-func int tg_show_token(result: &str) {
-    if hex_nbytes(result) < 8 {
+func int tg_show_token(answer: &str)
+    ensures { result == 0 || result == 1 }
+{
+    if hex_nbytes(answer) < 8 {
         return 0
     }
-    mut ctor = hex_slice(result, 0, 4)
+    mut ctor = hex_slice(answer, 0, 4)
     if ctor == tg_ctor("68e9916") {
         return 0
     }
     if ctor == tg_ctor("629f1980") {
-        mut expires = tg_u32le(result, 4)
-        mut token = tg_read_bytes_at(result, 8)
+        mut expires = tg_u32le(answer, 4)
+        mut token = tg_read_bytes_at(answer, 8)
         mut url = "tg://login?token=${b64url(token)}"
-        mut ok = png(tg_qr_path, url)
-        if ok == false {
+        ok = qr_png(url, tg_qr_path, 8)
+        if ok != 0 {
             tg_fail("não foi possível desenhar o QR do Telegram")
             return 0
         }
@@ -735,7 +760,9 @@ func void tg_save() {
     mut saved = write(tg_session_path, s)
 }
 
-func int tg_load(path: &str) {
+func int tg_load(path: &str)
+    ensures { result == 0 || result == 1 }
+{
     if path == "" || exists(path) == false {
         return 0
     }
@@ -777,7 +804,7 @@ func String tg_line(text: &str, key: &str) {
     return ""
 }
 
-func void tg_begin(qr_path: &str, session_path: &str) {
+pub func void tg_begin(qr_path: &str, session_path: &str) {
     tg_close()
     tg_qr_path = qr_path
     tg_session_path = session_path
@@ -853,7 +880,7 @@ func void tg_migrate(result: &str) {
     }
 }
 
-func void tg_poll() {
+pub func void tg_poll() {
     if tg_phase != "qr" && tg_phase != "linked" {
         return
     }
@@ -876,7 +903,7 @@ func void tg_poll() {
     }
 }
 
-func void tg_close() {
+pub func void tg_close() {
     tg_close_sock()
     if tg_phase != "fail" && tg_phase != "setup" {
         tg_phase = "idle"
@@ -961,7 +988,9 @@ func void tg_add_chat(line: &str) {
     }
 }
 
-func int tg_flag(flags: int, bit: int) {
+func int tg_flag(flags: int, bit: int)
+    requires { bit >= 0 && bit < 32 }
+{
     mut div = 1
     mut i = 0
     while i < bit {
@@ -1043,7 +1072,7 @@ func String tg_chat_line(n: int) {
     return lines[n]
 }
 
-func String tg_chat_title(n: int) {
+pub func String tg_chat_title(n: int) {
     mut line = tg_chat_line(n)
     if line == "" {
         return ""
@@ -1055,7 +1084,9 @@ func String tg_chat_title(n: int) {
     return bits[3]
 }
 
-func void tg_open_chat(n: int) {
+pub func void tg_open_chat(n: int)
+    requires { n >= 0 }
+{
     mut line = tg_chat_line(n)
     if line == "" {
         tg_thread = ""
@@ -1119,7 +1150,11 @@ func String tg_collect_messages(result: &str) {
     return out
 }
 
-func int tg_skip_peer(body: &str, at: int) {
+func int tg_skip_peer(body: &str, at: int)
+    requires { at >= 0 }
+    ghost { least = at + 4 }
+    ensures { result == least || result == at + 12 }
+{
     mut ctor = hex_slice(body, at, at + 4)
     if ctor == tg_ctor("59511722") || ctor == tg_ctor("36c6019a") || ctor == tg_ctor("a2a5371e") {
         return at + 12
@@ -1148,7 +1183,7 @@ func String tg_next_string(body: &str, at: int, limit: int) {
     return ""
 }
 
-func String tg_send_text(chat: &str, text: &str) {
+pub func String tg_send_text(chat: &str, text: &str) {
     if tg_phase != "linked" {
         return "não enviado: Telegram não está conectado"
     }

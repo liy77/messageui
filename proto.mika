@@ -171,3 +171,16 @@ pub func void pb_put(out: &mut Vec<int>, field: int, data: &Vec<int>)
 {
     if data.len() > 0 { pb_bytes(out, field, data) }
 }
+
+test "protobuf fields come back" {
+    mut m = []
+    body = [1, 2, 3]
+    pb_bytes(&mut m, 2, &body)
+    pb_var(&mut m, 3, 300)
+    got = pb_find(&m, 2)
+    assert got.len() == 3 && got[2] == 3
+    assert pb_find_var(&m, 3) == 300
+    assert pb_find_var(&m, 4) == -1
+    f = pb_next(&m, 0, m.len())
+    assert f.len() == 5 && f[0] == 2 && f[1] == 2
+}

@@ -1,59 +1,67 @@
 // Filters the chat list by the sidebar search. Prints SET wfN / afN (1 visible)
 // and search_miss. Empty query shows every row.
-import { env_bytes } from bytes
-import { Buffer } from @buffer
+import { env_bytes, numbered, text_bytes, as_text } from bytes
+
+const ROWS: int = 30
 
 func void say(name: &str, value: &str) {
     println("SET " + name + " " + value)
 }
 
-func void fold_byte(out: &mut Vec<int>, c: int) {
-    if c >= 65 && c <= 90 { out.push(c + 32) } else { out.push(c) }
+// The plain letter for the second byte of an accented one, or 0.
+func int accent_base(d: int)
+    ensures { result == 0 || result >= 97 && result <= 122 }
+{
+    return match d {
+        128..=131 | 160..=163 => 97,
+        135 | 167 => 99,
+        136..=138 | 168..=170 => 101,
+        141 | 173 => 105,
+        147..=149 | 179..=181 => 111,
+        154 | 156 | 186 | 188 => 117,
+        _ => 0,
+    }
 }
 
 // Lowercase ASCII and the common Portuguese accents, so "joao" finds "João".
-func Vec<int> fold(text: &Vec<int>) {
+func Vec<int> fold(text: &Vec<int>)
+    ensures { result.len() <= text.len() }
+{
     mut out = []
     mut i = 0
     while i < text.len() {
         c = text[i]
         if c == 195 && i + 1 < text.len() {
             d = text[i + 1]
-            mut base = 0
-            if d == 160 || d == 161 || d == 162 || d == 163 || d == 128 || d == 129 || d == 130 || d == 131 { base = 97 }
-            if d == 167 || d == 135 { base = 99 }
-            if d == 168 || d == 169 || d == 170 || d == 136 || d == 137 || d == 138 { base = 101 }
-            if d == 173 || d == 141 { base = 105 }
-            if d == 179 || d == 180 || d == 181 || d == 147 || d == 148 || d == 149 { base = 111 }
-            if d == 186 || d == 188 || d == 154 || d == 156 { base = 117 }
+            base = accent_base(d)
             if base != 0 { out.push(base) } else { out.push(c); out.push(d) }
             i = i + 2
         } else {
-            fold_byte(&mut out, c)
+            if c >= 65 && c <= 90 { out.push(c + 32) } else { out.push(c) }
             i = i + 1
         }
     }
     return out
 }
 
-func bool contains(hay: &Vec<int>, needle: &Vec<int>) {
+func bool contains(hay: &Vec<int>, needle: &Vec<int>)
+    ensures { !result || needle.len() <= hay.len() }
+{
     if needle.len() == 0 { return true }
     if hay.len() < needle.len() { return false }
     mut i = 0
     while i + needle.len() <= hay.len() {
-        mut ok = true
         mut k = 0
-        while k < needle.len() {
-            if hay[i + k] != needle[k] { ok = false }
-            k = k + 1
-        }
-        if ok { return true }
+        while k < needle.len() && hay[i + k] == needle[k] { k = k + 1 }
+        if k == needle.len() { return true }
         i = i + 1
     }
     return false
 }
 
-func bool row_hit(query: &Vec<int>, name: &Vec<int>, phone: &Vec<int>) {
+func bool row_hit(query: &Vec<int>, name: &Vec<int>, phone: &Vec<int>)
+    ensures { query.len() > 0 || result }
+{
     if query.len() == 0 { return true }
     folded_name = fold(name)
     if contains(&folded_name, query) { return true }
@@ -61,69 +69,19 @@ func bool row_hit(query: &Vec<int>, name: &Vec<int>, phone: &Vec<int>) {
     return contains(&folded_phone, query)
 }
 
-func void flag(prefix: &str, k: int, on: bool) {
-    mut name = []
-    mut i = 0
-    while i < prefix.byte_len() {
-        name.push(prefix.byte_at(i))
-        i = i + 1
-    }
-    if k >= 10 { name.push(48 + k / 10) }
-    name.push(48 + k % 10)
-    b = Buffer::alloc(8)
-    // say() needs a string; build the flag name as text through the same bytes the host expects.
-    mut label = ""
-    if prefix.byte_at(0) == 119 { label = "wf" } else { label = "af" }
-    if k >= 10 {
-        if k / 10 == 1 { label = label + "1" }
-        if k / 10 == 2 { label = label + "2" }
-        if k / 10 == 3 { label = label + "3" }
-    }
-    if k % 10 == 0 { label = label + "0" }
-    if k % 10 == 1 { label = label + "1" }
-    if k % 10 == 2 { label = label + "2" }
-    if k % 10 == 3 { label = label + "3" }
-    if k % 10 == 4 { label = label + "4" }
-    if k % 10 == 5 { label = label + "5" }
-    if k % 10 == 6 { label = label + "6" }
-    if k % 10 == 7 { label = label + "7" }
-    if k % 10 == 8 { label = label + "8" }
-    if k % 10 == 9 { label = label + "9" }
+// Shows or hides row `k` of one list; 1 when a chat there matches.
+func int filter_row(query: &Vec<int>, names: str, phones: str, flags: str, k: int)
+    requires { k >= 1 && k <= 30 }
+    ensures { result == 0 || result == 1 }
+{
+    name = env_bytes(numbered(names, k))
+    phone = env_bytes(numbered(phones, k))
+    mut on = row_hit(query, &name, &phone)
+    if name.len() == 0 && query.len() > 0 { on = false }
+    label = numbered(flags, k)
     if on { say(label, "1") } else { say(label, "0") }
-    b.free()
-    if name.len() < 0 { println("") }
-}
-
-func Vec<int> slot_name(prefix: &str, k: int) {
-    mut out = []
-    mut i = 0
-    while i < prefix.byte_len() {
-        out.push(prefix.byte_at(i))
-        i = i + 1
-    }
-    if k >= 10 { out.push(48 + k / 10) }
-    out.push(48 + k % 10)
-    return out
-}
-
-func str slot_text(prefix: &str, k: int) {
-    mut label = prefix
-    if k >= 10 {
-        if k / 10 == 1 { label = label + "1" }
-        if k / 10 == 2 { label = label + "2" }
-        if k / 10 == 3 { label = label + "3" }
-    }
-    if k % 10 == 0 { label = label + "0" }
-    if k % 10 == 1 { label = label + "1" }
-    if k % 10 == 2 { label = label + "2" }
-    if k % 10 == 3 { label = label + "3" }
-    if k % 10 == 4 { label = label + "4" }
-    if k % 10 == 5 { label = label + "5" }
-    if k % 10 == 6 { label = label + "6" }
-    if k % 10 == 7 { label = label + "7" }
-    if k % 10 == 8 { label = label + "8" }
-    if k % 10 == 9 { label = label + "9" }
-    return label
+    if on && name.len() > 0 { return 1 }
+    return 0
 }
 
 func void main() {
@@ -131,20 +89,25 @@ func void main() {
     query = fold(&raw_q)
     mut hits = 0
     mut k = 1
-    while k <= 30 {
-        name = env_bytes("MUI_" + slot_text("WC", k))
-        phone = env_bytes("MUI_" + slot_text("WI", k))
-        mut on = row_hit(&query, &name, &phone)
-        if name.len() == 0 && query.len() > 0 { on = false }
-        flag("wf", k, on)
-        if on && name.len() > 0 { hits = hits + 1 }
-        an = env_bytes("MUI_" + slot_text("AC", k))
-        ap = env_bytes("MUI_" + slot_text("AI", k))
-        mut aon = row_hit(&query, &an, &ap)
-        if an.len() == 0 && query.len() > 0 { aon = false }
-        flag("af", k, aon)
-        if aon && an.len() > 0 { hits = hits + 1 }
+    while k <= ROWS {
+        hits = hits + filter_row(&query, "MUI_WC", "MUI_WI", "wf", k)
+        hits = hits + filter_row(&query, "MUI_AC", "MUI_AI", "af", k)
         k = k + 1
     }
     if query.len() > 0 && hits == 0 { say("search_miss", "1") } else { say("search_miss", "0") }
+}
+
+test "accents and case fold away" {
+    v = text_bytes("João ÇÉ")
+    f = fold(&v)
+    assert as_text(&f) == "joao ce"
+}
+
+test "a query finds part of a name" {
+    q = text_bytes("oa")
+    n = text_bytes("João")
+    none = text_bytes("")
+    assert row_hit(&q, &n, &none)
+    assert !row_hit(&q, &none, &none)
+    assert row_hit(&none, &none, &none)
 }

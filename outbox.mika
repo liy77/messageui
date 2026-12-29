@@ -9,13 +9,41 @@ import { Buffer } from @buffer
 import { Crypto, Binary } from @data
 import { Fs } from @io
 
+// "000001.txt" and its line end.
+const ENTRY: int = 11
+const NUMBER: int = 6
+const HEADER_LINES: int = 5
+const SHOWN: int = 6
+
+enum Stage { Waiting, Upload, Failed }
+
+func str stage_tail(s: Stage) {
+    return match s {
+        Stage::Waiting => ".txt",
+        Stage::Upload => ".upl",
+        Stage::Failed => ".bad",
+    }
+}
+
+// The stage a file name tells by its last letter.
+func Stage stage_of(last: int) {
+    if last == 116 { return Stage::Waiting }
+    if last == 108 { return Stage::Upload }
+    return Stage::Failed
+}
+
+func bool is_stage(last: int, want: Stage) {
+    here = stage_of(last)
+    return stage_tail(here) == stage_tail(want)
+}
+
 // The text of a queued message: all after its fifth line.
 func Vec<int> ob_said(all: &Vec<int>)
     ensures { result.len() <= all.len() }
 {
     mut at = 0
     mut line = 0
-    while at < all.len() && line < 5 {
+    while at < all.len() && line < HEADER_LINES {
         if all[at] == 10 { line = line + 1 }
         at = at + 1
     }
@@ -24,11 +52,14 @@ func Vec<int> ob_said(all: &Vec<int>)
 
 pub func Vec<int> outbox_line(all: &Vec<int>, k: int)
     requires { k >= 0 && k < 5 }
+    ensures { result.len() <= all.len() }
 {
     return line_at(all, k)
 }
 
-pub func Vec<int> outbox_said(all: &Vec<int>) {
+pub func Vec<int> outbox_said(all: &Vec<int>)
+    ensures { result.len() <= all.len() }
+{
     return ob_said(all)
 }
 
@@ -45,6 +76,7 @@ func Vec<int> ob_names(dir: &str)
     mut out = [0]
     out.truncate(0)
     room = Buffer::alloc(16384)
+    defer { room.free() }
     n = Fs::list_into(dir + "/out", room)
     if n > 0 {
         piece = room.slice(0, n)
@@ -64,34 +96,34 @@ func Vec<int> ob_names(dir: &str)
             i = i + 1
         }
     }
-    room.free()
     return out
+}
+
+// The oldest message in `want`: its six-digit number, or empty.
+func Vec<int> ob_first(dir: str, want: Stage)
+    ensures { result.len() == 0 || result.len() == 6 }
+{
+    names = ob_names(dir)
+    mut at = 0
+    while at < names.len() {
+        if is_stage(names[at + 9], want) { return part(&names, at, at + NUMBER) }
+        at = at + ENTRY
+    }
+    return part(&names, 0, 0)
 }
 
 // The oldest message that waits to be sent: its six-digit number, or empty.
 pub func Vec<int> outbox_next(dir: str)
     ensures { result.len() == 0 || result.len() == 6 }
 {
-    names = ob_names(dir)
-    mut at = 0
-    while at < names.len() {
-        if names[at + 9] == 116 { return part(&names, at, at + 6) }
-        at = at + 11
-    }
-    return part(&names, 0, 0)
+    return ob_first(dir, Stage::Waiting)
 }
 
 // The oldest one with a file to upload, or empty.
 pub func Vec<int> outbox_upload(dir: str)
     ensures { result.len() == 0 || result.len() == 6 }
 {
-    names = ob_names(dir)
-    mut at = 0
-    while at < names.len() {
-        if names[at + 9] == 108 { return part(&names, at, at + 6) }
-        at = at + 11
-    }
-    return part(&names, 0, 0)
+    return ob_first(dir, Stage::Upload)
 }
 
 pub func Vec<int> outbox_read(dir: str, name: &Vec<int>)
@@ -131,12 +163,12 @@ pub func void outbox_upload_failed(dir: str, name: &Vec<int>)
 }
 
 // Where a queued message is kept until it may leave.
-func str ob_stage(act: &Vec<int>, about: &Vec<int>) {
+func Stage ob_stage(act: &Vec<int>, about: &Vec<int>) {
     file_act = text_bytes("file")
-    if same(act, &file_act) == 0 { return ".txt" }
+    if same(act, &file_act) == 0 { return Stage::Waiting }
     done = tab_field(about, 4)
-    if done.len() > 0 { return ".txt" }
-    return ".upl"
+    if done.len() > 0 { return Stage::Waiting }
+    return Stage::Upload
 }
 
 // It is in the conversation now.
@@ -171,8 +203,8 @@ pub func void outbox_again(dir: str, name: &Vec<int>)
     about = line_at(&all, 3)
     id = line_at(&all, 4)
     said = ob_said(&all)
-    tail = ob_stage(&act, &about)
-    ob_store(dir, name, tail, &chat, &act, &about, &id, &said)
+    stage = ob_stage(&act, &about)
+    ob_store(dir, name, stage_tail(stage), &chat, &act, &about, &id, &said)
     _r = Fs::remove_file(bad)
 }
 
@@ -224,8 +256,8 @@ pub func void outbox_add(dir: str, chat: &Vec<int>, act: &Vec<int>, about: &Vec<
     _m = Fs::mkdir(dir + "/out", true)
     names = ob_names(dir)
     mut last = 0
-    if names.len() >= 11 {
-        old = part(&names, names.len() - 11, names.len() - 5)
+    if names.len() >= ENTRY {
+        old = part(&names, names.len() - ENTRY, names.len() - ENTRY + NUMBER)
         last = parse_int(&old)
     }
     mut name = [0]
@@ -236,8 +268,8 @@ pub func void outbox_add(dir: str, chat: &Vec<int>, act: &Vec<int>, about: &Vec<
         size = size / 10
     }
     id = ob_id()
-    tail = ob_stage(act, about)
-    ob_store(dir, &name, tail, chat, act, about, &id, said)
+    stage = ob_stage(act, about)
+    ob_store(dir, &name, stage_tail(stage), chat, act, about, &id, said)
 }
 
 func void ob_say(name: str, k: int, v: &Vec<int>)
@@ -254,6 +286,15 @@ func void ob_say(name: str, k: int, v: &Vec<int>)
         i = i + 1
     }
     println(as_text(&line))
+}
+
+// Brasília time (UTC-3), HH:MM.
+func Vec<int> ob_clock(secs: int)
+    requires { secs >= 0 }
+    ensures { result.len() == 5 }
+{
+    day = (secs + 75600) % 86400
+    return [48 + day / 36000, 48 + day / 3600 % 10, 58, 48 + day % 3600 / 600, 48 + day % 3600 / 60 % 10]
 }
 
 // The bubbles under the conversation, for what is still on its way to `chat` (the last six):
@@ -277,10 +318,10 @@ pub func void outbox_show(dir: str, chat: &Vec<int>) {
             append(&mut mine, &one)
             mine.push(10)
         }
-        at = at + 11
+        at = at + ENTRY
     }
     mut from = 0
-    if mine.len() > 66 { from = mine.len() - 66 }
+    if mine.len() > SHOWN * ENTRY { from = mine.len() - SHOWN * ENTRY }
     mut k = 0
     while from < mine.len() {
         k = k + 1
@@ -303,16 +344,9 @@ pub func void outbox_show(dir: str, chat: &Vec<int>) {
             shown = tab_field(&about, 4)
         }
         when = line_at(&all, 1)
-        // Brasília time (UTC-3), HH:MM.
-        day = (parse_int(&when) + 75600) % 86400
-        mut clock = text_bytes("")
-        clock.push(48 + day / 36000)
-        clock.push(48 + day / 3600 % 10)
-        clock.push(58)
-        clock.push(48 + day % 3600 / 600)
-        clock.push(48 + day % 3600 / 60 % 10)
+        clock = ob_clock(parse_int(&when))
         mut state = text_bytes("0")
-        if one[9] == 100 { state = text_bytes("1") }
+        if is_stage(one[9], Stage::Failed) { state = text_bytes("1") }
         number = part(&one, 0, 6)
         ob_say("ot", k, &said)
         ob_say("oh", k, &clock)
@@ -320,10 +354,19 @@ pub func void outbox_show(dir: str, chat: &Vec<int>) {
         ob_say("oi", k, &number)
         ob_say("op", k, &shown)
         ob_say("od", k, &label)
-        from = from + 11
+        from = from + ENTRY
     }
     mut count = text_bytes("SET o_n ")
     num(&mut count, k)
     println(as_text(&count))
 }
 
+test "queued messages keep their stage" {
+    file_act = text_bytes("file")
+    about = text_bytes("image\tp\tn\t")
+    s = ob_stage(&file_act, &about)
+    assert stage_tail(s) == ".upl"
+    assert is_stage(100, Stage::Failed)
+    c = ob_clock(10800 + 3600 * 9 + 60 * 5)
+    assert as_text(&c) == "09:05"
+}

@@ -3,16 +3,25 @@ import { env_bytes, append_text, num, parse_int, text_bytes, data_dir } from byt
 import { history_index } from history
 import { System } from @system
 
-func main() {
-    slot_v = env_bytes("MUI_WA_SLOT")
-    slot = parse_int(&slot_v)
+const LAUNCH_WAIT_MS: int = 20000
+
+func Vec<int> slot_dir(slot: int)
+    requires { slot >= 0 }
+    ensures { result.len() > 0 }
+{
     mut dir = text_bytes(data_dir(false))
     if slot > 0 {
         append_text(&mut dir, "/wa")
         num(&mut dir, slot)
     }
+    return dir
+}
+
+func main() {
+    slot_v = env_bytes("MUI_WA_SLOT")
+    dir = slot_dir(parse_int(&slot_v))
     signal = env_bytes("MUI_SIGNAL")
     // At launch the chats go first.
-    if signal.len() > 0 { _w = System::sleep_millis(20000) }
+    if signal.len() > 0 { _w = System::sleep_millis(LAUNCH_WAIT_MS) }
     history_index(&dir)
 }
