@@ -1,7 +1,7 @@
 // The last picture of each chat, so opening it again shows its messages at once. What the
 // history says now replaces it a moment later.
 //
-// One file per chat, <dir>/wa-v-<chat in hex>.bin: the lines for the interface, a zero byte,
+// One file per chat, <dir>/wa-v3-<chat in hex>.bin: the lines for the interface, a zero byte,
 // what the right-click menu acts on, a zero byte, and where each reply points.
 import { text_bytes, append, append_text, part, hex, buf, as_text, read_file } from bytes
 import { Fs } from @io
@@ -16,7 +16,7 @@ func Vec<int> view_path(dir: &Vec<int>, chat: &Vec<int>)
     ensures { result.len() > dir.len() }
 {
     mut path = part(dir, 0, dir.len())
-    append_text(&mut path, "/wa-v-")
+    append_text(&mut path, "/wa-v3-")
     name = hex(chat)
     append(&mut path, &name)
     append_text(&mut path, ".bin")

@@ -31,14 +31,14 @@ The interface of the app is in Portuguese.
 | **Chat menu** | Archive, mute, pin, mark as unread, favorites and lists |
 | **Window** | Single instance, notification area icon, Windows notifications, themes, wallpaper and accessibility (font size, transparency, motion) |
 
-**Telegram** signs in with a QR code (MTProto 2.0) and shows your chats.
+**Telegram** uses TDLib for QR sign-in and two-step verification. Search loaded chats, browse history, send text and documents, and save supported attachments. Conversations show recent activity first. Each chat opens at the bottom with the newest messages. Scroll up to read older history. WhatsApp keeps pinned chats together.
 
 ### Still missing
 
 - Recording audio.
 - Answering calls on the computer: for now, only on the phone.
 - Lottie stickers are shown still.
-- Telegram accounts with two-step verification.
+- Telegram secret chats, calls, inline media playback and sending voice recordings.
 
 ## Running it
 
@@ -62,10 +62,10 @@ The native host refuses an `app.bundle` next to the interface.
 ### As a program
 
 ```sh
-mikasa build --backend native messageui.mika -o MessageUI.exe
+./build-messageui.ps1
 ```
 
-This makes `MessageUI.exe`, with its icon, and the `runtime` folder with the background programs already compiled. Keep both beside `assets`; the person who runs it needs neither Mikasa nor Mocida, only `ffmpeg`. `mikasa-rt.exe` and `mui-native.exe` have to be beside `mikasa.exe` when building, or name the host in `MUI_NATIVE_BIN`.
+This requires `uv` to package TDLib and the Telegram worker. It creates `dist/integrated/MessageUI.exe`, with its icon, and the `runtime` folder with the background programs already compiled. Keep both beside `assets`; the person who runs it needs neither Mikasa nor Mocida, only `ffmpeg`. `mikasa-rt.exe` and `mui-native.exe` have to be beside `mikasa.exe` when building, or name the host in `MUI_NATIVE_BIN`.
 
 The X sends the window to the tray, where the app goes on receiving messages. Opening it again brings that window back.
 
@@ -99,7 +99,9 @@ TELEGRAM_API_ID=123456
 TELEGRAM_API_HASH=0123456789abcdef0123456789abcdef
 ```
 
-Environment variables with the same names also work.
+Environment variables with the same names also work. Open Telegram and scan the QR from the Devices section on your phone. If prompted, enter your two-step password in the local dialog. TDLib stores its session in `.data/tdlib`. A session from the old QR worker requires pairing again. Keep this directory and your credentials private.
+
+For source runs, build once and copy `dist/integrated/runtime/telegram` to `runtime/telegram`. Run `python -B test_message_order.py` and `python -B test_telegram.py` for offline checks without personal data.
 
 ### GIPHY
 
@@ -122,7 +124,7 @@ Sessions, keys, history and media stay on this computer only, in `.data/` (the s
 | `media_up.mika` | Encrypts attached files and uploads them |
 | `giphy.mika`, `json_bytes.mika` | GIF search, and the JSON reader it uses |
 | `outbox.mika`, `views.mika`, `bytes.mika`, `proto.mika` | Shared modules: outgoing queue, last view of each chat, bytes and protobuf |
-| `tg_qr.mika` | Telegram: MTProto 2.0 and QR code login |
+| `telegram_client.py` | Telegram login, chat updates, messages and files via TDLib |
 | `act_msg`, `send_msg`, `stk_send`, `st_send`, `chat_act` | Queue what the user does |
 | `chat_search`, `emoji_append`, `gal_open`, `play_clip`, `wall` | Search, emoji, gallery, playback and wallpaper |
 

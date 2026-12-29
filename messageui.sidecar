@@ -2,7 +2,7 @@
 # closing the window hides it in the notification area; only one instance runs
 tray: MessageUI
 go_wa!(go_wa, wa_mode, wa_phone, wa_slot): mikasa run --services --timeout-seconds 0 wa_qr.mika
-go_tg!(go_tg): mikasa run --services --timeout-seconds 0 tg_qr.mika
+tg_cmd@(account, go_tg, tg_action, tg_target, tg_file, tg_query, tg_out): runtime/telegram/telegram.exe
 go_wall(wall_src, wall_path, theme): mikasa run --services wall.mika
 # kept in .data/messageui.saved across restarts
 save: account, sh*, sk*, gh*, gk*, gfm*, stk_max, gif_max, gif_src, rc*, nb_chats, nb_calls, nb_news, nb_chan, wg*, wq*, we*, wv*, wk*, ag*, aq*, ae*, av*, ak*, ui_text, ui_solid, ui_still, ui_contrast, wa_slot, side, theme, lang, notify, notify_wa, notify_tg, wall_src, wall_path, wall_show, wall_blur, wa_mode, wa_phone, wa_n, wa_an, wa_tab, wa_linked, wa_step, wa_state, wa_status, wc*, wt*, wx*, at*, ax*, rows_tab, wm*, wi*, wu*, wp*, wd*, wl*, ac*, am*, ai*, au*, ap*, ad*, al*, bg0, bg1, pn0, pn1, pnb, cd0, cd1, cdb, bt0, bt1, btb, acc, bme, bth, me_n, me_id, me_p, sub, dv, t_*

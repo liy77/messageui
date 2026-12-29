@@ -2930,6 +2930,23 @@ func Vec<int> message_preview(m: &Vec<int>) {
     if contact.len() > 0 { return text_bytes("Contato") }
     place = pb_find(m, 5)
     if place.len() > 0 { return text_bytes("Localização") }
+    // Preserve a visible row for user content without a plain-text body.
+    // Keep protocol/control messages out of the inbox.
+    live_place = pb_find(m, 18)
+    if live_place.len() > 0 { return text_bytes("Localização em tempo real") }
+    contacts = pb_find(m, 13)
+    if contacts.len() > 0 { return text_bytes("Contatos") }
+    poll_fields = [49, 60, 64, 111, 119]
+    mut pi = 0
+    while pi < poll_fields.len() {
+        poll = pb_find(m, poll_fields[pi])
+        if poll.len() > 0 {
+            title = pb_find(&poll, 2)
+            if title.len() > 0 { return title }
+            return text_bytes("Enquete")
+        }
+        pi = pi + 1
+    }
     mut none = []
     return none
 }
@@ -3771,10 +3788,85 @@ func Vec<int> state_kind(text: &Vec<int>, kind: int) {
     return out
 }
 
+func int newest_stamp(conv: &Vec<int>) {
+    mut pos = 0
+    mut best = 0
+    while pos < conv.len() {
+        f = pb_next(conv, pos, conv.len())
+        if f.len() == 0 { break }
+        if f[0] == 2 && f[1] == 2 {
+            at = sent_at(conv, f[2], f[3])
+            if at > best { best = at }
+        }
+        pos = f[4]
+    }
+    return best
+}
+
+// The sequence in wa-live.txt is a revision, not a Unix timestamp.
+// Resolve both contact aliases and keep the later server date.
+func int activity_time(times: &Vec<int>, jid: &Vec<int>, other: &Vec<int>) {
+    a = last_of(times, 84, jid)
+    mut at = text_int(&a)
+    if other.len() > 0 {
+        b = last_of(times, 84, other)
+        second = text_int(&b)
+        if second > at { at = second }
+    }
+    return at
+}
+
 func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: int) {
+    dir = account_dir()
+    live = live_all(&dir)
+    if live.len() == 0 { return listed_rows(hs, names, max, archived, &live) }
+    mut extra = []
+    mut known = []
+    mut pos = 0
+    while pos < hs.len() {
+        f = pb_next(hs, pos, hs.len())
+        if f.len() == 0 { break }
+        if f[0] == 2 && f[1] == 2 {
+            conv = part(hs, f[2], f[3])
+            id = pb_find(&conv, 1)
+            known.push(bytes_hash(&id))
+            twin = chat_other(hs, &conv, &id)
+            if twin.len() > 0 { known.push(bytes_hash(&twin)) }
+        }
+        pos = f[4]
+    }
+    pos = 0
+    phone = text_bytes("@s.whatsapp.net")
+    group = text_bytes("@g.us")
+    lid = text_bytes("@lid")
+    while pos < live.len() {
+        mut end = pos
+        while end < live.len() && live[end] != 10 { end = end + 1 }
+        mut tab = pos
+        while tab < end && live[tab] != 9 { tab = tab + 1 }
+        jid = part(&live, pos, tab)
+        if tab < end && (ends_with(&jid, &phone) || ends_with(&jid, &group) || ends_with(&jid, &lid)) {
+            mark = bytes_hash(&jid)
+            mut i = 0
+            while i < known.len() && known[i] != mark { i = i + 1 }
+            if i == known.len() {
+                mut fresh = []
+                pb_bytes(&mut fresh, 1, &jid)
+                pb_bytes(&mut extra, 2, &fresh)
+                known.push(mark)
+            }
+        }
+        pos = end + 1
+    }
+    if extra.len() == 0 { return listed_rows(hs, names, max, archived, &live) }
+    mut combined = part(hs, 0, hs.len())
+    append(&mut combined, &extra)
+    return listed_rows(&combined, names, max, archived, &live)
+}
+
+func Vec<int> listed_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: int, live_text: &Vec<int>) {
     // Read once: opening these per chat made the list take half a minute.
     live_dir = account_dir()
-    live_text = live_all(&live_dir)
     f_cs = text_bytes("wa-chat-state.txt")
     cs_path = card_path(&live_dir, &f_cs)
     mut state_text = text_bytes("")
@@ -3805,6 +3897,7 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
     mut pins = []
     mut stamps = []
     mut stamps_kept = []
+    mut revisions = []
     mut starts = []
     mut ends = []
     mut pos = 0
@@ -3823,15 +3916,14 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
             if same(&id, &w_status) == 0 {
                 mut ts = pb_find_var(&conv, 12)
                 if ts < 0 { ts = pb_find_var(&conv, 5) }
-                live = live_pick(&live_text, &id, &other)
-                mut bumped = false
-                if live.len() > 0 {
-                    live_stamp = live_field_int(&live, 0)
-                    if live_stamp > ts {
-                        ts = live_stamp
-                        bumped = true
-                    }
-                }
+                history_at = newest_stamp(&conv)
+                if history_at > ts { ts = history_at }
+                live = live_pick(live_text, &id, &other)
+                mut revision = 0
+                if live.len() > 0 { revision = live_field_int(&live, 0) }
+                actual = activity_time(&times_text, &id, &other)
+                bumped = actual > 0 && actual > ts
+                if bumped { ts = actual }
                 // Archived chats stay archived when a message arrives, unless the account's
                 // setting says otherwise.
                 mut show = arch == archived
@@ -3870,6 +3962,7 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
                     pins.push(pin)
                     stamps.push(ts)
                     stamps_kept.push(ts)
+                    revisions.push(revision)
                     starts.push(f[2])
                     ends.push(f[3])
                 }
@@ -3892,8 +3985,8 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
         mut best = -1
         mut k = 0
         while k < stamps.len() {
-            // Pinned chats lead, the last one pinned first; the rest go by last message.
-            if stamps[k] > -2 && (best < 0 || pins[k] > pins[best] || (pins[k] == pins[best] && stamps[k] > stamps[best])) { best = k }
+            // Pins stay in their section. Only break equal-second ties by arrival.
+            if stamps[k] > -2 && (best < 0 || (pins[k] > 0 && pins[best] == 0) || ((pins[k] > 0) == (pins[best] > 0) && (stamps[k] > stamps[best] || (stamps[k] == stamps[best] && revisions[k] > revisions[best])))) { best = k }
             k = k + 1
         }
         if best < 0 { break }
@@ -3970,8 +4063,9 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
         if subtitle.len() == 0 { append(&mut subtitle, &w_contact_info) }
         mut unread = []
         mut uc = 0
-        live2 = live_pick(&live_text, &id, &other)
-        if live2.len() > 0 {
+        live2 = live_pick(live_text, &id, &other)
+        latest_live = activity_time(&times_text, &id, &other)
+        if live2.len() > 0 && (latest_live == 0 || latest_live >= newest) {
             live_prev = live_field(&live2, 3)
             if live_prev.len() > 0 { shown_prev = clean_text(&live_prev, 34) }
             live_sender = live_field(&live2, 4)
@@ -3999,11 +4093,7 @@ func Vec<int> history_rows(hs: &Vec<int>, names: &Vec<int>, max: int, archived: 
         mut last_at = pb_find_var(&conv, 12)
         if last_at < 0 { last_at = pb_find_var(&conv, 5) }
         if newest > last_at { last_at = newest }
-        seen_at = last_of(&times_text, 84, &id)
-        if seen_at.len() > 0 {
-            seen_n = text_int(&seen_at)
-            if seen_n > last_at { last_at = seen_n }
-        }
+        if latest_live > last_at { last_at = latest_live }
         when = when_label(last_at, now_s)
         row_field(&mut out, &when)
         taken = taken + 1
@@ -4302,45 +4392,37 @@ func int video_poster(mp4: &str, png: &str) {
 }
 
 // The same records, oldest first; equal times keep their order.
-func Vec<int> by_time(rows: &Vec<int>, keys: &Vec<int>) {
+// Keep the newest page without repeatedly copying the whole conversation.
+// Server dates are in seconds. At equal dates the later record is shown first.
+func Vec<int> by_time(rows: &Vec<int>, keys: &Vec<int>, limit: int) {
     mut starts = []
-    mut at = 1
-    while starts.len() < rows[0] {
-        starts.push(at)
-        at = at + 2
-        mut f = 0
-        while f < 14 {
-            at = at + 1 + rows[at]
-            f = f + 1
-        }
-    }
-    starts.push(at)
     mut order = []
+    mut at = 1
     mut i = 0
     while i < rows[0] {
-        order.push(i)
-        mut k = i
-        while k > 0 && keys[order[k - 1]] > keys[i] {
-            order[k] = order[k - 1]
+        starts.push(at)
+        at = msg_next(rows, at)
+        mut k = order.len()
+        if k < limit { order.push(i) }
+        while k > 0 && keys[order[k - 1]] <= keys[i] {
+            if k < limit { order[k] = order[k - 1] }
             k = k - 1
         }
-        order[k] = i
+        if k < limit { order[k] = i }
         i = i + 1
     }
+    starts.push(at)
     mut out = []
-    out.push(rows[0])
+    out.push(order.len())
     i = 0
-    while i < rows[0] {
-        one = part(rows, starts[order[i]], starts[order[i] + 1])
-        append(&mut out, &one)
+    while i < order.len() {
+        append_part(&mut out, rows, starts[order[i]], starts[order[i] + 1])
         i = i + 1
     }
     return out
 }
 
-// The newest `max` messages of chat `jid`, oldest first: [count, then per message fromMe, timestamp,
-// then length-prefixed text, quoted text, thumbnail path, media key, direct path, quoted picture,
-// video path, video key and video direct path].
+// The newest messages of this chat. All fourteen fields move together.
 func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>) {
     mut out = [0]
     if jid.len() == 0 { return out }
@@ -4420,7 +4502,7 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
                 }
                 ji = ji + 1
             }
-            // Scrolled down to the newest: the chat goes on as it does when just opened.
+            // Scrolled up to the newest: the chat goes on as it does when just opened.
             if above == 0 && steps_text.len() > 0 { _jn = env_set_text("MUI_JUMP_ID", "") }
         }
     }
@@ -4430,7 +4512,7 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
         mut best = -1
         mut k = 0
         while k < stamps.len() {
-            if stamps[k] > -2 && (best < 0 || stamps[k] > stamps[best]) { best = k }
+            if stamps[k] > -2 && (best < 0 || stamps[k] >= stamps[best]) { best = k }
             k = k + 1
         }
         if best < 0 { break }
@@ -4712,7 +4794,7 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
         }
         j = j - 1
     }
-    // Messages that arrived after the saved history, oldest first, keeping the newest 30.
+    // The text fallback also covers messages missing from the protocol cache.
     f_lm = text_bytes("wa-live-msg.txt")
     lm_path = card_path(dir, &f_lm)
     if Fs::exists(as_text(&lm_path)) {
@@ -4749,7 +4831,11 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
                 }
                 mut line_at_t = parse_int(&stamp_txt)
                 if line_at_t >= 2000000000 { line_at_t = after }
-                if live_text.len() > 0 && !stored && (upto == 0 || line_at_t <= upto) {
+                if live_text.len() > 0 && !stored && (cleared <= 0 || line_at_t > cleared) && (upto == 0 || line_at_t <= upto) {
+                    if line_id.len() > 0 {
+                        live_ids.push(line_mark)
+                        live_when.push(line_at_t)
+                    }
                     out.push(parse_int(&mine_txt))
                     out.push(parse_int(&stamp_txt))
                     row_field(&mut out, &live_text)
@@ -4818,22 +4904,7 @@ func Vec<int> chat_lines(hs: &Vec<int>, jid: &Vec<int>, max: int, dir: &Vec<int>
             cp = ce + 1
         }
     }
-    out = by_time(&out, &keys)
-    while out[0] > max {
-        // Drop the oldest message: mine, stamp, then 14 length-prefixed fields.
-        mut drop_at = 1
-        drop_at = drop_at + 2
-        mut df = 0
-        while df < 14 {
-            drop_at = drop_at + 1 + out[drop_at]
-            df = df + 1
-        }
-        rest = part(&out, drop_at, out.len())
-        out.truncate(1)
-        append(&mut out, &rest)
-        out[0] = out[0] - 1
-    }
-    return out
+    return by_time(&out, &keys, max)
 }
 
 // MUI_SIGNAL=sel: prints the selected chat's messages as mt<k>/mo<k> and m_n, then exits.
@@ -5375,14 +5446,14 @@ func void fetch_pictures(lines: &Vec<int>) {
     places = msg_places(lines)
     // Files that came now, one per line: another message with the same sticker shows it too.
     mut fresh = text_bytes("\n")
-    mut n = places.len()
-    while n > 0 {
+    mut n = 1
+    while n <= places.len() {
         if stdin_pending() > 0 { return }
         mut rows = [0]
         rows.truncate(0)
         mut handles = [0]
         handles.truncate(0)
-        while n > 0 && rows.len() < 6 {
+        while n <= places.len() && rows.len() < 6 {
             at = places[n - 1]
             key = msg_field(lines, at, 3)
             file = msg_field(lines, at, 2)
@@ -5400,7 +5471,7 @@ func void fetch_pictures(lines: &Vec<int>) {
                     handles.push(handle)
                 }
             }
-            n = n - 1
+            n = n + 1
         }
         mut k = 0
         while k < rows.len() {
@@ -5440,8 +5511,8 @@ func void fetch_clips(lines: &Vec<int>, sound: bool) {
     w_mark = text_bytes("/wa-aud-")
     w_hum = text_bytes("/wa-stk-")
     places = msg_places(lines)
-    mut n = places.len()
-    while n > 0 {
+    mut n = 1
+    while n <= places.len() {
         if stdin_pending() > 0 { return }
         at = places[n - 1]
         key = msg_field(lines, at, 7)
@@ -5480,7 +5551,7 @@ func void fetch_clips(lines: &Vec<int>, sound: bool) {
                 }
             }
         }
-        n = n - 1
+        n = n + 1
     }
 }
 
@@ -5795,6 +5866,8 @@ func void browse_end() {
     _b3 = env_set_text("MUI_JUMP_ID", "")
     _b4 = env_set_text("MUI_JUMP_STEPS", "")
     _b5 = env_set_text("MUI_HOLD", "")
+    _b6 = env_set_text("MUI_JUMP_GO", "")
+    _b7 = env_set_text("MUI_AWAIT_OLDER", "")
 }
 
 // The chat was scrolled near an end of what is on screen: 15 messages of that side take the place of
@@ -5813,7 +5886,7 @@ func bool history_step(dir: &Vec<int>, older: bool, ask: bool) {
     conv = browse_conv(&hist, &jid, dir)
     mut times = entry_times(&conv)
     mut edge_row = 0
-    if !older { edge_row = total - 1 }
+    if older { edge_row = total - 1 }
     edge_line = line_at(&slots, edge_row)
     edge_id = tab_field(&edge_line, 1)
     edge_text = tab_field(&edge_line, 4)
@@ -5855,7 +5928,7 @@ func bool history_step(dir: &Vec<int>, older: bool, ask: bool) {
     if older {
         mut keep = 30 - many
         if total < keep { keep = total }
-        last_line = line_at(&slots, keep - 1)
+        last_line = line_at(&slots, total - keep)
         last_id = tab_field(&last_line, 1)
         _j = env_set_text("MUI_JUMP_ID", as_text(&last_id))
     } else {
@@ -5885,6 +5958,7 @@ func void older_ask(dir: &Vec<int>, jid: &Vec<int>, line: &Vec<int>) {
     f = text_bytes("wa-older.txt")
     path = card_path(dir, &f)
     write_vec(&path, &out)
+    _wait = env_set_text("MUI_AWAIT_OLDER", as_text(jid))
     say("od_busy", "1")
 }
 
@@ -5955,6 +6029,38 @@ func Vec<int> day_label(at: int, now: int) {
     return out
 }
 
+// Unlike a timestamp in seconds, this changes even for two rapid jumps.
+func void focus_chat_row(place: &str) {
+    value = env_bytes("MUI_FOCUS_TICK")
+    next_tick = parse_int(&value) % 1000000 + 2
+    mut tick = text_bytes("")
+    num(&mut tick, next_tick)
+    _c = env_set_text("MUI_FOCUS_TICK", as_text(&tick))
+    say("jp_to", place)
+    say("jp_go", as_text(&tick))
+}
+
+// Slots keep newest-first IDs for media, replies and pagination. The
+// viewport reads oldest first, with an extra row before each day's messages.
+func Vec<int> chat_display_rows(lines: &Vec<int>, places: &Vec<int>) {
+    mut rows = [0]
+    mut i = places.len()
+    mut day_was = -1
+    mut row = 0
+    while i > 0 {
+        i = i - 1
+        stamp = lines[places[i] + 1]
+        day = (stamp - 10800) / 86400
+        if stamp > 0 && stamp < 2000000000 && day != day_was {
+            row = row + 1
+            day_was = day
+        }
+        row = row + 1
+        rows.push(row)
+    }
+    return rows
+}
+
 func bool jump_show(slots: &Vec<int>, id: &Vec<int>) {
     total = line_total(slots)
     mut i = 0
@@ -5964,8 +6070,7 @@ func bool jump_show(slots: &Vec<int>, id: &Vec<int>) {
         if id.len() > 0 && same(&here, id) == 1 {
             mut place = tab_field(&line, 6)
             if place.len() == 0 { place = tab_field(&line, 0) }
-            say("jp_to", as_text(&place))
-            say_count("jp_go", now_secs() % 1000000)
+            focus_chat_row(as_text(&place))
             return true
         }
         i = i + 1
@@ -6259,9 +6364,8 @@ func void show_chat(dir: &Vec<int>) {
     // "jid TAB name" of who was already looked up.
     mut called = text_bytes("")
     stars = stars_now(dir)
-    mut day_was = -1
-    // Rows of the view so far: a day takes one of its own.
-    mut row = 0
+    places = msg_places(&lines)
+    display_rows = chat_display_rows(&lines, &places)
     now_day = now_secs()
     while n <= lines[0] {
         // A newer chat was picked: drop this one and answer the new request.
@@ -6296,14 +6400,12 @@ func void show_chat(dir: &Vec<int>) {
         // Lines saved before real times were kept carry a running number, not a time.
         if stamp >= 2000000000 { hv.truncate(0) }
         mut day = text_bytes("")
-        day_here = (stamp - 10800) / 86400
-        if stamp > 0 && stamp < 2000000000 && day_here != day_was {
+        visual = lines[0] + 1 - n
+        row = display_rows[visual]
+        if row > display_rows[visual - 1] + 1 {
             day = day_label(stamp, now_day)
-            day_was = day_here
         }
         put_msg_text(&mut pack, "dy", n, &day)
-        row = row + 1
-        if day.len() > 0 { row = row + 1 }
         kind = msg_kind(&lines, at)
         mut view_pic = part(&pic, 0, pic.len())
         if pic_key.len() == 32 {
@@ -6317,23 +6419,22 @@ func void show_chat(dir: &Vec<int>) {
         if clip_key.len() == 32 && !Fs::exists(as_text(&clip)) { ready_clip.truncate(0) }
         // Groups name the sender above the first bubble of a run.
         mut who_name = text_bytes("")
-        if in_group && mine == 0 && by.len() > 0 && same(&by, &spoke) == 0 {
-            remember_name(&mut called, &hist, &names, &by)
-            who_name = name_of(&called, &by)
-        }
-        if mine == 0 { spoke = part(&by, 0, by.len()) } else { spoke = text_bytes("") }
-        // The photo goes beside the last bubble of a run; the others keep its place.
         mut photo_side = 0
         if in_group && mine == 0 {
-            photo_side = 1
-            mut run_ends = true
-            if n < lines[0] {
-                after_at = msg_next(&lines, at)
-                next_by = msg_field(&lines, after_at, 12)
-                if lines[after_at] % 4 == 0 && same(&next_by, &by) == 1 { run_ends = false }
+            mut first = true
+            if n < lines[0] && day.len() == 0 {
+                older = places[n]
+                older_by = msg_field(&lines, older, 12)
+                if lines[older] % 4 == 0 && same(&older_by, &by) == 1 { first = false }
             }
-            if run_ends { photo_side = 2 }
+            if first && by.len() > 0 {
+                remember_name(&mut called, &hist, &names, &by)
+                who_name = name_of(&called, &by)
+            }
+            photo_side = 1
+            if same(&by, &spoke) == 0 { photo_side = 2 }
         }
+        if mine == 0 && day.len() == 0 { spoke = part(&by, 0, by.len()) } else { spoke = text_bytes("") }
         put_msg(&mut pack, "pg", n, photo_side)
         if photo_side == 2 {
             face = sender_pic(&hist, dir, &by)
@@ -6448,17 +6549,11 @@ func void show_chat(dir: &Vec<int>) {
         hold_rows(&held_slots, &slots)
         _hv = env_set_text("MUI_HOLD", "")
     }
-    println("COMMIT")
-    _sh = env_set_text("MUI_SHOWN", as_text(&jid))
-    write_vec(&slots_path, &slots)
-    write_vec(&quotes_path, &quotes)
+    // Publish the new rows and their destination in the same UI frame.
     if env_text("MUI_TO_END") == "1" {
-        // "Voltar às mais recentes": the newest rows are here, now down to the last of them.
         _te = env_set_text("MUI_TO_END", "")
-        say("jp_to", "-1")
-        say_count("jp_go", System::monotonic_millis() % 1000000)
+        focus_chat_row("-1")
     }
-    if going_to.len() == 0 { view_keep(dir, &jid, &drawn, &slots, &quotes) }
     f_faces = text_bytes("wa-faceless.txt")
     faces_path = card_path(dir, &f_faces)
     write_vec(&faces_path, &faceless)
@@ -6474,6 +6569,11 @@ func void show_chat(dir: &Vec<int>) {
     } else {
         say("jp_old", "0")
     }
+    println("COMMIT")
+    _sh = env_set_text("MUI_SHOWN", as_text(&jid))
+    write_vec(&slots_path, &slots)
+    write_vec(&quotes_path, &quotes)
+    if going_to.len() == 0 { view_keep(dir, &jid, &drawn, &slots, &quotes) }
     // Until all of it is here, the next question starts the downloads again.
     _uf = env_set_text("MUI_UNFETCHED", "1")
     if stdin_pending() > 0 { return }
@@ -8428,6 +8528,26 @@ func Vec<int> chat_on_screen(dir: &Vec<int>) {
         at = at + 1
     }
     return part(&mark, at, mark.len())
+}
+
+// Bound the replay window across batches. Check after decoding, so a retry
+// can still recover a message that wasn't readable on the first attempt.
+func Vec<int> delivery_key(jid: &Vec<int>, id: &Vec<int>) {
+    mut key = [10]
+    append(&mut key, jid)
+    key.push(9)
+    append(&mut key, id)
+    key.push(10)
+    return key
+}
+
+func void remember_delivery(recent: &mut Vec<int>, key: &Vec<int>) {
+    if recent.len() > 32768 {
+        rest = part(recent, 16384, recent.len())
+        recent.truncate(0)
+        append(recent, &rest)
+    }
+    append(recent, key)
 }
 
 func void live_msg_add(dir: &Vec<int>, jid: &Vec<int>, stamp: int, mine: int, id: &Vec<int>, words: &Vec<int>) {
@@ -14113,13 +14233,14 @@ func void serve_chats() {
                 lt_text = block_value(&block, &w_lt)
                 show_chat_lists(&dir, parse_int(&lt_text), parse_int(&lk_text))
             }
-            // Following a reply, or back to the newest messages (jp_i 0). Another chat starts at its end.
+            // Following a reply, or back to the newest messages (jp_i 0). Another chat starts at its newest row.
             w_jn_name = text_bytes("jp_n")
             jn_text = block_value(&block, &w_jn_name)
             now_jump = parse_int(&jn_text)
             mut jumped = false
             if now_sel != seen_sel || now_tab != seen_tab || now_slot != seen_slot {
                 browse_end()
+                _top = env_set_text("MUI_TO_END", "1")
                 _j0 = env_set_text("MUI_OLDEST", "")
                 say("od_busy", "0")
             }
@@ -14131,7 +14252,7 @@ func void serve_chats() {
                     _te = env_set_text("MUI_TO_END", "1")
                     jumped = true
                 } else if parse_int(&ji_text) > 100 {
-                    // 101: scrolled near the first message on screen, 102: near the last one.
+                    // 101 loads older rows above, 102 loads newer rows below.
                     jumped = history_step(&dir, parse_int(&ji_text) == 101, true)
                 } else {
                     jump_id = jump_from(&dir, parse_int(&ji_text))
@@ -14150,7 +14271,9 @@ func void serve_chats() {
                 forget_file(&dir, "wa-older-done.txt")
                 od_mark = kept_text(&dir, "wa-sel.txt")
                 od_jid = word_at(&od_mark, 2)
-                if same(&od_done, &od_jid) == 1 && now_sel == seen_sel {
+                waiting = env_bytes("MUI_AWAIT_OLDER")
+                if same(&od_done, &od_jid) == 1 && same(&od_done, &waiting) == 1 && now_sel == seen_sel {
+                    _done = env_set_text("MUI_AWAIT_OLDER", "")
                     if history_step(&dir, true, false) {
                         jumped = true
                     } else {
@@ -14452,9 +14575,11 @@ func main() {
     mut drawn_at = 0
     // The list lines and times of the messages of one burst, written together when it is drawn, and
     // what was there before it: the lines, the last stamp and the chat on screen.
+    mut recent_live = [10]
     mut burst_chats = text_bytes("")
     mut burst_times = text_bytes("")
     mut burst_base = text_bytes("")
+    mut burst_clock = text_bytes("")
     mut burst_open = text_bytes("")
     mut burst_stamp = 0
     mut server_now = 0
@@ -16044,6 +16169,7 @@ func main() {
                         }
                         mut call_sender = part(&call_chat, 0, call_chat.len())
                         live_put(&dir, &call_chat, call_stamp, call_unread, 0, &call_prev, &call_sender)
+                        if msg_t > 0 { time_put(&dir, &call_chat, msg_t) }
                         mut ringing = false
                         mut ring_over = false
                         mut rt_i = 0
@@ -16275,9 +16401,18 @@ func main() {
                             chat_jid.truncate(0)
                         }
                         if chat_jid.len() > 0 { timer_note(&dir, &chat_jid, &body_live) }
+                        if chat_jid.len() > 0 && preview_live.len() > 0 && msg_id.len() > 0 {
+                            delivery = delivery_key(&chat_jid, &msg_id)
+                            if find_from(&recent_live, &delivery, 0, recent_live.len()) >= 0 {
+                                preview_live.truncate(0)
+                            } else {
+                                remember_delivery(&mut recent_live, &delivery)
+                            }
+                        }
                         if chat_jid.len() > 0 && preview_live.len() > 0 {
                             if burst_chats.len() == 0 {
                                 burst_base = live_all(&dir)
+                                burst_clock = kept_text(&dir, "wa-times.txt")
                                 burst_stamp = last_stamp(&dir)
                                 burst_open = chat_on_screen(&dir)
                             }
@@ -16313,30 +16448,41 @@ func main() {
                                     preview_live = said_by_me(&preview_live)
                                 }
                             }
-                            rest_live = live_rest(burst_stamp, unread_live, seen_live, &preview_live, &who)
-                            line_put(&mut burst_chats, &chat_jid, &rest_live)
                             mut at_live = msg_t
                             if at_live <= 0 { at_live = now_secs() }
-                            time_line(&mut burst_times, &chat_jid, at_live)
+                            // A replay can increase unread, but must not replace a
+                            // newer preview or move its clock backwards.
+                            blank_alias = text_bytes("")
+                            mut prior = activity_time(&burst_times, &chat_jid, &blank_alias)
+                            if prior == 0 { prior = activity_time(&burst_clock, &chat_jid, &blank_alias) }
+                            if prior > at_live && prev_live.len() > 0 {
+                                prev_text = live_field(&prev_live, 3)
+                                prev_sender = live_field(&prev_live, 4)
+                                prev_seq = live_field_int(&prev_live, 0)
+                                if mine_live == 1 && !open_now {
+                                    unread_live = live_field_int(&prev_live, 1)
+                                    seen_live = live_field_int(&prev_live, 2)
+                                }
+                                kept_row = live_rest(prev_seq, unread_live, seen_live, &prev_text, &prev_sender)
+                                line_put(&mut burst_chats, &chat_jid, &kept_row)
+                            } else {
+                                rest_live = live_rest(burst_stamp, unread_live, seen_live, &preview_live, &who)
+                                line_put(&mut burst_chats, &chat_jid, &rest_live)
+                                time_line(&mut burst_times, &chat_jid, at_live)
+                            }
                             if react_live.len() > 0 {
                                 react_key = pb_find(&react_live, 1)
                                 react_id = pb_find(&react_key, 3)
                                 react_what = pb_find(&react_live, 2)
                                 change_add(&dir, &react_id, 82, &sender_txt, &react_what)
                             } else {
-                                mut line_time = now_secs()
-                                if msg_t > 0 { line_time = msg_t }
-                                live_msg_add(&dir, &chat_jid, line_time, mine_live, &msg_id, &preview_live)
-                            }
-                            if react_live.len() == 0 && msg_t > 0 {
+                                live_msg_add(&dir, &chat_jid, at_live, mine_live, &msg_id, &preview_live)
                                 mut from_who = text_bytes("")
                                 if part_raw.len() > 0 { from_who = jid_text(&sender_raw) }
-                                live_proto_add(&dir, &chat_jid, msg_t, mine_live, &msg_id, &from_who, &plain_live)
+                                live_proto_add(&dir, &chat_jid, at_live, mine_live, &msg_id, &from_who, &plain_live)
                             }
                             if caught_up && mine_live == 0 { notify_chat(&brief, &names, &chat_jid, &preview_live) }
-                            if hist.len() > 0 {
-                                chats_due = true
-                            }
+                            chats_due = true
                             if open_now {
                                 view_due = true
                             }
@@ -16859,9 +17005,9 @@ func main() {
                 } else {
                     live_put(&dir, &snd_out_key, snd_stamp_out, 0, 1, &send_text, &snd_nobody)
                 }
-                time_put(&dir, &snd_out_key, now_secs())
                 mut sent_time = now_secs()
                 if server_now > 0 { sent_time = server_now }
+                time_put(&dir, &snd_out_key, sent_time)
                 live_msg_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &send_text)
                 live_proto_add(&dir, &snd_out_key, sent_time, 1, &snd_out_id, &snd_nobody, &act_plain)
                 if hist.len() > 0 {
