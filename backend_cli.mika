@@ -1,4 +1,4 @@
-import { input } from mika
+import { input } from @std
 import { gui_seed, gui_watch, gui_on, gui_poll } from backend
 
 func main() {

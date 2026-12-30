@@ -1,16 +1,16 @@
 // Telegram user login over MTProto. Credentials come only from the environment.
 // A missing api_id / api_hash is a setup state. A present pair starts the real QR login.
 
-import { env } from mika
+import { env } from @std
 import { psock_connect, psock_send, psock_recv, psock_close, psock_error } from psock
 import { qr_png } from qr
-import { read, write, exists } from fs
-import { now_ms } from time
+import { read, write, exists } from @fs
+import { now_ms } from @time
 import {
     sha1_hex, sha256_hex, rand_hex, hex_concat, utf8_hex, hex_utf8, hex_nbytes, hex_slice,
     hex_byte, hex_u8, aes_ige_encrypt, aes_ige_decrypt, rsa_raw, hex_xor, b64url,
     gzip_inflate_hex, pq_factor_hex, hex_ucmp, modpow
-} from crypto
+} from @crypto
 
 mut tg_status = "desconectado"
 mut tg_phase = "idle"

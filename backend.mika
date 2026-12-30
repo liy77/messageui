@@ -1,9 +1,9 @@
 // MessageUI backend. Account switching, real WhatsApp QR, Telegram env check.
 // Sessions live under MESSAGEUI_DATA or ~/.local/share/messageui.
 
-import { env, run } from mika
-import { read, write, exists, mkdir } from fs
-import { now_ms } from time
+import { env, run } from @std
+import { read, write, exists, mkdir } from @fs
+import { now_ms } from @time
 import { account_index } from limits
 import {
     wa_begin, wa_poll, wa_close, wa_phase_now, wa_status_now, wa_qr_file, wa_send_text, wa_export_session

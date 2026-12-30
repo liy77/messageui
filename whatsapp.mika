@@ -9,9 +9,9 @@ import {
     hex_u24be, hex_u32be, u24be_at, varint_hex, pb_bytes, pb_str, pb_var, pb_msg,
     pb_find, pb_find_var, b64_hex, md5_utf8, hmac_sha256_hex, xeddsa_sign, xeddsa_verify,
     zlib_inflate_hex
-} from crypto
-import { now_ms } from time
-import { read, write, exists } from fs
+} from @crypto
+import { now_ms } from @time
+import { read, write, exists } from @fs
 import { wa_single, wa_double, wa_single_index, wa_double_dict, wa_double_index } from wa_tokens
 
 mut wa_sock = 0
